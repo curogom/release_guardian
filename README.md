@@ -35,3 +35,9 @@ fvm flutter build web --no-web-resources-cdn
 - [시나리오와 20초 소개](docs/SCENARIO.md)
 - `lib/game.dart`: UI와 분리된 결정론적 게임 규칙
 - `lib/main.dart`: 게임 화면과 조작
+
+## 비주얼 검토
+
+- [반복 개선과 최종 기준 판정](docs/VISUAL_REVIEW.md)
+- [이전/이후 이미지 검토 페이지](docs/visual-review.html)
+- 360px 고정 하단 조작과 모션 감소를 지원한다. 실제 Flutter 프레임 캡처는 `fvm flutter test test/visual_capture_test.dart --dart-define=CAPTURE=true --dart-define=ROUND=review`로 재현한다(macOS).

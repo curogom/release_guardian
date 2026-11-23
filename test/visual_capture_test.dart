@@ -1,0 +1,122 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:release_guardian/main.dart';
+
+void main() {
+  testWidgets('capture real game frames', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 900);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final loader = FontLoader('Apple SD Gothic Neo');
+    loader.addFont(
+      Future.value(
+        ByteData.sublistView(
+          File('/System/Library/Fonts/AppleSDGothicNeo.ttc').readAsBytesSync(),
+        ),
+      ),
+    );
+    await loader.load();
+    final latin = FontLoader('Roboto');
+    latin.addFont(
+      Future.value(
+        ByteData.sublistView(
+          File('/System/Library/Fonts/AppleSDGothicNeo.ttc').readAsBytesSync(),
+        ),
+      ),
+    );
+    await latin.load();
+    final icons = FontLoader('MaterialIcons');
+    icons.addFont(
+      Future.value(
+        ByteData.sublistView(
+          File(
+            '.fvm/flutter_sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          ).readAsBytesSync(),
+        ),
+      ),
+    );
+    await icons.load();
+    final boundaryKey = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(key: boundaryKey, child: const ReleaseGuardianApp()),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    Future<void> capture(String name) async {
+      await tester.pump(const Duration(milliseconds: 300));
+      for (final state in tester.stateList<ScrollableState>(
+        find.byType(Scrollable),
+      )) {
+        state.position.jumpTo(0);
+      }
+      await tester.pump();
+      final boundary =
+          boundaryKey.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        await File(
+          'docs/visual-evidence/${const String.fromEnvironment('ROUND', defaultValue: 'final')}-$name.png',
+        ).writeAsBytes(bytes!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+
+    Future<void> tap(String key) async {
+      final f = find.byKey(ValueKey(key));
+      await tester.ensureVisible(f);
+      await tester.pump();
+      await tester.tap(f);
+      await tester.pump();
+    }
+
+    await capture('desktop-ready');
+    await tap('lane-0');
+    await tap('tool-review');
+    await tap('lane-1');
+    await tap('start');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tap('pause');
+    await capture('desktop-combat');
+    await tap('pause');
+    await tester.pump(const Duration(seconds: 4));
+    await capture('wave-transition');
+    await tap('tool-sandbox');
+    await tap('lane-2');
+    await tap('pause');
+    await tester.pump(const Duration(seconds: 4));
+    await tap('pause');
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('릴리스 준비 완료'), findsOneWidget);
+    await capture('desktop-win');
+    tester.view.physicalSize = const Size(360, 800);
+    await tester.pump();
+    await capture('mobile-win');
+    await tap('restart');
+    await capture('mobile-ready');
+    await tap('start');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tap('pause');
+    await capture('mobile-combat');
+    await tap('pause');
+    await tester.pump(const Duration(milliseconds: 800));
+    await tap('pause');
+    await capture('mobile-crowded');
+    await tap('pause');
+    await tester.pump(const Duration(seconds: 5));
+    if (find.text('계속').evaluate().isNotEmpty) {
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 5));
+    }
+    expect(find.text('릴리스 보류'), findsOneWidget);
+    await capture('mobile-loss');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: !Platform.isMacOS || !const bool.fromEnvironment('CAPTURE'));
+}

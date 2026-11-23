@@ -43,6 +43,8 @@ void main() {
     expect(control('tool-review'), findsOneWidget);
     expect(control('tool-sandbox'), findsOneWidget);
     expect(control('lane-0'), findsOneWidget);
+    expect(control('start').hitTestable(), findsOneWidget);
+    expect(control('lane-2').hitTestable(), findsOneWidget);
     await tester.ensureVisible(control('start'));
     await tester.pump();
     expect(control('start').hitTestable(), findsOneWidget);
@@ -92,6 +94,8 @@ void main() {
     await tapControl(tester, 'pause');
     expect(find.text('일시정지'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 400));
+    // Allow the new 320ms travel interpolation to advance between engine ticks.
+    await tester.pump(const Duration(milliseconds: 200));
     expect(tester.getTopLeft(movingThreat).dx, greaterThan(pausedThreatX));
     await tapControl(tester, 'restart');
     expect(control('start'), findsOneWidget);
@@ -128,6 +132,57 @@ void main() {
     expect(find.text('릴리스 준비 완료'), findsOneWidget);
     expect(control('pause'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mobile reduced motion keeps travel instantaneous', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.tap(find.byTooltip('모션 줄이기'));
+    await tester.pump();
+    await tapControl(tester, 'start');
+    final travelers = tester.widgetList<AnimatedPositioned>(
+      find.byType(AnimatedPositioned),
+    );
+    expect(travelers, isNotEmpty);
+    expect(
+      travelers.every((traveler) => traveler.duration == Duration.zero),
+      isTrue,
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('two mobile threats never obscure each other while paused', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tapControl(tester, 'start');
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tapControl(tester, 'pause');
+    final older = find.byTooltip('누락된 회귀 검사 · 체력 6');
+    final newer = find.byTooltip('깨진 경계값 · 체력 8');
+    expect(older, findsOneWidget);
+    expect(newer, findsOneWidget);
+    expect(
+      tester.getRect(older).overlaps(tester.getRect(newer)),
+      isFalse,
+      reason: '${tester.getRect(older)} vs ${tester.getRect(newer)}',
+    );
+    expect(control('lane-2').hitTestable(), findsOneWidget);
+    expect(find.text('일시정지 · 장비를 배치한 뒤 계속').hitTestable(), findsOneWidget);
+    expect(control('pause').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('disposing the running game cancels its periodic timer', (

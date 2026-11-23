@@ -5,26 +5,29 @@ enum GuardTool { test, review, sandbox }
 
 extension GuardToolEconomy on GuardTool {
   int get cost => switch (this) {
-        GuardTool.test => 3,
-        GuardTool.review => 3,
-        GuardTool.sandbox => 4,
-      };
+    GuardTool.test => 3,
+    GuardTool.review => 3,
+    GuardTool.sandbox => 4,
+  };
 }
 
-enum _Fault { regression, logic, configuration }
+enum ThreatKind { regression, logic, configuration }
 
 class Threat {
   Threat._(this.lane, this.name, this._fault, this._health, this._pace);
 
   final int lane;
   final String name;
-  final _Fault _fault;
+  final ThreatKind _fault;
   final int _pace;
   int _distance = 0;
   int _health;
 
   double get progress => _distance.clamp(0, 100) / 100;
   int get health => _health;
+
+  /// Read-only presentation metadata; does not change simulation behavior.
+  ThreatKind get kind => _fault;
 }
 
 class Defense {
@@ -38,9 +41,9 @@ typedef _Spawn = ({
   int offset,
   int lane,
   String name,
-  _Fault fault,
+  ThreatKind fault,
   int hp,
-  int pace
+  int pace,
 });
 
 const List<List<_Spawn>> _patterns = [
@@ -49,25 +52,25 @@ const List<List<_Spawn>> _patterns = [
       offset: 1,
       lane: 0,
       name: '누락된 회귀 검사',
-      fault: _Fault.regression,
+      fault: ThreatKind.regression,
       hp: 6,
-      pace: 20
+      pace: 20,
     ),
     (
       offset: 2,
       lane: 1,
       name: '빠진 예외 분기',
-      fault: _Fault.logic,
+      fault: ThreatKind.logic,
       hp: 6,
-      pace: 20
+      pace: 20,
     ),
     (
       offset: 4,
       lane: 0,
       name: '깨진 경계값',
-      fault: _Fault.regression,
+      fault: ThreatKind.regression,
       hp: 8,
-      pace: 20
+      pace: 20,
     ),
   ],
   [
@@ -75,33 +78,33 @@ const List<List<_Spawn>> _patterns = [
       offset: 1,
       lane: 2,
       name: '엇갈린 환경 설정',
-      fault: _Fault.configuration,
+      fault: ThreatKind.configuration,
       hp: 8,
-      pace: 20
+      pace: 20,
     ),
     (
       offset: 2,
       lane: 0,
       name: '기존 동작 회귀',
-      fault: _Fault.regression,
+      fault: ThreatKind.regression,
       hp: 9,
-      pace: 20
+      pace: 20,
     ),
     (
       offset: 3,
       lane: 1,
       name: '뒤집힌 판단 분기',
-      fault: _Fault.logic,
+      fault: ThreatKind.logic,
       hp: 9,
-      pace: 25
+      pace: 25,
     ),
     (
       offset: 4,
       lane: 2,
       name: '누락된 기본 설정',
-      fault: _Fault.configuration,
+      fault: ThreatKind.configuration,
       hp: 8,
-      pace: 25
+      pace: 25,
     ),
   ],
   [
@@ -109,49 +112,49 @@ const List<List<_Spawn>> _patterns = [
       offset: 1,
       lane: 0,
       name: '출시 막판 회귀',
-      fault: _Fault.regression,
+      fault: ThreatKind.regression,
       hp: 9,
-      pace: 25
+      pace: 25,
     ),
     (
       offset: 1,
       lane: 1,
       name: '처리 순서 착오',
-      fault: _Fault.logic,
+      fault: ThreatKind.logic,
       hp: 12,
-      pace: 25
+      pace: 25,
     ),
     (
       offset: 2,
       lane: 2,
       name: '미리보기 설정 충돌',
-      fault: _Fault.configuration,
+      fault: ThreatKind.configuration,
       hp: 12,
-      pace: 25
+      pace: 25,
     ),
     (
       offset: 3,
       lane: 0,
       name: '겹쳐 들어온 수정',
-      fault: _Fault.regression,
+      fault: ThreatKind.regression,
       hp: 10,
-      pace: 20
+      pace: 20,
     ),
     (
       offset: 4,
       lane: 1,
       name: '놓친 경계 조건',
-      fault: _Fault.logic,
+      fault: ThreatKind.logic,
       hp: 9,
-      pace: 25
+      pace: 25,
     ),
     (
       offset: 5,
       lane: 2,
       name: '마지막 구성 차이',
-      fault: _Fault.configuration,
+      fault: ThreatKind.configuration,
       hp: 12,
-      pace: 25
+      pace: 25,
     ),
   ],
 ];
@@ -162,11 +165,7 @@ class GuardGame {
   static const int laneCount = 3;
   static const int initialCredits = 8;
   static const int initialIntegrity = 8;
-  static const List<String> waveTitles = [
-    '초록불의 함정',
-    '막판 수정 러시',
-    '릴리스 직전 과부하',
-  ];
+  static const List<String> waveTitles = ['초록불의 함정', '막판 수정 러시', '릴리스 직전 과부하'];
 
   int _wave = 1;
   int _credits = initialCredits;
@@ -187,8 +186,8 @@ class GuardGame {
   String get message => _message;
   List<Threat> get threats => List.unmodifiable(_threats);
   List<Defense> get defenses => List.unmodifiable(
-        _defenses.values.toList()..sort((a, b) => a.lane.compareTo(b.lane)),
-      );
+    _defenses.values.toList()..sort((a, b) => a.lane.compareTo(b.lane)),
+  );
 
   /// Buy or replace one tool. A rejected action never consumes credits.
   bool deploy(int lane, GuardTool tool) {
@@ -223,7 +222,8 @@ class GuardGame {
     while (_spawned < pattern.length && pattern[_spawned].offset <= _waveTick) {
       final entry = pattern[_spawned++];
       _threats.add(
-          Threat._(entry.lane, entry.name, entry.fault, entry.hp, entry.pace));
+        Threat._(entry.lane, entry.name, entry.fault, entry.hp, entry.pace),
+      );
     }
 
     var handled = 0;
@@ -288,10 +288,11 @@ class GuardGame {
     _defenses.clear();
   }
 
-  static int _damage(GuardTool tool, _Fault fault) => switch ((tool, fault)) {
-        (GuardTool.test, _Fault.regression) => 3,
-        (GuardTool.review, _Fault.logic) => 3,
-        (GuardTool.sandbox, _Fault.configuration) => 4,
+  static int _damage(GuardTool tool, ThreatKind fault) =>
+      switch ((tool, fault)) {
+        (GuardTool.test, ThreatKind.regression) => 3,
+        (GuardTool.review, ThreatKind.logic) => 3,
+        (GuardTool.sandbox, ThreatKind.configuration) => 4,
         _ => 1,
       };
 }
