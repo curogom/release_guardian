@@ -38,6 +38,15 @@ class StatusMessage extends StatelessWidget {
         ? controller.feedback
         : '${laneNames[placement.lane]} 경로에 ${placement.tool.title} 배치';
     final summary = feedback.isEmpty ? controller.game.message : feedback;
+    final tutorialHint = switch (controller.tutorial) {
+      TutorialStep.route => '왼쪽 진입문에서 오른쪽 본부로 이어지는 세 길을 확인하세요.',
+      TutorialStep.deploy => '테스트 포탑을 고르고 A 길 배치 칸을 누르세요.',
+      TutorialStep.startWave when controller.game.phase == GamePhase.ready =>
+        '첫 웨이브를 시작해 테스트 포탑이 회귀 오류를 막는 모습을 보세요.',
+      TutorialStep.tools =>
+        '테스트는 회귀, 리뷰는 판단 오류, 샌드박스는 환경 오류에 강합니다. 통과한 오류는 본부 무결성을 낮춥니다.',
+      _ => null,
+    };
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -53,6 +62,10 @@ class StatusMessage extends StatelessWidget {
           border: Border.all(color: stateColor ?? edge),
         ),
         child: Text(switch (controller.game.phase) {
+          _ when tutorialHint != null && !controller.finished =>
+            controller.tutorial == TutorialStep.deploy && feedback.isNotEmpty
+                ? feedback
+                : tutorialHint,
           GamePhase.ready when feedback.isEmpty => '포탑을 골라 길 옆에 배치하세요.',
           GamePhase.won ||
           GamePhase.lost => '$stateLabel · ${controller.game.message}',

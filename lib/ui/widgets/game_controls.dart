@@ -31,77 +31,49 @@ class QuickControls extends StatelessWidget {
         children: [
           StatusMessage(controller: controller, frame: frame, compact: true),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              for (final tool in GuardTool.values)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: OutlinedButton(
-                      key: Key(tool.keyName),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        minimumSize: const Size(48, 48),
-                        backgroundColor: controller.selected == tool
-                            ? tool.tint.withValues(alpha: .16)
-                            : Colors.transparent,
-                        side: BorderSide(
-                          color: controller.selected == tool ? tool.tint : edge,
+          if (!controller.finished || !controller.game.tactical) ...[
+            Row(
+              children: [
+                for (final tool in GuardTool.values)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: OutlinedButton(
+                        key: Key(tool.keyName),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          minimumSize: const Size(48, 48),
+                          backgroundColor: controller.selected == tool
+                              ? tool.tint.withValues(alpha: .16)
+                              : Colors.transparent,
+                          side: BorderSide(
+                            color: controller.selected == tool
+                                ? tool.tint
+                                : edge,
+                          ),
                         ),
-                      ),
-                      onPressed: controller.finished
-                          ? null
-                          : () => controller.select(tool),
-                      child: Text(
-                        '${tool.title} ${tool.cost}',
-                        style: TextStyle(fontSize: 12, color: tool.tint),
+                        onPressed: controller.finished
+                            ? null
+                            : () => controller.select(tool),
+                        child: Text(
+                          '${tool.title} ${tool.cost}',
+                          style: TextStyle(fontSize: 12, color: tool.tint),
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(switch (controller.selected) {
-            GuardTool.test => '회귀 결함에 강함 · 3 피해',
-            GuardTool.review => '판단 결함에 강함 · 3 피해',
-            GuardTool.sandbox => '환경 위험에 강함 · 4 피해',
-          }, style: TextStyle(color: controller.selected.tint, fontSize: 11)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(switch (controller.selected) {
+              GuardTool.test => '회귀 결함에 강함 · 3 피해',
+              GuardTool.review => '판단 결함에 강함 · 3 피해',
+              GuardTool.sandbox => '환경 위험에 강함 · 4 피해',
+            }, style: TextStyle(color: controller.selected.tint, fontSize: 11)),
+          ],
           Row(
             children: [
-              Expanded(
-                child: FilledButton.icon(
-                  key: Key(
-                    controller.finished
-                        ? 'finished'
-                        : controller.game.phase == GamePhase.ready
-                        ? 'start'
-                        : 'pause',
-                  ),
-                  onPressed: controller.finished
-                      ? controller.restart
-                      : controller.game.phase == GamePhase.ready
-                      ? controller.start
-                      : controller.togglePause,
-                  icon: Icon(
-                    controller.finished
-                        ? Icons.restart_alt
-                        : controller.game.phase == GamePhase.playing &&
-                              !controller.paused
-                        ? Icons.pause
-                        : Icons.play_arrow,
-                  ),
-                  label: Text(
-                    controller.finished
-                        ? '다시 도전'
-                        : controller.game.phase == GamePhase.ready
-                        ? '시작'
-                        : controller.paused
-                        ? '계속'
-                        : '일시정지',
-                  ),
-                ),
-              ),
+              Expanded(child: _PrimaryAction(controller: controller)),
               const SizedBox(width: 6),
               IconButton(
                 key: const Key('restart'),
@@ -232,22 +204,7 @@ class DesktopControls extends StatelessWidget {
             spacing: 7,
             runSpacing: 7,
             children: [
-              if (controller.game.phase == GamePhase.ready)
-                FilledButton.icon(
-                  key: const Key('start'),
-                  onPressed: controller.start,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('시작'),
-                ),
-              if (controller.game.phase == GamePhase.playing)
-                FilledButton.icon(
-                  key: const Key('pause'),
-                  onPressed: controller.togglePause,
-                  icon: Icon(
-                    controller.paused ? Icons.play_arrow : Icons.pause,
-                  ),
-                  label: Text(controller.paused ? '계속' : '일시정지'),
-                ),
+              if (!controller.finished) _PrimaryAction(controller: controller),
               OutlinedButton.icon(
                 key: const Key('restart'),
                 onPressed: controller.restart,
@@ -258,6 +215,55 @@ class DesktopControls extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PrimaryAction extends StatelessWidget {
+  const _PrimaryAction({required this.controller});
+
+  final GuardController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final (key, label, icon, action) = switch (controller.tutorial) {
+      _ when controller.finished => (
+        'finished',
+        '다시 도전',
+        Icons.restart_alt,
+        controller.restart,
+      ),
+      TutorialStep.route => (
+        'tutorial-next',
+        '경로 확인',
+        Icons.arrow_forward,
+        controller.advanceTutorial,
+      ),
+      TutorialStep.deploy => ('start', 'A 길에 배치', Icons.place_outlined, null),
+      TutorialStep.tools => (
+        'tutorial-next',
+        '설명 마치기',
+        Icons.check,
+        controller.advanceTutorial,
+      ),
+      _ when controller.canStart => (
+        'start',
+        '시작',
+        Icons.play_arrow,
+        controller.start,
+      ),
+      _ => (
+        'pause',
+        controller.paused ? '계속' : '일시정지',
+        controller.paused ? Icons.play_arrow : Icons.pause,
+        controller.togglePause,
+      ),
+    };
+    return FilledButton.icon(
+      key: Key(key),
+      onPressed: action,
+      icon: Icon(icon),
+      label: Text(label),
     );
   }
 }

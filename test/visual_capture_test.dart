@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
 
 void main() {
   testWidgets('capture real game frames', (tester) async {
+    const sprint2 = bool.fromEnvironment('SPRINT_2');
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 900);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -44,7 +46,12 @@ void main() {
     await icons.load();
     final boundaryKey = GlobalKey();
     await tester.pumpWidget(
-      RepaintBoundary(key: boundaryKey, child: const ReleaseGuardianApp()),
+      RepaintBoundary(
+        key: boundaryKey,
+        child: const ReleaseGuardianApp(
+          initialStage: sprint2 ? GuardStage.firstRelease : GuardStage.drill,
+        ),
+      ),
     );
     await tester.pump(const Duration(milliseconds: 300));
     Future<void> capture(
@@ -77,6 +84,77 @@ void main() {
       await tester.pump();
       await tester.tap(f);
       await tester.pump();
+    }
+
+    if (sprint2) {
+      await capture('desktop-tutorial');
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await capture('mobile-tutorial');
+      await tap('tutorial-next');
+      await tap('lane-0');
+      await tap('start');
+      await capture(
+        'mobile-combat',
+        elapsed: const Duration(milliseconds: 120),
+      );
+      await capture(
+        'mobile-impact',
+        elapsed: const Duration(milliseconds: 220),
+      );
+      await tester.pump(const Duration(seconds: 20));
+      await capture('mobile-tool-lesson');
+      await tap('tutorial-next');
+      await tap('tool-review');
+      await tap('lane-1');
+      await tap('tool-sandbox');
+      await tap('lane-2');
+
+      Future<void> upgradeAll({String? evidence}) async {
+        await tap('tactics');
+        await tester.pumpAndSettle();
+        for (final lane in ['A', 'B', 'C']) {
+          await tester.tap(find.text(lane));
+          await tester.pump();
+          await tap('upgrade');
+        }
+        if (evidence != null) await capture(evidence);
+        await tester.tap(find.text('닫기'));
+        await tester.pumpAndSettle();
+      }
+
+      await upgradeAll(evidence: 'mobile-tactics');
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pump();
+      await tap('pause');
+      await tester.pump(const Duration(milliseconds: 4000));
+      await capture(
+        'desktop-mixed-wave',
+        elapsed: const Duration(milliseconds: 120),
+      );
+      await tester.pump(const Duration(seconds: 55));
+      await upgradeAll();
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 55));
+      expect(find.text('릴리스 준비 완료'), findsOneWidget);
+      expect(find.byKey(const Key('defense-report')), findsOneWidget);
+      await capture('desktop-win');
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await capture('mobile-win');
+      await tap('restart');
+      await tap('stage-menu');
+      await tester.pumpAndSettle();
+      await capture('mobile-stage-menu');
+      await tester.tap(find.text('닫기'));
+      await tester.pumpAndSettle();
+      await tap('start');
+      await tester.pump(const Duration(seconds: 16));
+      expect(find.text('릴리스 보류'), findsOneWidget);
+      await capture('mobile-loss');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      return;
     }
 
     await capture('desktop-ready');

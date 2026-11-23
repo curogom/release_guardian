@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
 import 'package:release_guardian/ui/widgets/battlefield_art.dart';
 import 'package:release_guardian/ui/widgets/enemy_actor.dart';
@@ -39,7 +40,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
 
     expect(find.textContaining('릴리스 가디언'), findsWidgets);
     expect(control('wave'), findsOneWidget);
@@ -60,7 +63,9 @@ void main() {
   testWidgets('place a test, run, pause, resume, and reset the board', (
     tester,
   ) async {
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
 
     final credits = control('credits');
     final initialCredits = textWithin(credits);
@@ -113,7 +118,9 @@ void main() {
   testWidgets('pause between waves allows reinforcements and a complete win', (
     tester,
   ) async {
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
     await tapControl(tester, 'tool-ci');
     await tapControl(tester, 'lane-0');
     await tapControl(tester, 'tool-review');
@@ -149,7 +156,9 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
     await tester.tap(find.byTooltip('모션 줄이기'));
     await tester.pump();
     await tapControl(tester, 'start');
@@ -172,7 +181,9 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
     await tapControl(tester, 'start');
     await tester.pump(const Duration(milliseconds: 1200));
     await tapControl(tester, 'pause');
@@ -195,7 +206,9 @@ void main() {
   testWidgets('disposing the running game cancels its periodic timer', (
     tester,
   ) async {
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
     await tapControl(tester, 'start');
     expect(control('pause'), findsOneWidget);
 
@@ -211,7 +224,9 @@ void main() {
       tester.view.physicalSize = const Size(360, 800);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
-      await tester.pumpWidget(const ReleaseGuardianApp());
+      await tester.pumpWidget(
+        const ReleaseGuardianApp(initialStage: GuardStage.drill),
+      );
 
       void expectLabel(int lane, String name) {
         final label = control('defense-label-$lane');
@@ -254,7 +269,9 @@ void main() {
   testWidgets('a projectile flies from the turret to a moving monster', (
     tester,
   ) async {
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
     await tapControl(tester, 'lane-0');
     await tapControl(tester, 'start');
     final actor = find.byType(EnemyActor);
@@ -289,7 +306,9 @@ void main() {
   testWidgets('pausing cancels a shot and a lethal shot clears after impact', (
     tester,
   ) async {
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
     await tapControl(tester, 'lane-0');
     await tapControl(tester, 'start');
     expect(projectiles, findsOneWidget);
@@ -315,7 +334,9 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
     final status = control('status-message');
     final panel = control('quick-controls');
 
@@ -355,7 +376,9 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
     await tapControl(tester, 'start');
     final enemy = find.byTooltip('누락된 회귀 검사 · 체력 6');
     final hq = control('release-headquarters');

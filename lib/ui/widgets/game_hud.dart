@@ -11,15 +11,15 @@ class GameHud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wave = game.wave.clamp(1, 3).toInt();
+    final wave = game.wave;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         HudMeter(
           key: const Key('wave'),
-          label: '웨이브 $wave / 3',
-          value: GuardGame.waveTitles[wave - 1],
+          label: '웨이브 $wave / ${game.waveCount}',
+          value: game.currentWave.title,
           color: mint,
           icon: Icons.waves,
         ),

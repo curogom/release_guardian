@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/guardian_theme.dart';
 
 class BoardHeader extends StatelessWidget {
-  const BoardHeader({super.key});
+  const BoardHeader({super.key, required this.actions});
+
+  final Widget actions;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -11,14 +13,21 @@ class BoardHeader extends StatelessWidget {
     children: [
       const Overline('◈  RELEASE GUARDIAN    /    NEURAL DEFENSE'),
       const SizedBox(height: 5),
-      const Text(
-        '릴리스 가디언',
-        style: TextStyle(
-          color: ink,
-          fontSize: 34,
-          height: 1.2,
-          fontWeight: FontWeight.w900,
-        ),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              '릴리스 가디언',
+              style: TextStyle(
+                color: ink,
+                fontSize: MediaQuery.sizeOf(context).width < 500 ? 27 : 34,
+                height: 1.2,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          actions,
+        ],
       ),
       if (MediaQuery.sizeOf(context).width >= 830) ...const [
         SizedBox(height: 4),

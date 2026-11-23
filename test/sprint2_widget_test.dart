@@ -1,0 +1,139 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:release_guardian/game.dart';
+import 'package:release_guardian/main.dart';
+
+Finder _key(String name) => find.byKey(ValueKey(name));
+
+void _mobile(WidgetTester tester) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(360, 800);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPhysicalSize);
+}
+
+Future<void> _tap(WidgetTester tester, String key) async {
+  final target = _key(key);
+  await tester.ensureVisible(target);
+  await tester.pump();
+  await tester.tap(target);
+  await tester.pump();
+}
+
+void main() {
+  testWidgets(
+    'mobile tutorial teaches the route, placement, combat and counters',
+    (tester) async {
+      _mobile(tester);
+      await tester.pumpWidget(const ReleaseGuardianApp());
+      expect(find.text('1/4 · 경로 확인'), findsOneWidget);
+      expect(_key('lane-2').hitTestable(), findsOneWidget);
+      expect(_key('tutorial-next').hitTestable(), findsOneWidget);
+      await _tap(tester, 'tutorial-next');
+      expect(find.text('2/4 · 테스트 배치'), findsOneWidget);
+      await _tap(tester, 'lane-1');
+      expect(find.text('2/4 · 테스트 배치'), findsOneWidget);
+      await _tap(tester, 'tool-ci');
+      await _tap(tester, 'lane-0');
+      expect(find.text('테스트 Lv.1'), findsOneWidget);
+      expect(find.text('3/4 · 첫 웨이브'), findsOneWidget);
+      await _tap(tester, 'start');
+      expect(find.textContaining('성공 로그만 믿지 마세요.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 20));
+      expect(find.text('4/4 · 도구 상성'), findsOneWidget);
+      expect(find.textContaining('샌드박스는 환경 오류에 강합니다'), findsOneWidget);
+      expect(_key('tutorial-next').hitTestable(), findsOneWidget);
+      await _tap(tester, 'tutorial-next');
+      expect(_key('tutorial-skip'), findsNothing);
+      await _tap(tester, 'pause');
+      expect(find.textContaining('작은 수정에도 빠진 조건이 있습니다.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('tutorial can be skipped and replayed from stage selection', (
+    tester,
+  ) async {
+    _mobile(tester);
+    await tester.pumpWidget(const ReleaseGuardianApp());
+    await _tap(tester, 'tutorial-skip');
+    expect(_key('start').hitTestable(), findsOneWidget);
+    await _tap(tester, 'restart');
+    expect(_key('tutorial-skip'), findsNothing);
+    await _tap(tester, 'stage-menu');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'tutorial-replay');
+    await tester.pumpAndSettle();
+    expect(find.text('1/4 · 경로 확인'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'stage selection applies hardcore settings and loss report shows a lane and cause',
+    (tester) async {
+      _mobile(tester);
+      await tester.pumpWidget(const ReleaseGuardianApp());
+      await _tap(tester, 'stage-menu');
+      await tester.pumpAndSettle();
+      await _tap(tester, 'stage-select');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('긴급 보안 패치').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('하드코어'));
+      await tester.pumpAndSettle();
+      await _tap(tester, 'stage-apply');
+      await tester.pumpAndSettle();
+      expect(find.text('긴급 보안 패치 · 하드코어'), findsOneWidget);
+      final integrity = find.descendant(
+        of: _key('integrity'),
+        matching: find.text('6'),
+      );
+      expect(integrity, findsOneWidget);
+      await _tap(tester, 'start');
+      await tester.pump(const Duration(seconds: 30));
+      final report = _key('defense-report');
+      expect(
+        find.descendant(of: report, matching: find.text('차단 0')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: report,
+          matching: find.textContaining(RegExp(r'마지막 침입 · [ABC] · .+ / .+')),
+        ),
+        findsOneWidget,
+      );
+      expect(_key('finished').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'tactics pauses combat while the player applies the emergency hotfix',
+    (tester) async {
+      _mobile(tester);
+      await tester.pumpWidget(
+        const ReleaseGuardianApp(initialStage: GuardStage.trafficSurge),
+      );
+      await _tap(tester, 'lane-0');
+      await _tap(tester, 'start');
+      await _tap(tester, 'tactics');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_key('hotfix')).onPressed, isNotNull);
+      await _tap(tester, 'hotfix');
+      expect(find.text('핫픽스 충전 8초'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_key('hotfix')).onPressed, isNull);
+      await tester.tap(find.text('닫기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(
+        find.descendant(of: _key('pause'), matching: find.text('일시정지')),
+        findsOneWidget,
+      );
+      expect(find.text('A · 빌드 · 핫픽스'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

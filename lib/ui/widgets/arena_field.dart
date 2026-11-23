@@ -62,7 +62,8 @@ class ArenaField extends StatelessWidget {
             builder: (context, _) {
               final integrity = visibleIntegrity(controller, frame.value);
               return Semantics(
-                label: '릴리스 본부 · 무결성 $integrity',
+                label:
+                    '릴리스 본부 · 무결성 $integrity / ${controller.game.maxIntegrity}',
                 child: RepaintBoundary(
                   key: const Key('release-headquarters'),
                   child: CustomPaint(
@@ -73,6 +74,7 @@ class ArenaField extends StatelessWidget {
                     painter: HeadquartersPainter(
                       laneHeight: laneHeight,
                       integrity: integrity,
+                      maxIntegrity: controller.game.maxIntegrity,
                     ),
                   ),
                 ),

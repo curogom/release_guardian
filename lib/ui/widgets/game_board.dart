@@ -5,6 +5,7 @@ import '../../state/guard_controller.dart';
 import '../theme/guardian_theme.dart';
 import 'arena_field.dart';
 import 'board_chrome.dart';
+import 'mission_brief.dart';
 import 'status_message.dart';
 
 class GameBoard extends StatelessWidget {
@@ -22,7 +23,8 @@ class GameBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (stateLabel, stateColor) = switch (controller.game.phase) {
+    final game = controller.game;
+    final (stateLabel, stateColor) = switch (game.phase) {
       GamePhase.ready => ('대기', muted),
       GamePhase.playing when controller.paused => ('일시정지', amber),
       GamePhase.playing => ('방어 중', mint),
@@ -30,24 +32,29 @@ class GameBoard extends StatelessWidget {
       GamePhase.lost => ('릴리스 보류', red),
     };
     final paused = controller.paused && !controller.finished;
-    final won = controller.game.phase == GamePhase.won;
+    final won = game.phase == GamePhase.won;
+    final tutorial = controller.tutorial;
     final resultIcon = won ? Icons.verified : Icons.gpp_bad;
     final resultTitle = won ? '배포 성공' : '방어선 붕괴';
     final resultStats =
-        'WAVE ${controller.game.wave} / 3   •   CORE ${controller.game.integrity} / 8';
+        'WAVE ${game.wave} / ${game.waveCount}   •   CORE ${game.integrity} / ${game.maxIntegrity}';
     return PanelFrame(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Overline('SECTOR 07 / 릴리스 방어선'),
-                    SizedBox(height: 4),
-                    Text(
+                    Overline(
+                      game.tactical
+                          ? '${game.stage.title} · ${game.difficulty == GuardDifficulty.standard ? '표준' : '하드코어'}'
+                          : 'SECTOR 07 / 릴리스 방어선',
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
                       '릴리스 본부를 지켜라',
                       style: TextStyle(
                         color: ink,
@@ -69,7 +76,7 @@ class GameBoard extends StatelessWidget {
               builder: (context, _) => LinearProgressIndicator(
                 value:
                     visibleIntegrity(controller, frame.value) /
-                    GuardGame.initialIntegrity,
+                    game.maxIntegrity,
                 minHeight: 5,
                 color:
                     controller.breach &&
@@ -105,6 +112,10 @@ class GameBoard extends StatelessWidget {
                 ),
               ],
             )
+          else if (controller.waveStoryVisible)
+            WaveStory(wave: game.wave, story: game.currentWave.story)
+          else if (tutorial != null && !controller.finished)
+            TutorialCue(step: tutorial, onSkip: controller.skipTutorial)
           else if (compact && paused)
             _pauseBanner()
           else
@@ -132,10 +143,12 @@ class GameBoard extends StatelessWidget {
             Center(child: Text(resultStats, style: mutedStyle)),
             const SizedBox(height: 14),
           ],
-          if (!compact && paused) ...[
+          if (!compact && paused && tutorial == null) ...[
             _pauseBanner(),
             const SizedBox(height: 6),
           ],
+          if (game.report case final report? when game.tactical)
+            DefenseReportCard(report: report),
           ArenaField(controller: controller, frame: frame, animate: animate),
           if (!compact) ...[
             const SizedBox(height: 7),

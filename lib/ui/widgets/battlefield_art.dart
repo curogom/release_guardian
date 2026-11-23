@@ -308,10 +308,12 @@ class HeadquartersPainter extends CustomPainter {
   const HeadquartersPainter({
     required this.laneHeight,
     required this.integrity,
+    required this.maxIntegrity,
   });
 
   final double laneHeight;
   final int integrity;
+  final int maxIntegrity;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -367,7 +369,7 @@ class HeadquartersPainter extends CustomPainter {
       RRect.fromRectAndRadius(window, const Radius.circular(5)),
       paint..color = const Color(0xff182e3d),
     );
-    final totalSegments = GuardGame.initialIntegrity;
+    final totalSegments = maxIntegrity;
     for (var i = 0; i < totalSegments; i++) {
       final y = window.bottom - (i + 1) * window.height / (totalSegments + 1);
       canvas.drawRRect(
@@ -435,5 +437,6 @@ class HeadquartersPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant HeadquartersPainter oldDelegate) =>
       oldDelegate.laneHeight != laneHeight ||
-      oldDelegate.integrity != integrity;
+      oldDelegate.integrity != integrity ||
+      oldDelegate.maxIntegrity != maxIntegrity;
 }

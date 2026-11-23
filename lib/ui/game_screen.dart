@@ -9,9 +9,12 @@ import 'widgets/board_chrome.dart';
 import 'widgets/game_board.dart';
 import 'widgets/game_controls.dart';
 import 'widgets/game_hud.dart';
+import 'widgets/mission_controls.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+  const GameScreen({super.key, required this.initialStage});
+
+  final GuardStage initialStage;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -19,7 +22,7 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen>
     with SingleTickerProviderStateMixin {
-  final controller = GuardController();
+  late final controller = GuardController(stage: widget.initialStage);
   late final _frame = AnimationController(
     vsync: this,
     duration: BattlefieldTiming.frameDuration,
@@ -100,7 +103,12 @@ class _GameScreenState extends State<GameScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const BoardHeader(),
+                          BoardHeader(
+                            actions: MissionActions(
+                              controller: controller,
+                              compact: !wide,
+                            ),
+                          ),
                           SizedBox(height: wide ? 14 : 10),
                           AnimatedBuilder(
                             animation: _frame,
@@ -131,7 +139,7 @@ class _GameScreenState extends State<GameScreen>
                             _board(compact: true),
                             const SizedBox(height: 42),
                             Text(
-                              '장비 선택 → 레인 터치 · 교체 시에도 크레딧을 사용합니다.',
+                              '장비 선택 → 레인 터치 · 길별 강화와 철거는 전술 관리에서 할 수 있습니다.',
                               style: mutedStyle,
                             ),
                           ],

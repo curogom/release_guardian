@@ -4,8 +4,16 @@ import 'package:flutter/foundation.dart';
 
 import '../engine/guard_game.dart';
 
+enum TutorialStep { route, deploy, startWave, tools }
+
 class GuardController extends ChangeNotifier {
-  final game = GuardGame();
+  GuardController({GuardStage stage = GuardStage.firstRelease})
+    : _game = GuardGame(stage: stage) {
+    _resetRun();
+  }
+
+  GuardGame _game;
+  GuardGame get game => _game;
   GuardTool _selected = GuardTool.test;
   Timer? _timer;
   bool _paused = false;
@@ -16,6 +24,8 @@ class GuardController extends ChangeNotifier {
   List<ThreatShot> _shots = const [];
   String _feedback = '';
   ({int lane, GuardTool tool})? _placement;
+  TutorialStep? _tutorial;
+  bool _tutorialSeen = false;
 
   GuardTool get selected => _selected;
   bool get paused => _paused;
@@ -27,14 +37,22 @@ class GuardController extends ChangeNotifier {
   List<ThreatShot> get shots => _shots;
   String get feedback => _feedback;
   ({int lane, GuardTool tool})? get placement => _placement;
-  bool get finished =>
-      game.phase == GamePhase.won || game.phase == GamePhase.lost;
+  bool get finished => game.finished;
+  TutorialStep? get tutorial => _tutorial;
+  bool get canStart =>
+      game.phase == GamePhase.ready &&
+      (_tutorial == null || _tutorial == TutorialStep.startWave);
+  bool get waveStoryVisible =>
+      game.tactical &&
+      !paused &&
+      game.phase == GamePhase.playing &&
+      game.waveTick <= 10;
 
   void _run() {
     _timer?.cancel();
     _paused = false;
     _intermission = false;
-    _timer = Timer.periodic(const Duration(milliseconds: 400), (_) {
+    _timer = Timer.periodic(GuardGame.tickDuration, (_) {
       _advance();
       if (finished || paused) _timer?.cancel();
       notifyListeners();
@@ -43,7 +61,7 @@ class GuardController extends ChangeNotifier {
   }
 
   void start() {
-    if (game.phase != GamePhase.ready) return;
+    if (!canStart) return;
     _advance();
     if (!finished) {
       _run();
@@ -62,12 +80,17 @@ class GuardController extends ChangeNotifier {
       _paused = true;
       _intermission = true;
       _feedback = '$nextWave웨이브 준비: 도구를 배치하고 계속하세요.';
+      if (_tutorial == TutorialStep.startWave && nextWave == 2) {
+        _tutorial = TutorialStep.tools;
+      }
     }
     _shots = paused || finished ? const [] : result.shots;
   }
 
   void togglePause() {
-    if (game.phase != GamePhase.playing) return;
+    if (game.phase != GamePhase.playing || _tutorial == TutorialStep.tools) {
+      return;
+    }
     if (_paused) {
       _run();
     } else {
@@ -79,26 +102,84 @@ class GuardController extends ChangeNotifier {
   }
 
   void restart() {
-    _timer?.cancel();
     game.restart();
+    _resetRun();
+    notifyListeners();
+  }
+
+  void chooseStage(GuardStage stage, GuardDifficulty difficulty) {
+    _game = GuardGame(stage: stage, difficulty: difficulty);
+    _resetRun();
+    notifyListeners();
+  }
+
+  void replayTutorial() {
+    _tutorialSeen = false;
+    chooseStage(GuardStage.firstRelease, GuardDifficulty.standard);
+  }
+
+  void advanceTutorial() {
+    switch (_tutorial) {
+      case TutorialStep.route:
+        _tutorial = TutorialStep.deploy;
+      case TutorialStep.tools:
+        skipTutorial();
+        return;
+      default:
+        return;
+    }
+    _clearFeedback();
+    notifyListeners();
+  }
+
+  void skipTutorial() {
+    _tutorialSeen = true;
+    _tutorial = null;
+    notifyListeners();
+  }
+
+  void _resetRun() {
+    _timer?.cancel();
     _shots = const [];
     _leaks = const [];
     _integrityAtStartOfTick = game.integrity;
     _paused = false;
     _intermission = false;
     _selected = GuardTool.test;
+    _tutorial = !_tutorialSeen && game.stage == GuardStage.firstRelease
+        ? TutorialStep.route
+        : null;
     _clearFeedback();
-    notifyListeners();
   }
 
   void deploy(int lane) {
-    if (finished) return;
+    if (finished || _tutorial == TutorialStep.route) return;
     _clearFeedback();
-    if (game.deploy(lane, _selected)) {
+    final replacing = game.tactical && game.defenseAt(lane) != null;
+    if (_tutorial == TutorialStep.deploy &&
+        (lane != 0 || _selected != GuardTool.test)) {
+      _feedback = '테스트를 고르고 A 길에 배치하세요.';
+    } else if (game.deploy(lane, _selected)) {
       _placement = (lane: lane, tool: _selected);
+      if (_tutorial == TutorialStep.deploy) _tutorial = TutorialStep.startWave;
+      if (replacing) {
+        _placement = null;
+        _feedback = game.message;
+      }
     } else {
       _feedback = game.message;
     }
+    notifyListeners();
+  }
+
+  void upgrade(int lane) => _perform(() => game.upgrade(lane));
+  void retire(int lane) => _perform(() => game.retire(lane));
+  void hotfix(int lane) => _perform(() => game.hotfix(lane));
+
+  void _perform(bool Function() action) {
+    if (!action()) return;
+    _clearFeedback();
+    _feedback = game.message;
     notifyListeners();
   }
 

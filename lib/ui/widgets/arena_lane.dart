@@ -27,10 +27,9 @@ class ArenaLane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final threats = controller.game.threats.where((t) => t.lane == lane);
-    final tool = controller.game.defenses
-        .where((defense) => defense.lane == lane)
-        .firstOrNull
-        ?.tool;
+    final turretDefense = controller.game.defenseAt(lane);
+    final tool = turretDefense?.tool;
+    final slowed = controller.game.laneSlowed(lane);
     final shots = controller.shots.where((shot) => shot.lane == lane);
     final shot = animate && frame < 1 ? shots.firstOrNull : null;
     final target = shot == null
@@ -98,7 +97,7 @@ class ArenaLane extends StatelessWidget {
                     left: 10,
                     top: 6,
                     child: Text(
-                      laneNames[lane],
+                      slowed ? '${laneNames[lane]} · 핫픽스' : laneNames[lane],
                       style: const TextStyle(
                         color: ink,
                         fontSize: 11,
@@ -136,7 +135,9 @@ class ArenaLane extends StatelessWidget {
                     width: 68,
                     child: Text(
                       key: Key('defense-label-$lane'),
-                      tool?.title ?? '배치',
+                      controller.game.tactical && turretDefense != null
+                          ? '${turretDefense.tool.title} Lv.${turretDefense.level}'
+                          : tool?.title ?? '배치',
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
