@@ -11,3 +11,4 @@
 build/
 coverage/
 macos/Flutter/ephemeral/
+/docs/visual-evidence/review-*.png

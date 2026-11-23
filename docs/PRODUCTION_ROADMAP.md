@@ -38,21 +38,21 @@
 > 상태 표기: `[ ]` 미착수 · `[~]` 진행 중 · `[x]` 완료 (검수 통과)
 
 ### Phase 0. 저장소 정리 및 아키텍처 정비
-- [ ] **T0-1. Git 베이스라인 정리 및 브랜치 전략 수립**
+- [x] **T0-1. Git 베이스라인 정리 및 브랜치 전략 수립**
   - 범위: 초기 커밋/작업 트리 정리, `docs/visual-evidence/` 관리 규칙 확정, `.gitignore` 점검
   - 완료 조건: `git status` 클린, `fvm flutter analyze && fvm flutter test` 통과
-- [ ] **T0-2. `lib/main.dart` (1,077줄) 계층·모듈 분리**
+- [x] **T0-2. `lib/main.dart` (1,077줄) 계층·모듈 분리**
   - 범위: `lib/engine/`, `lib/state/`, `lib/ui/theme/`, `lib/ui/widgets/`로 분리 (기능·키·규칙 100% 보존)
   - 완료 조건: 기존 11개 테스트 전체 통과, 파일별 단일 책임 확보
-- [ ] **T0-3. 엔진 전투 이벤트(`StepResult`) 도입**
+- [x] **T0-3. 엔진 전투 이벤트(`StepResult`) 도입**
   - 범위: `lib/game.dart`의 `step()`이 사격 대상, 피해량, 상성 여부, 처치, 누출, 웨이브 전환, 획득 크레딧을 구조화된 결과로 반환
   - 완료 조건: 기존 결정론적 규칙/테스트 유지 + UI가 엔진 이벤트만으로 사격선/피드백 렌더링
 
 ### Phase 1. 현재 UI/렌더링 결함 수정 (P0 버그 픽스)
-- [ ] **T1-1. 방어 슬롯 라벨 겹침 및 사격선 좌표 정합성 수정**
+- [x] **T1-1. 방어 슬롯 라벨 겹침 및 사격선 좌표 정합성 수정**
   - 범위: 육각 프레임 외부 하단으로 장비명 배치, 사격선 끝점 Y좌표를 타깃 위협의 실제 행과 일치, 처치/일시정지/종료 시 잔상 제거
   - 완료 조건: 데스크톱(1280×900)·모바일(360×800) 캡처 재검증 0결함 + 기하/상태 회귀 테스트 추가
-- [ ] **T1-2. 모바일 뷰포트 여백 및 `_CircuitPainter` 리페인트 최적화**
+- [x] **T1-2. 모바일 뷰포트 여백 및 `_CircuitPainter` 리페인트 최적화**
   - 범위: 360×800에서 상태 메시지 박스가 하단 컨트롤 바에 가려지지 않도록 레이아웃/여백 조정, `shouldRepaint`에 실제 변경 필드 비교 구현
   - 완료 조건: 360×800 첫 화면/전투/다중 위협/승패 캡처에서 잘림 없음, 기존 모바일 테스트 통과
 
@@ -135,13 +135,18 @@ fvm flutter build web --release --no-web-resources-cdn
 
 | 항목 | Sprint 1 | Sprint 2 | Sprint 3 | Sprint 4 |
 | --- | --- | --- | --- | --- |
-| `fvm flutter analyze` 이슈 0건 | [ ] | [ ] | [ ] | [ ] |
-| `fvm flutter test` 전체 통과 | [ ] | [ ] | [ ] | [ ] |
-| `build web --release` 성공 | [ ] | [ ] | [ ] | [ ] |
-| 실제 캡처 이미지 육안 검수 (1280×900 / 360×800) | [ ] | [ ] | [ ] | [ ] |
-| 브라우저(`chrome`) 수동 플레이 확인 | [ ] | [ ] | [ ] | [ ] |
-| 모션 줄이기(Reduced Motion) 동작 확인 | [ ] | [ ] | [ ] | [ ] |
-| 신규 테스트 및 문서(`README.md`, `PRODUCTION_ROADMAP.md`) 갱신 | [ ] | [ ] | [ ] | [ ] |
+| `fvm flutter analyze` 이슈 0건 | [x] | [ ] | [ ] | [ ] |
+| `fvm flutter test` 전체 통과 | [x] | [ ] | [ ] | [ ] |
+| `build web --release` 성공 | [x] | [ ] | [ ] | [ ] |
+| 실제 캡처 이미지 육안 검수 (1280×900 / 360×800) | [x] | [ ] | [ ] | [ ] |
+| 브라우저(`chrome`) 수동 플레이 확인 | [x] | [ ] | [ ] | [ ] |
+| 모션 줄이기(Reduced Motion) 동작 확인 | [x] | [ ] | [ ] | [ ] |
+| 신규 테스트 및 문서(`README.md`, `PRODUCTION_ROADMAP.md`) 갱신 | [x] | [ ] | [ ] | [ ] |
+
+2026-11-23 Sprint 1 검수. 초기 인덱스는 `cab9292`, 인계 작업 트리는 `768ea61`에 보존했다. FVM Flutter 3.50.1에서 분석 이슈 0건, 일반 테스트 17개 통과(캡처 전용 1개 기본 스킵), `ROUND=sprint1` 캡처 테스트 1개 통과 및 PNG 10장 생성, 웹 릴리스 빌드 성공. Chrome에서 장비 배치와 웨이브 사이 재배치를 진행해 무결성 8의 승리를 확인했다.
+
+- [데스크톱 전투](visual-evidence/sprint1-desktop-combat.png)와 [일시정지](visual-evidence/sprint1-desktop-paused.png)에서 장비 라벨이 육각 프레임 아래에 놓이고, 사격선이 실제 표적에만 연결됨을 확인했다. 두 번째 행 좌표와 처치 직후 잔상은 회귀 테스트로 검증했다.
+- [360px 다중 위협](visual-evidence/sprint1-mobile-crowded.png), [승리](visual-evidence/sprint1-mobile-win.png), [패배](visual-evidence/sprint1-mobile-loss.png)에서 세 레인, 하단 상태 메시지, 조작 버튼을 확인했다. 모션 줄이기 동작은 위젯 테스트로 검증했다.
 
 ### 출시 직전 최종 결정 사항 (추후 확정 필요)
 - [ ] **출시 타깃 확정**: Web 우선 출시 vs Web + macOS vs iOS/Android 스토어 동시 출시

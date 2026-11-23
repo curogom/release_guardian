@@ -5,6 +5,7 @@ import '../../state/guard_controller.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
 import 'board_chrome.dart';
+import 'status_message.dart';
 
 class QuickControls extends StatelessWidget {
   const QuickControls({super.key, required this.controller});
@@ -14,6 +15,7 @@ class QuickControls extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
     top: false,
     child: Container(
+      key: const Key('quick-controls'),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: const BoxDecoration(
         color: panel,
@@ -22,6 +24,8 @@ class QuickControls extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          StatusMessage(controller: controller, compact: true),
+          const SizedBox(height: 6),
           Row(
             children: [
               for (final tool in GuardTool.values)

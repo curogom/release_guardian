@@ -59,9 +59,9 @@ class _GameScreenState extends State<GameScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const BoardHeader(),
-                          const SizedBox(height: 14),
+                          SizedBox(height: wide ? 14 : 10),
                           GameHud(game: controller.game),
-                          const SizedBox(height: 14),
+                          SizedBox(height: wide ? 14 : 10),
                           if (wide)
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,8 +80,8 @@ class _GameScreenState extends State<GameScreen> {
                               ],
                             )
                           else ...[
-                            GameBoard(controller: controller),
-                            const SizedBox(height: 8),
+                            GameBoard(controller: controller, compact: true),
+                            const SizedBox(height: 32),
                             Text(
                               '장비 선택 → 레인 터치 · 교체 시에도 크레딧을 사용합니다.',
                               style: mutedStyle,

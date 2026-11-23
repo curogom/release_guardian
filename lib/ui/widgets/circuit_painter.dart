@@ -10,11 +10,14 @@ class CircuitPainter extends CustomPainter {
     required this.tint,
     required this.occupied,
     required this.breach,
-    required this.shots,
   });
+
+  static const slotRight = 64.0;
+  static const slotCenterY = 57.0;
+  static const slotHaloRadius = 28.0;
+
   final Color tint;
   final bool occupied, breach;
-  final List<double> shots;
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
@@ -26,7 +29,7 @@ class CircuitPainter extends CustomPainter {
     for (double x = -h; x < w; x += 28) {
       canvas.drawLine(Offset(x, h), Offset(x + h, 0), p);
     }
-    final center = Offset(w - 64, 57);
+    final center = Offset(w - slotRight, slotCenterY);
     p.color = tint.withValues(alpha: .22);
     for (final y in [40.0, 62.0, 84.0]) {
       final path = Path()
@@ -58,7 +61,11 @@ class CircuitPainter extends CustomPainter {
       p..color = red.withValues(alpha: .5),
     );
     if (occupied) {
-      canvas.drawCircle(center, 28, p..color = tint.withValues(alpha: .2));
+      canvas.drawCircle(
+        center,
+        slotHaloRadius,
+        p..color = tint.withValues(alpha: .2),
+      );
     }
     p
       ..color = breach ? red : mint
@@ -75,34 +82,38 @@ class CircuitPainter extends CustomPainter {
       canvas.drawCircle(Offset(w - 10, y), 1.5, Paint()..color = p.color);
     }
     canvas.drawLine(Offset(w - 40, 57), Offset(w - 29, 57), p);
-    for (final progress in shots) {
-      final target = Offset(
-        58 + (w - 200).clamp(0, double.infinity) * progress,
-        52,
-      );
-      canvas.drawLine(
-        center,
-        target,
-        p
-          ..color = tint.withValues(alpha: .24)
-          ..strokeWidth = 7,
-      );
-      canvas.drawLine(
-        center,
-        target,
-        p
-          ..color = tint
-          ..strokeWidth = 1.5,
-      );
-      canvas.drawCircle(target, 10, p);
-      canvas.drawLine(
-        target - const Offset(0, 15),
-        target + const Offset(0, 15),
-        p,
-      );
-    }
   }
 
   @override
-  bool shouldRepaint(covariant CircuitPainter oldDelegate) => true;
+  bool shouldRepaint(covariant CircuitPainter oldDelegate) =>
+      oldDelegate.tint != tint ||
+      oldDelegate.occupied != occupied ||
+      oldDelegate.breach != breach;
+}
+
+class BeamPainter extends CustomPainter {
+  const BeamPainter({required this.tint, required this.target});
+
+  final Color tint;
+  final Offset target;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final origin = Offset(
+      size.width - CircuitPainter.slotRight,
+      CircuitPainter.slotCenterY,
+    );
+    final paint = Paint()
+      ..color = tint.withValues(alpha: .24)
+      ..strokeWidth = 7;
+    canvas.drawLine(origin, target, paint);
+    paint
+      ..color = tint
+      ..strokeWidth = 1.5;
+    canvas.drawLine(origin, target, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant BeamPainter oldDelegate) =>
+      oldDelegate.target != target || oldDelegate.tint != tint;
 }

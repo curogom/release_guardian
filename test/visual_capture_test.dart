@@ -62,7 +62,7 @@ void main() {
         final image = await boundary.toImage();
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
         await File(
-          'docs/visual-evidence/${const String.fromEnvironment('ROUND', defaultValue: 'final')}-$name.png',
+          'docs/visual-evidence/${const String.fromEnvironment('ROUND', defaultValue: 'review')}-$name.png',
         ).writeAsBytes(bytes!.buffer.asUint8List());
         image.dispose();
       });
@@ -82,8 +82,9 @@ void main() {
     await tap('lane-1');
     await tap('start');
     await tester.pump(const Duration(milliseconds: 400));
-    await tap('pause');
     await capture('desktop-combat');
+    await tap('pause');
+    await capture('desktop-paused');
     await tap('pause');
     await tester.pump(const Duration(seconds: 4));
     await capture('wave-transition');
@@ -100,12 +101,12 @@ void main() {
     await capture('mobile-win');
     await tap('restart');
     await capture('mobile-ready');
+    await tap('lane-0');
     await tap('start');
-    await tester.pump(const Duration(milliseconds: 400));
-    await tap('pause');
     await capture('mobile-combat');
-    await tap('pause');
-    await tester.pump(const Duration(milliseconds: 800));
+    await tap('restart');
+    await tap('start');
+    await tester.pump(const Duration(milliseconds: 1200));
     await tap('pause');
     await capture('mobile-crowded');
     await tap('pause');

@@ -2,11 +2,11 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../engine/guard_game.dart';
 import '../../state/guard_controller.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
 import 'circuit_painter.dart';
+import 'threat_track.dart';
 
 class ArenaLane extends StatelessWidget {
   const ArenaLane({super.key, required this.controller, required this.lane});
@@ -27,6 +27,11 @@ class ArenaLane extends StatelessWidget {
         : tools.first.tool.tint;
     final calm =
         controller.reduceMotion || MediaQuery.disableAnimationsOf(context);
+    final shotColors = {
+      if (!calm && !controller.paused && !controller.finished)
+        for (final shot in controller.shots)
+          if (shot.lane == lane && !shot.killed) shot.threatId: shot.tool.tint,
+    };
     return Semantics(
       label: '${laneNames[lane]} 방어 경로',
       hint: '선택한 ${controller.selected.title} 배치',
@@ -49,20 +54,11 @@ class ArenaLane extends StatelessWidget {
                 children: [
                   Positioned.fill(
                     child: CustomPaint(
+                      key: Key('circuit-$lane'),
                       painter: CircuitPainter(
                         tint: tint,
                         occupied: tools.isNotEmpty,
                         breach: controller.breach,
-                        shots: calm || controller.finished
-                            ? []
-                            : controller.shots
-                                  .where((s) => s.lane == lane && !s.killed)
-                                  .expand(
-                                    (s) => dangers
-                                        .where((t) => t.id == s.threatId)
-                                        .map((t) => t.progress),
-                                  )
-                                  .toList(),
                       ),
                     ),
                   ),
@@ -89,26 +85,34 @@ class ArenaLane extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    right: 44,
-                    top: 42,
-                    child: Column(
-                      children: [
-                        Icon(
-                          tools.isEmpty
-                              ? Icons.add_circle_outline
-                              : tools.first.tool.icon,
-                          color: tint,
-                          size: 30,
-                        ),
-                        Text(
-                          tools.isEmpty ? '배치' : tools.first.tool.title,
-                          style: TextStyle(
-                            color: tint,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
+                    right: CircuitPainter.slotRight - 15,
+                    top: CircuitPainter.slotCenterY - 15,
+                    child: Icon(
+                      tools.isEmpty
+                          ? Icons.add_circle_outline
+                          : tools.first.tool.icon,
+                      color: tint,
+                      size: 30,
+                    ),
+                  ),
+                  Positioned(
+                    right: CircuitPainter.slotRight - 28,
+                    top:
+                        CircuitPainter.slotCenterY +
+                        CircuitPainter.slotHaloRadius +
+                        4,
+                    width: 56,
+                    child: Text(
+                      key: Key('defense-label-$lane'),
+                      tools.isEmpty ? '배치' : tools.first.tool.title,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: tint,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const Positioned(
@@ -120,77 +124,19 @@ class ArenaLane extends StatelessWidget {
                     ),
                   ),
                   for (var i = 0; i < dangers.length; i++)
-                    AnimatedPositioned(
+                    ThreatTrack(
                       key: ObjectKey(dangers[i]),
+                      threat: dangers[i],
+                      position: Offset(
+                        10 +
+                            math.max(0.0, c.maxWidth - 200) *
+                                dangers[i].progress,
+                        26 + (i % 2) * threatStride,
+                      ),
                       duration: Duration(
                         milliseconds: calm || controller.paused ? 0 : 320,
                       ),
-                      curve: Curves.easeOut,
-                      left:
-                          10 +
-                          (c.maxWidth - 200).clamp(0, double.infinity) *
-                              dangers[i].progress,
-                      top: 26 + (i % 2) * threatStride,
-                      child: Tooltip(
-                        message: '${dangers[i].name} · 체력 ${dangers[i].health}',
-                        child: Container(
-                          width: 96,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xff411d3d),
-                            borderRadius: BorderRadius.circular(
-                              dangers[i].kind == ThreatKind.configuration
-                                  ? 14
-                                  : dangers[i].kind == ThreatKind.logic
-                                  ? 2
-                                  : 6,
-                            ),
-                            border: Border.all(color: dangers[i].tint),
-                            boxShadow: [
-                              BoxShadow(
-                                color: dangers[i].tint.withValues(alpha: .15),
-                                blurRadius: 12,
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    dangers[i].icon,
-                                    color: dangers[i].tint,
-                                    size: 16,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'HP ${dangers[i].health}',
-                                    style: const TextStyle(
-                                      color: red,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                dangers[i].displayName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.1,
-                                  color: ink,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      beamColor: shotColors[dangers[i].id],
                     ),
                 ],
               ),
