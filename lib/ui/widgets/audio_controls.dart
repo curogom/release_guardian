@@ -29,47 +29,56 @@ class _AudioDialog extends StatelessWidget {
   final GameAudio audio;
 
   @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('소리 설정'),
+    content: AudioSettings(audio: audio),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('닫기'),
+      ),
+    ],
+  );
+}
+
+class AudioSettings extends StatelessWidget {
+  const AudioSettings({super.key, required this.audio});
+
+  final GameAudio audio;
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: audio,
-    builder: (context, _) => AlertDialog(
-      scrollable: true,
-      title: const Text('소리 설정'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SwitchListTile(
-            key: const Key('audio-mute'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text('음소거'),
-            value: audio.mix.muted,
-            onChanged: (value) {
-              audio.changeMix(muted: value);
-              if (!value) audio.activate();
-            },
-          ),
-          _volume('배경 음악', 'music-volume', audio.mix.music, (value) {
-            audio.activate();
-            audio.changeMix(music: value);
-          }),
-          _volume('효과음', 'effects-volume', audio.mix.effects, (value) {
-            audio.activate();
-            audio.changeMix(effects: value);
-          }),
-          if (audio.canRetry)
-            TextButton(
-              onPressed: audio.activate,
-              child: const Text('소리 재생 다시 시도'),
-            ),
-          if (audio.unavailable && !audio.canRetry)
-            const Text('소리를 재생할 수 없어요.', style: mutedStyle),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('닫기'),
+    builder: (context, _) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          key: const Key('audio-mute'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('음소거'),
+          value: audio.mix.muted,
+          onChanged: (value) {
+            audio.changeMix(muted: value);
+            if (!value) audio.activate();
+          },
         ),
+        _volume('배경 음악', 'music-volume', audio.mix.music, (value) {
+          audio.activate();
+          audio.changeMix(music: value);
+        }),
+        _volume('효과음', 'effects-volume', audio.mix.effects, (value) {
+          audio.activate();
+          audio.changeMix(effects: value);
+        }),
+        if (audio.canRetry)
+          TextButton(
+            onPressed: audio.activate,
+            child: const Text('소리 재생 다시 시도'),
+          ),
+        if (audio.unavailable && !audio.canRetry)
+          const Text('소리를 재생할 수 없어요.', style: mutedStyle),
       ],
     ),
   );

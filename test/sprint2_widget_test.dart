@@ -25,7 +25,9 @@ void main() {
     'mobile tutorial teaches the route, placement, combat and counters',
     (tester) async {
       _mobile(tester);
-      await tester.pumpWidget(const ReleaseGuardianApp());
+      await tester.pumpWidget(
+        const ReleaseGuardianApp(initialStage: GuardStage.firstRelease),
+      );
       expect(find.text('1/4 · 경로 확인'), findsOneWidget);
       expect(_key('lane-2').hitTestable(), findsOneWidget);
       expect(_key('tutorial-next').hitTestable(), findsOneWidget);
@@ -56,7 +58,9 @@ void main() {
     tester,
   ) async {
     _mobile(tester);
-    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.firstRelease),
+    );
     await _tap(tester, 'tutorial-skip');
     expect(_key('start').hitTestable(), findsOneWidget);
     await _tap(tester, 'restart');
@@ -73,7 +77,9 @@ void main() {
     'stage selection applies hardcore settings and loss report shows a lane and cause',
     (tester) async {
       _mobile(tester);
-      await tester.pumpWidget(const ReleaseGuardianApp());
+      await tester.pumpWidget(
+        const ReleaseGuardianApp(initialStage: GuardStage.firstRelease),
+      );
       await _tap(tester, 'stage-menu');
       await tester.pumpAndSettle();
       await _tap(tester, 'stage-select');

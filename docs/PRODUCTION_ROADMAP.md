@@ -81,24 +81,25 @@
   - 진행: 아트와 [한글 서브셋](ASSET_LICENSES.md)을 적용하고 macOS의 위젯 캡처와 Chrome에서 검수했다. Windows, Linux 및 모바일 브라우저의 직접 확인이 남았다.
 
 ### Phase 4. 메타 UX, 영속성, 접근성 및 조작성
-- [ ] **T4-1. 전체 화면 플로우 구축**
+- [x] **T4-1. 전체 화면 플로우 구축**
   - 범위: 타이틀 화면 → 스테이지 선택/기록 → 전투 → 결과 리포트 → 다음 스테이지/재도전/메인, 상성 도감(Help/Codex), 설정 모달(사운드/모션/배속 `1x·2x`/튜토리얼 초기화/라이선스)
   - 완료 조건: 전 화면 전환 및 뒤로가기/재시작 흐름 위젯 테스트 통과
-- [ ] **T4-2. 로컬 저장소 연동**
+- [x] **T4-2. 로컬 저장소 연동**
   - 범위: `shared_preferences` 등으로 스테이지 해금, 최고 점수/등급, 사운드·모션·배속 설정, 튜토리얼 완료 여부 저장
   - 완료 조건: 저장/복원 단위 테스트 및 브라우저 새로고침 후 상태 유지 확인
-- [ ] **T4-3. 키보드 단축키 및 접근성(a11y) 완성**
+- [x] **T4-3. 키보드 단축키 및 접근성(a11y) 완성**
   - 범위: 키보드 조작(`1/2/3` 도구, `Q/W/E` 또는 `A/S/D` 레인 배치, `Space` 시작/일시정지, `R` 재시작, `M` 음소거, `F` 배속), 색맹 대응 형태/아이콘 구분, `Semantics` 정비, 시스템 텍스트 스케일(1.5x~2.0x) 대응
   - 완료 조건: 키보드 전용 플레이 테스트 및 고배율 텍스트 스케일 오버플로우 0건
 
 ### Phase 5. 브랜딩, 플랫폼 패키징, 배포 자동화
-- [ ] **T5-1. 브랜딩 및 플랫폼 메타데이터 교체**
+- [x] **T5-1. 브랜딩 및 플랫폼 메타데이터 교체**
   - 범위: 전용 앱 아이콘/파비콘/PWA 마스크 아이콘, `macos/Runner/Configs/AppInfo.xcconfig` 번들 ID(`com.example.*` 제거)·앱명·저작권 교체, `web/index.html` 로딩 화면·`viewport-fit=cover`·Open Graph 메타태그 추가. (모바일 출시 시 `ios`/`android` 타깃 추가)
   - 완료 조건: 릴리스 빌드 메타데이터·아이콘·manifest 검증 완료
 - [ ] **T5-2. CI/CD 및 배포 파이프라인 구축**
   - 범위: GitHub Actions(`analyze`, `test`, `build web --release`), 웹 호스팅 자동 배포 설정, macOS 코드사이닝·공증(Notarization) 문서화
   - 완료 조건: CI 워크플로 그린 통과 및 프리뷰/프로덕션 배포 URL 동작 확인
-- [ ] **T5-3. 운영·법적 기본 요소**
+  - 진행: GitHub Actions, PR 프리뷰 아티팩트, 선택적 Pages 배포를 로컬에 구성했다. 원격 저장소 연결, 원격 CI 및 운영 주소 확인과 서명·공증 실행이 남았다. [릴리스 절차](RELEASE.md)
+- [x] **T5-3. 운영·법적 기본 요소**
   - 범위: 앱 내 버전 표시, 오픈소스 라이선스(`showLicensePage`), 로컬 게임/개인정보 미수집 안내, 전역 에러 바운더리(`FlutterError.onError`, `PlatformDispatcher.instance.onError`)
   - 완료 조건: 설정 화면에서 버전·라이선스·안내 접근 가능
 
@@ -106,6 +107,7 @@
 - [ ] **T6-1. 실기기·크로스브라우저 수동 QA 및 성능 프로파일링**
   - 범위: Chrome/Safari/Firefox(데스크톱), iOS Safari, Android Chrome, macOS 네이티브 빌드 수동 플레이, 초기 로딩 시간·번들 크기·60fps·오디오 지연·화면 회전 점검
   - 완료 조건: 크리티컬/메이저 버그 0건, 아래 릴리스 게이트 체크리스트 전부 통과
+  - 진행: Chrome 실플레이·새로고침과 Safari 타이틀·스테이지 선택·전장 진입을 확인했다. Safari 완주, Firefox, 모바일 실기기와 회전, macOS 장시간 플레이 및 실기기 성능 검수가 남았다.
 
 ---
 
@@ -137,13 +139,13 @@ fvm flutter build web --release --no-web-resources-cdn
 
 | 항목 | Sprint 1 | Sprint 2 | Sprint 3 | Sprint 4 |
 | --- | --- | --- | --- | --- |
-| `fvm flutter analyze` 이슈 0건 | [x] | [x] | [x] | [ ] |
-| `fvm flutter test` 전체 통과 | [x] | [x] | [x] | [ ] |
-| `build web --release` 성공 | [x] | [x] | [x] | [ ] |
-| 실제 캡처 이미지 육안 검수 (1280×900 / 360×800) | [x] | [x] | [x] | [ ] |
-| 브라우저(`chrome`) 수동 플레이 확인 | [x] | [x] | [x] | [ ] |
-| 모션 줄이기(Reduced Motion) 동작 확인 | [x] | [x] | [x] | [ ] |
-| 신규 테스트 및 문서(`README.md`, `PRODUCTION_ROADMAP.md`) 갱신 | [x] | [x] | [x] | [ ] |
+| `fvm flutter analyze` 이슈 0건 | [x] | [x] | [x] | [x] |
+| `fvm flutter test` 전체 통과 | [x] | [x] | [x] | [x] |
+| `build web --release` 성공 | [x] | [x] | [x] | [x] |
+| 실제 캡처 이미지 육안 검수 (1280×900 / 360×800) | [x] | [x] | [x] | [x] |
+| 브라우저(`chrome`) 수동 플레이 확인 | [x] | [x] | [x] | [x] |
+| 모션 줄이기(Reduced Motion) 동작 확인 | [x] | [x] | [x] | [x] |
+| 신규 테스트 및 문서(`README.md`, `PRODUCTION_ROADMAP.md`) 갱신 | [x] | [x] | [x] | [x] |
 
 2026-11-23 Sprint 1 검수. 초기 인덱스는 `cab9292`, 인계 작업 트리는 `768ea61`에 보존했다. FVM Flutter 3.50.1에서 분석 이슈 0건, 일반 테스트 17개 통과(캡처 전용 1개 기본 스킵), `ROUND=sprint1` 캡처 테스트 1개 통과 및 PNG 10장 생성, 웹 릴리스 빌드 성공. Chrome에서 장비 배치와 웨이브 사이 재배치를 진행해 무결성 8의 승리를 확인했다.
 
@@ -173,6 +175,14 @@ Sprint 2 기준점 `a23c08b`의 세 길, 본부, 몬스터 이동, 투사체 타
 - 분석 이슈 0건, 일반 테스트 50개 통과(캡처 전용 1개 기본 스킵), 웹 릴리스와 macOS 디버그 빌드 성공. macOS 앱의 Flutter 엔진 시작과 번들 WAV 14개의 별도 AVAudioPlayer 로드, BGM 루프와 정지를 확인했다.
 - `--dart-define=CAPTURE=true --dart-define=SPRINT_3=true --dart-define=ROUND=sprint3`로 PNG 16장을 생성했다. [1280px 저항 피해](visual-evidence/sprint3-desktop-resist.png), [360px 명중](visual-evidence/sprint3-mobile-impact.png), [파괴](visual-evidence/sprint3-mobile-destroy.png), [누출](visual-evidence/sprint3-mobile-breach-vfx.png), [소리 설정](visual-evidence/sprint3-mobile-audio-settings.png)
 - 같은 Flutter SDK로 CDN 리소스를 끈 웹 빌드의 전체 파일 크기는 Sprint 2의 42,106,182바이트에서 43,971,978바이트로 늘었다. 증가량은 1,865,796바이트이며, 그중 에셋 디렉터리의 증가량은 1,806,916바이트다.
+
+### Sprint 4 검수
+
+- Chrome에서 타이틀부터 첫 배포 표준을 플레이해 코어 8/8, S등급 10,700점, 차단 95건, 소비 43크레딧으로 승리했다. 결과에서 해금된 막판 수정 러시에 입장해 무방어 패배 원인과 코어 0/8을 확인하고, 재도전으로 동일 스테이지의 초기 상태에서 포탑을 다시 배치하고 전투를 시작했다.
+- Chrome 새로고침 후 첫 배포 최고 기록과 막판 수정 러시 해금, 튜토리얼 완료, 배경음 20%, 모션 줄이기 및 2배속이 복원됐다. Chrome 뒤로가기로 전장에서 스테이지 목록으로 이동했고, 설정에서 버전과 라이선스 목록을 확인했다. 설정과 진행은 브라우저 또는 macOS 로컬 저장소를 사용한다. [SharedPreferencesAsync](https://pub.dev/documentation/shared_preferences/latest/shared_preferences/SharedPreferencesAsync-class.html)
+- Sprint 3 기준점 `21e2c4d`의 엔진과 아트, 오디오 에셋을 유지했다. Chrome 전투에서 투사체, 피격 숫자와 파괴 파편을 확인했다. 로컬 계측으로 배경음 루프와 타격·파괴음의 실제 오디오 출력을 확인했으며, 2배속에서 첫 발사음과 명중음 간격은 118~121ms였다. 두 번째 웨이브 녹음 중 화면을 그린 3,125개 프레임의 브라우저 프레임 콜백 간격은 중앙값 8.3ms, 95백분위 9.8ms였다. 측정 범위는 이 맥북의 Chrome 세션이다.
+- 정적 분석 이슈 0건, 일반 테스트 54개 통과(캡처 전용 1개 기본 스킵). 360px에서 1.5배·2배 텍스트와 키보드 전용 완주·재도전을 위젯 테스트로 검증했다. `SPRINT_4=true` 캡처 7장을 생성했다. [타이틀](visual-evidence/sprint4-desktop-title.png) · [스테이지 목록](visual-evidence/sprint4-mobile-stages.png) · [전투](visual-evidence/sprint4-mobile-combat.png) · [결과](visual-evidence/sprint4-desktop-result.png) · [재도전](visual-evidence/sprint4-desktop-retry.png)
+- 웹 릴리스 44,414,423바이트. `/`와 `/release_guardian/` 빌드, 아이콘·매니페스트·OG 메타데이터, 하위 경로의 정적 리소스 HTTP 응답을 확인했다. macOS 릴리스 v0.2.0+2의 번들 ID `dev.curogom.releaseguardian`, 로컬 코드서명 검증 및 Flutter 렌더러 시작을 확인했다. GitHub Actions는 `actionlint`를 통과했다. [배포 및 서명 절차](RELEASE.md)
 
 ### 출시 직전 최종 결정 사항 (추후 확정 필요)
 - [ ] **출시 타깃 확정**: Web 우선 출시 vs Web + macOS vs iOS/Android 스토어 동시 출시

@@ -53,15 +53,22 @@ class ArenaLane extends StatelessWidget {
         : null;
     final flying = flight != null && frame < BattlefieldTiming.flightEnd;
     final tint = (tool ?? controller.selected).tint;
+    final canDeploy =
+        !controller.finished && controller.tutorial != TutorialStep.route;
+    final count =
+        threats.length + arrivals.length + (flying && flight.killed ? 1 : 0);
 
     return Semantics(
+      container: true,
       label: '${laneNames[lane]} 방어 경로',
-      hint: '선택한 ${controller.selected.title} 배치',
+      value:
+          '${tool == null ? '포탑 미배치' : '${tool.title} 레벨 ${turretDefense!.level}'} · 위협 $count',
+      hint: canDeploy ? '선택한 ${controller.selected.title} 배치' : null,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           key: Key('lane-$lane'),
-          onTap: controller.finished ? null : () => controller.deploy(lane),
+          onTap: canDeploy ? () => controller.deploy(lane) : null,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final geometry = LaneGeometry(constraints.biggest);
@@ -75,10 +82,6 @@ class ArenaLane extends StatelessWidget {
                           ? _approachGate(nearingGate)
                           : flight.target.progress,
                     );
-              final count =
-                  threats.length +
-                  arrivals.length +
-                  (flying && flight.killed ? 1 : 0);
               final latestHit = effects
                   .where((sample) {
                     final effect = sample.effect;

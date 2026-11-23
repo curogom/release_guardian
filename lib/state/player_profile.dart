@@ -1,0 +1,203 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../audio/audio_output.dart';
+import '../engine/guard_game.dart';
+
+typedef StageRecord = ({int score, String? grade});
+typedef _StageKey = ({GuardStage stage, GuardDifficulty difficulty});
+
+enum GameSpeed {
+  normal(1),
+  doubleTime(2);
+
+  const GameSpeed(this.multiplier);
+  final int multiplier;
+
+  Duration scale(Duration duration) => duration ~/ multiplier;
+}
+
+class PlayerProfile extends ChangeNotifier {
+  PlayerProfile() : _preferences = null;
+  PlayerProfile._(this._preferences);
+
+  static const storageKey = 'release_guardian.profile.v1';
+
+  final SharedPreferencesAsync? _preferences;
+  final _records = <_StageKey, StageRecord>{};
+  final _cleared = <GuardStage>{};
+  Future<void> _writes = Future<void>.value();
+  bool _saveFailed = false;
+
+  bool get saveFailed => _saveFailed;
+  bool _tutorialSeen = false;
+  bool _reduceMotion = false;
+  GameSpeed _speed = GameSpeed.normal;
+  AudioMix _audio = defaultAudioMix;
+
+  bool get tutorialSeen => _tutorialSeen;
+  bool get reduceMotion => _reduceMotion;
+  GameSpeed get speed => _speed;
+  AudioMix get audio => _audio;
+
+  static Future<PlayerProfile> load(SharedPreferencesAsync preferences) async {
+    final profile = PlayerProfile._(preferences);
+    try {
+      final saved = await preferences.getString(storageKey);
+      if (saved != null) profile._restore(jsonDecode(saved));
+    } on FormatException {
+      // An unreadable snapshot can be replaced on the next settings change.
+    } catch (_) {
+      profile._saveFailed = true;
+    }
+    return profile;
+  }
+
+  bool isUnlocked(GuardStage stage) {
+    final index = GuardStage.campaign.indexOf(stage);
+    return index <= 0 || _cleared.contains(GuardStage.campaign[index - 1]);
+  }
+
+  GuardStage? nextStage(GuardStage stage) {
+    final index = GuardStage.campaign.indexOf(stage);
+    if (index < 0 || index + 1 >= GuardStage.campaign.length) return null;
+    final next = GuardStage.campaign[index + 1];
+    return isUnlocked(next) ? next : null;
+  }
+
+  StageRecord? record(GuardStage stage, GuardDifficulty difficulty) =>
+      _records[(stage: stage, difficulty: difficulty)];
+
+  void recordRun(
+    GuardStage stage,
+    GuardDifficulty difficulty,
+    DefenseReport report,
+  ) {
+    final key = (stage: stage, difficulty: difficulty);
+    final previous = _records[key];
+    const grades = [null, 'C', 'B', 'A', 'S'];
+    final grade = grades.indexOf(report.grade) > grades.indexOf(previous?.grade)
+        ? report.grade
+        : previous?.grade;
+    final score = previous != null && previous.score > report.score
+        ? previous.score
+        : report.score;
+    final updated = (score: score, grade: grade);
+    final unlocked = report.grade != null && _cleared.add(stage);
+    if (previous == updated && !unlocked) return;
+    _records[key] = updated;
+    _changed();
+  }
+
+  void setTutorialSeen(bool value) {
+    if (tutorialSeen == value) return;
+    _tutorialSeen = value;
+    _changed();
+  }
+
+  void setReducedMotion(bool value) {
+    if (reduceMotion == value) return;
+    _reduceMotion = value;
+    _changed();
+  }
+
+  void setSpeed(GameSpeed value) {
+    if (speed == value) return;
+    _speed = value;
+    _changed();
+  }
+
+  void setAudio(AudioMix value) {
+    if (audio == value) return;
+    _audio = value;
+    _changed();
+  }
+
+  Future<void> flush() => _writes;
+
+  void _changed() {
+    final preferences = _preferences;
+    if (preferences != null) {
+      final encoded = jsonEncode({
+        'tutorialSeen': tutorialSeen,
+        'reduceMotion': reduceMotion,
+        'speed': speed.multiplier,
+        'audio': {
+          'music': audio.music,
+          'effects': audio.effects,
+          'muted': audio.muted,
+        },
+        'cleared': _cleared.map((stage) => stage.name).toList(),
+        'records': {
+          for (final entry in _records.entries)
+            '${entry.key.stage.name}.${entry.key.difficulty.name}': {
+              'score': entry.value.score,
+              'grade': entry.value.grade,
+            },
+        },
+      });
+      _writes = _writes.then((_) async {
+        var failed = false;
+        try {
+          await preferences.setString(storageKey, encoded);
+        } catch (_) {
+          failed = true;
+        }
+        if (failed != _saveFailed) {
+          _saveFailed = failed;
+          if (!_disposed) notifyListeners();
+        }
+      });
+    }
+    notifyListeners();
+  }
+
+  void _restore(Object? data) {
+    if (data is! Map) return;
+    _tutorialSeen = data['tutorialSeen'] == true;
+    _reduceMotion = data['reduceMotion'] == true;
+    _speed = data['speed'] == 2 ? GameSpeed.doubleTime : GameSpeed.normal;
+    if (data['audio'] case final Map mix) {
+      _audio = (
+        music: _volume(mix['music'], defaultAudioMix.music),
+        effects: _volume(mix['effects'], defaultAudioMix.effects),
+        muted: mix['muted'] == true,
+      );
+    }
+    if (data['cleared'] case final List cleared) {
+      _cleared.addAll(
+        GuardStage.values.where((stage) => cleared.contains(stage.name)),
+      );
+    }
+    if (data['records'] case final Map records) {
+      for (final stage in GuardStage.values) {
+        for (final difficulty in GuardDifficulty.values) {
+          final value = records['${stage.name}.${difficulty.name}'];
+          if (value case {'score': final int score, 'grade': final grade}
+              when score >= 0) {
+            _records[(stage: stage, difficulty: difficulty)] = (
+              score: score,
+              grade: const ['S', 'A', 'B', 'C'].contains(grade)
+                  ? grade as String
+                  : null,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  static double _volume(Object? value, double fallback) =>
+      value is num ? value.toDouble().clamp(0.0, 1.0) : fallback;
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

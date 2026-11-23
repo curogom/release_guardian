@@ -10,10 +10,12 @@ class MissionActions extends StatelessWidget {
     super.key,
     required this.controller,
     required this.compact,
+    this.onSettings,
   });
 
   final GuardController controller;
   final bool compact;
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -34,19 +36,27 @@ class MissionActions extends StatelessWidget {
                 label: const Text('전술 관리'),
               ),
       if (!compact) const SizedBox(width: 8),
-      compact
-          ? IconButton(
-              key: const Key('stage-menu'),
-              tooltip: '스테이지 선택',
-              onPressed: () => _showStages(context),
-              icon: const Icon(Icons.map_outlined),
-            )
-          : OutlinedButton.icon(
-              key: const Key('stage-menu'),
-              onPressed: () => _showStages(context),
-              icon: const Icon(Icons.map_outlined),
-              label: Text(controller.game.stage.title),
-            ),
+      if (onSettings != null)
+        IconButton(
+          key: const Key('battle-settings'),
+          tooltip: '설정',
+          onPressed: onSettings,
+          icon: const Icon(Icons.settings_outlined),
+        )
+      else if (compact)
+        IconButton(
+          key: const Key('stage-menu'),
+          tooltip: '스테이지 선택',
+          onPressed: () => _showStages(context),
+          icon: const Icon(Icons.map_outlined),
+        )
+      else
+        OutlinedButton.icon(
+          key: const Key('stage-menu'),
+          onPressed: () => _showStages(context),
+          icon: const Icon(Icons.map_outlined),
+          label: Text(controller.game.stage.title),
+        ),
     ],
   );
 
@@ -196,7 +206,11 @@ class _TacticsDialogState extends State<_TacticsDialog> {
         final turret = game.defenseAt(_lane);
         final upgrade = turret?.upgradeCost;
         final charge =
-            (game.hotfixCooldown * GuardGame.tickDuration.inMilliseconds / 1000)
+            (game.hotfixCooldown *
+                    controller.speed
+                        .scale(GuardGame.tickDuration)
+                        .inMilliseconds /
+                    1000)
                 .ceil();
         return AlertDialog(
           scrollable: true,
@@ -270,7 +284,10 @@ class _TacticsDialogState extends State<_TacticsDialog> {
                       : '핫픽스 -${GuardGame.hotfixCost}',
                 ),
               ),
-              const Text('적이 있는 길의 이동 속도를 2초간 절반으로 낮춥니다.', style: mutedStyle),
+              Text(
+                '적이 있는 길의 이동 속도를 ${2 ~/ controller.speed.multiplier}초간 절반으로 낮춥니다.',
+                style: mutedStyle,
+              ),
             ],
           ),
           actions: [

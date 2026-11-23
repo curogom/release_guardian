@@ -1,0 +1,97 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:release_guardian/engine/guard_game.dart';
+import 'package:release_guardian/state/player_profile.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class MemoryPreferences extends Fake implements SharedPreferencesAsync {
+  final _data = _PreferenceData();
+
+  set snapshot(String? value) => _data.snapshot = value;
+  set failNextWrite(bool value) => _data.failNextWrite = value;
+
+  @override
+  Future<String?> getString(String key) async => _data.snapshot;
+
+  @override
+  Future<void> setString(String key, String value) async {
+    if (_data.failNextWrite) {
+      _data.failNextWrite = false;
+      throw StateError('temporary write failure');
+    }
+    snapshot = value;
+  }
+}
+
+class _PreferenceData {
+  String? snapshot;
+  bool failNextWrite = false;
+}
+
+DefenseReport report(int score, String? grade) => (
+  score: score,
+  grade: grade,
+  blocked: 10,
+  integrity: 4,
+  spent: 8,
+  finalLeaks: const [],
+);
+
+void main() {
+  test('persists independent records, unlocks, and settings', () async {
+    final store = MemoryPreferences();
+    final profile = await PlayerProfile.load(store);
+    addTearDown(profile.dispose);
+    const stage = GuardStage.firstRelease;
+    const standard = GuardDifficulty.standard;
+    const hardcore = GuardDifficulty.hardcore;
+    expect(profile.isUnlocked(GuardStage.drill), isTrue);
+    expect(profile.isUnlocked(GuardStage.changeRush), isFalse);
+    profile.recordRun(stage, standard, report(1400, null));
+    expect(profile.isUnlocked(GuardStage.changeRush), isFalse);
+    profile.recordRun(stage, standard, report(900, 'B'));
+    profile.recordRun(stage, standard, report(1300, 'C'));
+    profile.recordRun(stage, hardcore, report(700, null));
+    profile.setSpeed(GameSpeed.doubleTime);
+    profile.setTutorialSeen(true);
+    profile.setReducedMotion(true);
+    profile.setAudio((music: .24, effects: .62, muted: true));
+    await profile.flush();
+
+    final restored = await PlayerProfile.load(store);
+    addTearDown(restored.dispose);
+    expect(restored.record(stage, standard), (score: 1400, grade: 'B'));
+    expect(restored.record(stage, hardcore), (score: 700, grade: null));
+    expect(restored.nextStage(stage), GuardStage.changeRush);
+    expect(restored.isUnlocked(GuardStage.trafficSurge), isFalse);
+    expect(restored.speed, GameSpeed.doubleTime);
+    expect(restored.tutorialSeen, isTrue);
+    expect(restored.reduceMotion, isTrue);
+    expect(restored.audio, (music: .24, effects: .62, muted: true));
+
+    restored.setTutorialSeen(false);
+    await restored.flush();
+    final reset = await PlayerProfile.load(store);
+    addTearDown(reset.dispose);
+    expect(reset.tutorialSeen, isFalse);
+    expect(reset.isUnlocked(GuardStage.changeRush), isTrue);
+  });
+
+  test('unreadable snapshots and temporary writes do not block play', () async {
+    final store = MemoryPreferences()..snapshot = '{invalid JSON';
+    final profile = await PlayerProfile.load(store);
+    addTearDown(profile.dispose);
+    expect(profile.speed, GameSpeed.normal);
+    store.failNextWrite = true;
+    profile.setReducedMotion(true);
+    await profile.flush();
+    expect(profile.saveFailed, isTrue);
+    profile.setSpeed(GameSpeed.doubleTime);
+    await profile.flush();
+    expect(profile.saveFailed, isFalse);
+
+    final restored = await PlayerProfile.load(store);
+    addTearDown(restored.dispose);
+    expect(restored.reduceMotion, isTrue);
+    expect(restored.speed, GameSpeed.doubleTime);
+  });
+}

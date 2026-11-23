@@ -3,18 +3,25 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../engine/guard_game.dart';
+import 'player_profile.dart';
 
 enum TutorialStep { route, deploy, startWave, tools }
 
 enum BattleAction { select, deploy, swap, upgrade, retire, hotfix }
 
 class GuardController extends ChangeNotifier {
-  GuardController({GuardStage stage = GuardStage.firstRelease, this.onAction})
-    : _game = GuardGame(stage: stage) {
+  GuardController({
+    GuardStage stage = GuardStage.firstRelease,
+    GuardDifficulty difficulty = GuardDifficulty.standard,
+    this.profile,
+    this.onAction,
+  }) : _game = GuardGame(stage: stage, difficulty: difficulty) {
     _resetRun();
+    profile?.addListener(_preferencesChanged);
   }
 
   GuardGame _game;
+  final PlayerProfile? profile;
   final void Function(BattleAction action, int? lane)? onAction;
   GuardGame get game => _game;
   GuardTool _selected = GuardTool.test;
@@ -31,11 +38,13 @@ class GuardController extends ChangeNotifier {
   ({int lane, GuardTool tool})? _placement;
   TutorialStep? _tutorial;
   bool _tutorialSeen = false;
+  GameSpeed _speed = GameSpeed.normal;
 
   GuardTool get selected => _selected;
   bool get paused => _paused;
   bool get intermission => _intermission;
   bool get reduceMotion => _reduceMotion;
+  GameSpeed get speed => _speed;
   bool get breach => _leaks.isNotEmpty;
   List<ThreatLeak> get leaks => _leaks;
   int get integrityAtStartOfTick => _integrityAtStartOfTick;
@@ -56,15 +65,19 @@ class GuardController extends ChangeNotifier {
       game.waveTick <= 10;
 
   void _run() {
-    _timer?.cancel();
     _paused = false;
     _intermission = false;
-    _timer = Timer.periodic(GuardGame.tickDuration, (_) {
+    _scheduleTick();
+    notifyListeners();
+  }
+
+  void _scheduleTick() {
+    _timer?.cancel();
+    _timer = Timer(speed.scale(GuardGame.tickDuration), () {
       _advance();
-      if (finished || paused) _timer?.cancel();
+      if (!finished && !paused) _scheduleTick();
       notifyListeners();
     });
-    notifyListeners();
   }
 
   void start() {
@@ -122,6 +135,7 @@ class GuardController extends ChangeNotifier {
   }
 
   void replayTutorial() {
+    profile?.setTutorialSeen(false);
     _tutorialSeen = false;
     chooseStage(GuardStage.firstRelease, GuardDifficulty.standard);
   }
@@ -143,6 +157,7 @@ class GuardController extends ChangeNotifier {
   void skipTutorial() {
     _tutorialSeen = true;
     _tutorial = null;
+    profile?.setTutorialSeen(true);
     notifyListeners();
   }
 
@@ -156,7 +171,11 @@ class GuardController extends ChangeNotifier {
     _paused = false;
     _intermission = false;
     _selected = GuardTool.test;
-    _tutorial = !_tutorialSeen && game.stage == GuardStage.firstRelease
+    _reduceMotion = profile?.reduceMotion ?? _reduceMotion;
+    _speed = profile?.speed ?? _speed;
+    _tutorial =
+        !(profile?.tutorialSeen ?? _tutorialSeen) &&
+            game.stage == GuardStage.firstRelease
         ? TutorialStep.route
         : null;
     _clearFeedback();
@@ -207,7 +226,40 @@ class GuardController extends ChangeNotifier {
   }
 
   void setReducedMotion(bool value) {
+    if (profile case final profile?) {
+      profile.setReducedMotion(value);
+      return;
+    }
     _reduceMotion = value;
+    notifyListeners();
+  }
+
+  void toggleSpeed() {
+    final next = _speed == GameSpeed.normal
+        ? GameSpeed.doubleTime
+        : GameSpeed.normal;
+    if (profile case final profile?) {
+      profile.setSpeed(next);
+    } else {
+      _changePlayback(reducedMotion: _reduceMotion, speed: next);
+    }
+  }
+
+  void _preferencesChanged() {
+    final preferences = profile!;
+    _changePlayback(
+      reducedMotion: preferences.reduceMotion,
+      speed: preferences.speed,
+    );
+  }
+
+  void _changePlayback({
+    required bool reducedMotion,
+    required GameSpeed speed,
+  }) {
+    if (_reduceMotion == reducedMotion && _speed == speed) return;
+    _speed = speed;
+    _reduceMotion = reducedMotion;
     notifyListeners();
   }
 
@@ -219,6 +271,7 @@ class GuardController extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    profile?.removeListener(_preferencesChanged);
     super.dispose();
   }
 }

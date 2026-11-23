@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/guardian_theme.dart';
 
 class BoardHeader extends StatelessWidget {
-  const BoardHeader({super.key, required this.actions});
+  const BoardHeader({super.key, required this.actions, this.leading});
 
   final Widget actions;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -15,6 +16,7 @@ class BoardHeader extends StatelessWidget {
       const SizedBox(height: 5),
       Row(
         children: [
+          ?leading,
           Expanded(
             child: Text(
               '릴리스 가디언',
@@ -111,15 +113,15 @@ class HudMeter extends StatelessWidget {
           const SizedBox(width: 6),
         ],
         SizedBox(
-          width: MediaQuery.sizeOf(context).width < 500 ? 80 : null,
+          width: MediaQuery.sizeOf(context).width < 500
+              ? MediaQuery.textScalerOf(context).scale(80).clamp(80.0, 160.0)
+              : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label, style: mutedStyle),
               Text(
                 value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: color,
                   fontSize: 13,

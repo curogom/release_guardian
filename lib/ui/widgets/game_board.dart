@@ -17,12 +17,14 @@ class GameBoard extends StatelessWidget {
     required this.animate,
     required this.effects,
     this.compact = false,
+    this.onResult,
   });
   final GuardController controller;
   final Animation<double> frame;
   final bool animate;
   final BattleEffects effects;
   final bool compact;
+  final VoidCallback? onResult;
 
   @override
   Widget build(BuildContext context) {
@@ -125,8 +127,15 @@ class GameBoard extends StatelessWidget {
             const Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('몬스터 진입  →', style: mutedStyle),
-                Text('릴리스 본부', style: mutedStyle),
+                Flexible(child: Text('몬스터 진입  →', style: mutedStyle)),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    '릴리스 본부',
+                    style: mutedStyle,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
               ],
             ),
           const SizedBox(height: 5),
@@ -152,6 +161,14 @@ class GameBoard extends StatelessWidget {
           ],
           if (game.report case final report? when game.tactical)
             DefenseReportCard(report: report),
+          if (controller.finished && onResult != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onResult,
+                child: const Text('결과 다시 보기'),
+              ),
+            ),
           ArenaField(
             controller: controller,
             frame: frame,

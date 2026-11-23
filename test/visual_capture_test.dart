@@ -10,6 +10,7 @@ import 'package:release_guardian/main.dart';
 
 void main() {
   testWidgets('capture real game frames', (tester) async {
+    const sprint4 = bool.fromEnvironment('SPRINT_4');
     const sprint3 = bool.fromEnvironment('SPRINT_3');
     const sprint2 = bool.fromEnvironment('SPRINT_2') || sprint3;
     tester.view.devicePixelRatio = 1;
@@ -43,7 +44,11 @@ void main() {
       RepaintBoundary(
         key: boundaryKey,
         child: const ReleaseGuardianApp(
-          initialStage: sprint2 ? GuardStage.firstRelease : GuardStage.drill,
+          initialStage: sprint4
+              ? null
+              : sprint2
+              ? GuardStage.firstRelease
+              : GuardStage.drill,
         ),
       ),
     );
@@ -80,6 +85,42 @@ void main() {
       await tester.pump();
     }
 
+    if (sprint4) {
+      await capture('desktop-title');
+      await tap('choose-stage');
+      await tester.pumpAndSettle();
+      await capture('desktop-stages');
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pumpAndSettle();
+      await capture('mobile-stages');
+      await tap('open-stage-drill');
+      await tester.pumpAndSettle();
+      await tap('lane-0');
+      await tap('tool-review');
+      await tap('lane-1');
+      await tap('start');
+      await capture(
+        'mobile-combat',
+        elapsed: const Duration(milliseconds: 355),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tap('tool-sandbox');
+      await tap('lane-2');
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 7));
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      await capture('mobile-result');
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pumpAndSettle();
+      await capture('desktop-result');
+      await tap('result-retry');
+      await tester.pumpAndSettle();
+      await capture('desktop-retry');
+      await tester.pumpWidget(const SizedBox.shrink());
+      return;
+    }
     if (sprint2) {
       await capture('desktop-tutorial');
       tester.view.physicalSize = const Size(360, 800);
