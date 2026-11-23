@@ -1,0 +1,13 @@
+.DS_Store
+*.iml
+.idea/
+.fvm/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+.pub-cache/
+build/
+coverage/
+macos/Flutter/ephemeral/
