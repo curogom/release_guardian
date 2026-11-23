@@ -28,7 +28,7 @@ extension ToolAppearance on GuardTool {
   };
 }
 
-extension ThreatAppearance on Threat {
+extension ThreatName on ThreatSnapshot {
   String get displayName => switch (name) {
     '누락된 회귀 검사' => '회귀 검사 누락',
     '엇갈린 환경 설정' => '환경 설정 충돌',
@@ -39,14 +39,12 @@ extension ThreatAppearance on Threat {
     '마지막 구성 차이' => '구성 차이',
     _ => name,
   };
-  Color get tint => switch (kind) {
+}
+
+extension ThreatAppearance on ThreatKind {
+  Color get tint => switch (this) {
     ThreatKind.regression => red,
     ThreatKind.logic => amber,
     ThreatKind.configuration => const Color(0xffff86d0),
-  };
-  IconData get icon => switch (kind) {
-    ThreatKind.regression => Icons.bug_report,
-    ThreatKind.logic => Icons.call_split,
-    ThreatKind.configuration => Icons.settings,
   };
 }

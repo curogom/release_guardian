@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../engine/guard_game.dart';
 import '../state/guard_controller.dart';
 import 'theme/guardian_theme.dart';
+import 'widgets/arena_field.dart';
 import 'widgets/board_chrome.dart';
 import 'widgets/game_board.dart';
 import 'widgets/game_controls.dart';
@@ -14,12 +16,51 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen>
+    with SingleTickerProviderStateMixin {
   final controller = GuardController();
+  late final _frame = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+    value: 1,
+  );
+  int _lastTick = 0;
+  bool _motionDisabled = false;
+
+  bool get _animate =>
+      !_motionDisabled &&
+      !controller.reduceMotion &&
+      !controller.paused &&
+      controller.game.phase == GamePhase.playing;
+
+  @override
+  void initState() {
+    super.initState();
+    controller.addListener(_updatePlayback);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _motionDisabled = MediaQuery.disableAnimationsOf(context);
+    if (!_animate) _frame.value = 1;
+  }
+
+  void _updatePlayback() {
+    final tick = controller.game.tick;
+    if (!_animate) {
+      _frame.value = 1;
+    } else if (_lastTick != tick) {
+      _frame.forward(from: 0);
+    }
+    _lastTick = tick;
+  }
 
   @override
   void dispose() {
+    controller.removeListener(_updatePlayback);
     controller.dispose();
+    _frame.dispose();
     super.dispose();
   }
 
@@ -29,7 +70,7 @@ class _GameScreenState extends State<GameScreen> {
       listenable: controller,
       builder: (context, _) => Scaffold(
         bottomNavigationBar: MediaQuery.sizeOf(context).width < 830
-            ? QuickControls(controller: controller)
+            ? QuickControls(controller: controller, frame: _frame)
             : null,
         body: DecoratedBox(
           decoration: const BoxDecoration(
@@ -60,16 +101,22 @@ class _GameScreenState extends State<GameScreen> {
                         children: [
                           const BoardHeader(),
                           SizedBox(height: wide ? 14 : 10),
-                          GameHud(game: controller.game),
+                          AnimatedBuilder(
+                            animation: _frame,
+                            builder: (context, _) => GameHud(
+                              game: controller.game,
+                              integrity: visibleIntegrity(
+                                controller,
+                                _frame.value,
+                              ),
+                            ),
+                          ),
                           SizedBox(height: wide ? 14 : 10),
                           if (wide)
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  flex: 68,
-                                  child: GameBoard(controller: controller),
-                                ),
+                                Expanded(flex: 68, child: _board()),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   flex: 32,
@@ -80,8 +127,8 @@ class _GameScreenState extends State<GameScreen> {
                               ],
                             )
                           else ...[
-                            GameBoard(controller: controller, compact: true),
-                            const SizedBox(height: 32),
+                            _board(compact: true),
+                            const SizedBox(height: 42),
                             Text(
                               '장비 선택 → 레인 터치 · 교체 시에도 크레딧을 사용합니다.',
                               style: mutedStyle,
@@ -104,4 +151,11 @@ class _GameScreenState extends State<GameScreen> {
       ),
     );
   }
+
+  Widget _board({bool compact = false}) => GameBoard(
+    controller: controller,
+    frame: _frame,
+    animate: _animate,
+    compact: compact,
+  );
 }

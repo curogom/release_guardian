@@ -11,7 +11,8 @@ class GuardController extends ChangeNotifier {
   bool _paused = false;
   bool _intermission = false;
   bool _reduceMotion = false;
-  bool _breach = false;
+  List<ThreatLeak> _leaks = const [];
+  int _integrityAtStartOfTick = GuardGame.initialIntegrity;
   List<ThreatShot> _shots = const [];
   String _feedback = '';
   ({int lane, GuardTool tool})? _placement;
@@ -20,7 +21,9 @@ class GuardController extends ChangeNotifier {
   bool get paused => _paused;
   bool get intermission => _intermission;
   bool get reduceMotion => _reduceMotion;
-  bool get breach => _breach;
+  bool get breach => _leaks.isNotEmpty;
+  List<ThreatLeak> get leaks => _leaks;
+  int get integrityAtStartOfTick => _integrityAtStartOfTick;
   List<ThreatShot> get shots => _shots;
   String get feedback => _feedback;
   ({int lane, GuardTool tool})? get placement => _placement;
@@ -51,8 +54,9 @@ class GuardController extends ChangeNotifier {
 
   void _advance() {
     _clearFeedback();
+    _integrityAtStartOfTick = game.integrity;
     final result = game.step();
-    _breach = result.leaks.isNotEmpty;
+    _leaks = result.leaks;
     final nextWave = result.nextWave;
     if (nextWave != null) {
       _paused = true;
@@ -78,7 +82,8 @@ class GuardController extends ChangeNotifier {
     _timer?.cancel();
     game.restart();
     _shots = const [];
-    _breach = false;
+    _leaks = const [];
+    _integrityAtStartOfTick = game.integrity;
     _paused = false;
     _intermission = false;
     _selected = GuardTool.test;

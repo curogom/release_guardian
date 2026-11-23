@@ -1,148 +1,242 @@
-import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../engine/guard_game.dart';
 import '../../state/guard_controller.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
-import 'circuit_painter.dart';
-import 'threat_track.dart';
+import 'battlefield_art.dart';
+import 'enemy_actor.dart';
 
 class ArenaLane extends StatelessWidget {
-  const ArenaLane({super.key, required this.controller, required this.lane});
+  const ArenaLane({
+    super.key,
+    required this.controller,
+    required this.lane,
+    required this.frame,
+    required this.animate,
+  });
+
   final GuardController controller;
   final int lane;
+  final double frame;
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
-    final dangers = controller.game.threats
-        .where((t) => t.lane == lane)
-        .toList();
-    final threatStride = 42.0 * MediaQuery.textScalerOf(context).scale(12) / 12;
-    final tools = controller.game.defenses
-        .where((d) => d.lane == lane)
-        .toList();
-    final tint = tools.isEmpty
-        ? controller.selected.tint
-        : tools.first.tool.tint;
-    final calm =
-        controller.reduceMotion || MediaQuery.disableAnimationsOf(context);
-    final shotColors = {
-      if (!calm && !controller.paused && !controller.finished)
-        for (final shot in controller.shots)
-          if (shot.lane == lane && !shot.killed) shot.threatId: shot.tool.tint,
-    };
+    final threats = controller.game.threats.where((t) => t.lane == lane);
+    final tool = controller.game.defenses
+        .where((defense) => defense.lane == lane)
+        .firstOrNull
+        ?.tool;
+    final shots = controller.shots.where((shot) => shot.lane == lane);
+    final shot = animate && frame < 1 ? shots.firstOrNull : null;
+    final target = shot == null
+        ? null
+        : threats.where((threat) => threat.id == shot.threatId).firstOrNull;
+    final arrivals = [
+      if (animate && frame < LaneGeometry.gateArrival)
+        for (final leak in controller.leaks)
+          if (leak.lane == lane) leak.target,
+    ];
+    final nearingGate = arrivals
+        .where((threat) => threat.id == shot?.threatId)
+        .firstOrNull;
+    final flight =
+        shot != null && (target != null || shot.killed || nearingGate != null)
+        ? shot
+        : null;
+    final flying = flight != null && frame < LaneGeometry.flightEnd;
+    final tint = (tool ?? controller.selected).tint;
+
     return Semantics(
       label: '${laneNames[lane]} 방어 경로',
       hint: '선택한 ${controller.selected.title} 배치',
       child: Material(
-        color: const Color(0xff0b1728),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: controller.breach ? red : tint.withValues(alpha: .4),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
+        type: MaterialType.transparency,
         child: InkWell(
           key: Key('lane-$lane'),
           onTap: controller.finished ? null : () => controller.deploy(lane),
-          child: SizedBox(
-            height: math.max(112, 28 + 2 * threatStride),
-            child: LayoutBuilder(
-              builder: (context, c) => Stack(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final geometry = LaneGeometry(constraints.biggest);
+              final turret = geometry.turret;
+              final targetPoint = flight == null
+                  ? null
+                  : geometry.route(
+                      target != null
+                          ? _progress(target)
+                          : nearingGate != null
+                          ? _approachGate(nearingGate)
+                          : flight.target.progress,
+                    );
+              final count =
+                  threats.length +
+                  arrivals.length +
+                  (flying && flight.killed ? 1 : 0);
+
+              return Stack(
                 children: [
                   Positioned.fill(
-                    child: CustomPaint(
-                      key: Key('circuit-$lane'),
-                      painter: CircuitPainter(
-                        tint: tint,
-                        occupied: tools.isNotEmpty,
-                        breach: controller.breach,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        key: Key('road-$lane'),
+                        painter: RoutePainter(
+                          lane: lane,
+                          breach:
+                              controller.leaks.any(
+                                (leak) => leak.lane == lane,
+                              ) &&
+                              arrivals.isEmpty,
+                        ),
                       ),
                     ),
                   ),
                   Positioned(
                     left: 10,
-                    top: 8,
+                    top: 6,
                     child: Text(
                       laneNames[lane],
                       style: const TextStyle(
-                        fontSize: 12,
+                        color: ink,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
                   Positioned(
-                    right: 10,
-                    top: 8,
+                    right: 8,
+                    top: 7,
                     child: Text(
-                      dangers.isEmpty ? 'CLEAR' : '위협 ${dangers.length}',
+                      count == 0 ? 'CLEAR' : '위협 $count',
                       style: TextStyle(
-                        fontSize: 10,
-                        color: dangers.isEmpty ? muted : red,
+                        color: count == 0 ? muted : red,
+                        fontSize: 9,
                       ),
                     ),
                   ),
                   Positioned(
-                    right: CircuitPainter.slotRight - 15,
-                    top: CircuitPainter.slotCenterY - 15,
-                    child: Icon(
-                      tools.isEmpty
-                          ? Icons.add_circle_outline
-                          : tools.first.tool.icon,
-                      color: tint,
-                      size: 30,
+                    left: turret.dx - 25,
+                    top: turret.dy - 24,
+                    child: CustomPaint(
+                      key: Key('turret-$lane'),
+                      size: const Size(50, 48),
+                      painter: TurretPainter(
+                        tool: tool,
+                        selected: controller.selected,
+                        aim: targetPoint == null ? null : targetPoint - turret,
+                      ),
                     ),
                   ),
                   Positioned(
-                    right: CircuitPainter.slotRight - 28,
-                    top:
-                        CircuitPainter.slotCenterY +
-                        CircuitPainter.slotHaloRadius +
-                        4,
-                    width: 56,
+                    left: turret.dx - 34,
+                    top: turret.dy + 16,
+                    width: 68,
                     child: Text(
                       key: Key('defense-label-$lane'),
-                      tools.isEmpty ? '배치' : tools.first.tool.title,
+                      tool?.title ?? '배치',
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: tint,
-                        fontSize: 11,
+                        fontSize: 10,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  const Positioned(
-                    right: 4,
-                    top: 78,
-                    child: Text(
-                      '릴리스',
-                      style: TextStyle(fontSize: 9, color: mint),
+                  for (final threat in threats)
+                    _actor(
+                      geometry,
+                      threat.snapshot,
+                      _progress(threat),
+                      health: flying && flight.threatId == threat.id
+                          ? flight.target.health
+                          : threat.health,
+                      hit:
+                          flight?.threatId == threat.id &&
+                          !flying &&
+                          frame < .83,
                     ),
-                  ),
-                  for (var i = 0; i < dangers.length; i++)
-                    ThreatTrack(
-                      key: ObjectKey(dangers[i]),
-                      threat: dangers[i],
-                      position: Offset(
-                        10 +
-                            math.max(0.0, c.maxWidth - 200) *
-                                dangers[i].progress,
-                        26 + (i % 2) * threatStride,
+                  if (flying && flight.killed)
+                    _actor(
+                      geometry,
+                      flight.target,
+                      flight.target.progress,
+                      health: flight.target.health,
+                    ),
+                  for (final arrival in arrivals)
+                    _actor(
+                      geometry,
+                      arrival,
+                      _approachGate(arrival),
+                      health: flying && flight.threatId == arrival.id
+                          ? flight.target.health
+                          : arrival.health,
+                    ),
+                  if (flying && targetPoint != null)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: ProjectilePainter(
+                            origin: geometry.muzzle(targetPoint),
+                            target: targetPoint,
+                            progress: frame / LaneGeometry.flightEnd,
+                            tool: flight.tool,
+                            matched: flight.matched,
+                          ),
+                        ),
                       ),
-                      duration: Duration(
-                        milliseconds: calm || controller.paused ? 0 : 320,
+                    ),
+                  if (!flying && flight != null && targetPoint != null)
+                    Positioned(
+                      left: targetPoint.dx - 24,
+                      top: targetPoint.dy - 24,
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          size: const Size.square(48),
+                          painter: ImpactPainter(
+                            (frame - LaneGeometry.flightEnd) /
+                                (1 - LaneGeometry.flightEnd),
+                            flight.tool.tint,
+                            killed: flight.killed,
+                          ),
+                        ),
                       ),
-                      beamColor: shotColors[dangers[i].id],
                     ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
         ),
+      ),
+    );
+  }
+
+  double _progress(Threat threat) =>
+      lerpDouble(threat.previousProgress, threat.progress, frame)!;
+
+  double _approachGate(ThreatSnapshot arrival) =>
+      lerpDouble(arrival.progress, 1, frame / LaneGeometry.gateArrival)!;
+
+  Widget _actor(
+    LaneGeometry geometry,
+    ThreatSnapshot threat,
+    double progress, {
+    required int health,
+    bool hit = false,
+  }) {
+    final location = geometry.route(progress);
+    return Positioned(
+      key: ValueKey(threat.id),
+      left: location.dx - LaneGeometry.actorWidth / 2,
+      top: location.dy - 24,
+      child: EnemyActor(
+        threat: threat,
+        health: health,
+        stride: animate ? progress * 9 : 0,
+        hit: hit,
       ),
     );
   }

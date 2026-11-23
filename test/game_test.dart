@@ -39,20 +39,23 @@ void main() {
       ..deploy(1, GuardTool.review);
     final firstStep = game.step();
     final firstTarget = game.threats.single;
-    expect(firstStep.shots.single, (
-      threatId: firstTarget.id,
-      lane: 0,
-      tool: GuardTool.test,
-      damage: 3,
-      matched: true,
-      killed: false,
-    ));
+    final firstShot = firstStep.shots.single;
+    expect(firstShot.threatId, firstTarget.id);
+    expect(firstShot.lane, 0);
+    expect(firstShot.tool, GuardTool.test);
+    expect(firstShot.damage, 3);
+    expect(firstShot.matched, isTrue);
+    expect(firstShot.killed, isFalse);
+    expect(firstShot.target.health, 6);
+    expect(firstShot.target.progress, 0);
     expect(firstStep.creditsEarned, 0);
 
     final secondStep = game.step();
     final kill = secondStep.shots.singleWhere((shot) => shot.lane == 0);
     expect(kill.threatId, firstTarget.id);
     expect(kill.killed, isTrue);
+    expect(kill.target.health, 3);
+    expect(kill.target.progress, .2);
     expect(secondStep.creditsEarned, 2);
     expect(firstStep.shots.single.killed, isFalse);
 
@@ -79,12 +82,13 @@ void main() {
     }
     expect(step.shots.single.threatId, target.id);
     expect(step.shots.single.killed, isFalse);
-    expect(step.leaks.single, (
-      threatId: target.id,
-      lane: 0,
-      kind: ThreatKind.regression,
-      name: '누락된 회귀 검사',
-    ));
+    final leak = step.leaks.single;
+    expect(leak.threatId, target.id);
+    expect(leak.lane, 0);
+    expect(leak.kind, ThreatKind.regression);
+    expect(leak.name, '누락된 회귀 검사');
+    expect(leak.target.progress, .8);
+    expect(leak.target.health, 1);
     expect(game.integrity, 6);
     expect(game.threats.any((threat) => threat.id == target.id), isFalse);
     expect(step.creditsEarned, 0);

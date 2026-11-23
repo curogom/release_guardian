@@ -3,13 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine/guard_game.dart';
 import '../../state/guard_controller.dart';
 import '../theme/guardian_theme.dart';
-import 'arena_lane.dart';
+import 'arena_field.dart';
 import 'board_chrome.dart';
 import 'status_message.dart';
 
 class GameBoard extends StatelessWidget {
-  const GameBoard({super.key, required this.controller, this.compact = false});
+  const GameBoard({
+    super.key,
+    required this.controller,
+    required this.frame,
+    required this.animate,
+    this.compact = false,
+  });
   final GuardController controller;
+  final Animation<double> frame;
+  final bool animate;
   final bool compact;
 
   @override
@@ -40,7 +48,7 @@ class GameBoard extends StatelessWidget {
                     Overline('SECTOR 07 / 릴리스 방어선'),
                     SizedBox(height: 4),
                     Text(
-                      '코어를 지켜라',
+                      '릴리스 본부를 지켜라',
                       style: TextStyle(
                         color: ink,
                         fontSize: 19,
@@ -56,11 +64,20 @@ class GameBoard extends StatelessWidget {
           SizedBox(height: compact ? 8 : 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: controller.game.integrity / GuardGame.initialIntegrity,
-              minHeight: 5,
-              color: controller.breach ? red : mint,
-              backgroundColor: edge,
+            child: AnimatedBuilder(
+              animation: frame,
+              builder: (context, _) => LinearProgressIndicator(
+                value:
+                    visibleIntegrity(controller, frame.value) /
+                    GuardGame.initialIntegrity,
+                minHeight: 5,
+                color:
+                    controller.breach &&
+                        !approachingGate(controller, frame.value)
+                    ? red
+                    : mint,
+                backgroundColor: edge,
+              ),
             ),
           ),
           SizedBox(height: compact ? 8 : 10),
@@ -94,8 +111,8 @@ class GameBoard extends StatelessWidget {
             const Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('FAULT RIFT  →', style: mutedStyle),
-                Text('RELEASE CORE', style: mutedStyle),
+                Text('몬스터 진입  →', style: mutedStyle),
+                Text('릴리스 본부', style: mutedStyle),
               ],
             ),
           const SizedBox(height: 5),
@@ -119,12 +136,11 @@ class GameBoard extends StatelessWidget {
             _pauseBanner(),
             const SizedBox(height: 6),
           ],
-          for (var lane = 0; lane < GuardGame.laneCount; lane++) ...[
-            ArenaLane(controller: controller, lane: lane),
-            if (!compact || lane < GuardGame.laneCount - 1)
-              const SizedBox(height: 7),
+          ArenaField(controller: controller, frame: frame, animate: animate),
+          if (!compact) ...[
+            const SizedBox(height: 7),
+            StatusMessage(controller: controller, frame: frame),
           ],
-          if (!compact) StatusMessage(controller: controller),
         ],
       ),
     );

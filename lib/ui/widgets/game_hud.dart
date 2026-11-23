@@ -5,8 +5,9 @@ import '../theme/guardian_theme.dart';
 import 'board_chrome.dart';
 
 class GameHud extends StatelessWidget {
-  const GameHud({super.key, required this.game});
+  const GameHud({super.key, required this.game, required this.integrity});
   final GuardGame game;
+  final int integrity;
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +26,8 @@ class GameHud extends StatelessWidget {
         HudMeter(
           key: const Key('integrity'),
           label: '코어 무결성',
-          value: '${game.integrity}',
-          color: game.integrity <= 2 ? red : ink,
+          value: '$integrity',
+          color: integrity <= 2 ? red : ink,
           icon: Icons.favorite_border,
         ),
         HudMeter(

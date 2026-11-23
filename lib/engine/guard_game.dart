@@ -19,23 +19,35 @@ class Threat {
     this.lane,
     this.name,
     this._fault,
-    this._health,
+    this.maxHealth,
     this._pace,
-  );
+  ) : _health = maxHealth;
 
   final int id;
   final int lane;
   final String name;
+  final int maxHealth;
   final ThreatKind _fault;
   final int _pace;
   int _distance = 0;
   int _health;
 
   double get progress => _distance.clamp(0, 100) / 100;
+  double get previousProgress => (_distance - _pace).clamp(0, 100) / 100;
   int get health => _health;
 
   /// Read-only presentation metadata; does not change simulation behavior.
   ThreatKind get kind => _fault;
+
+  ThreatSnapshot get snapshot => (
+    id: id,
+    lane: lane,
+    name: name,
+    kind: kind,
+    health: health,
+    maxHealth: maxHealth,
+    progress: progress,
+  );
 }
 
 class Defense {
@@ -45,16 +57,46 @@ class Defense {
   final GuardTool tool;
 }
 
-typedef ThreatShot = ({
-  int threatId,
+typedef ThreatSnapshot = ({
+  int id,
   int lane,
-  GuardTool tool,
-  int damage,
-  bool matched,
-  bool killed,
+  String name,
+  ThreatKind kind,
+  int health,
+  int maxHealth,
+  double progress,
 });
 
-typedef ThreatLeak = ({int threatId, int lane, ThreatKind kind, String name});
+class ThreatShot {
+  const ThreatShot({
+    required this.target,
+    required this.tool,
+    required this.damage,
+    required this.matched,
+    required this.killed,
+  });
+
+  /// Target state at firing time, including the position of a lethal hit.
+  final ThreatSnapshot target;
+  final GuardTool tool;
+  final int damage;
+  final bool matched;
+  final bool killed;
+
+  int get threatId => target.id;
+  int get lane => target.lane;
+}
+
+class ThreatLeak {
+  const ThreatLeak(this.target);
+
+  final ThreatSnapshot target;
+
+  int get threatId => target.id;
+  int get lane => target.lane;
+  ThreatKind get kind => target.kind;
+  String get name => target.name;
+}
 
 /// Combat events for one tick. Target IDs identify threats within the current run.
 class StepResult {
@@ -283,17 +325,19 @@ class GuardGame {
         }
       }
       if (target == null) continue;
+      final beforeHit = target.snapshot;
       final (damage, matched) = _damage(defense.tool, target._fault);
       target._health -= damage;
       final killed = target._health <= 0;
-      shots.add((
-        threatId: target.id,
-        lane: target.lane,
-        tool: defense.tool,
-        damage: damage,
-        matched: matched,
-        killed: killed,
-      ));
+      shots.add(
+        ThreatShot(
+          target: beforeHit,
+          tool: defense.tool,
+          damage: damage,
+          matched: matched,
+          killed: killed,
+        ),
+      );
       if (killed) {
         _threats.remove(target);
         _credits += 2;
@@ -302,15 +346,10 @@ class GuardGame {
     }
 
     for (final threat in _threats) {
-      threat._distance += threat._pace;
-      if (threat._distance >= 100) {
-        leaks.add((
-          threatId: threat.id,
-          lane: threat.lane,
-          kind: threat.kind,
-          name: threat.name,
-        ));
+      if (threat._distance + threat._pace >= 100) {
+        leaks.add(ThreatLeak(threat.snapshot));
       }
+      threat._distance += threat._pace;
     }
     _threats.removeWhere((threat) => threat._distance >= 100);
     final breached = leaks.length;

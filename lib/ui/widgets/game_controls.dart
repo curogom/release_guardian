@@ -8,8 +8,13 @@ import 'board_chrome.dart';
 import 'status_message.dart';
 
 class QuickControls extends StatelessWidget {
-  const QuickControls({super.key, required this.controller});
+  const QuickControls({
+    super.key,
+    required this.controller,
+    required this.frame,
+  });
   final GuardController controller;
+  final Animation<double> frame;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -24,7 +29,7 @@ class QuickControls extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          StatusMessage(controller: controller, compact: true),
+          StatusMessage(controller: controller, frame: frame, compact: true),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -136,7 +141,7 @@ class DesktopControls extends StatelessWidget {
           const Overline('ARSENAL / 방어 장비'),
           const SizedBox(height: 4),
           const Text(
-            '도구 선택',
+            '포탑 선택',
             style: TextStyle(
               color: ink,
               fontSize: 19,
@@ -144,7 +149,7 @@ class DesktopControls extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          const Text('도구를 고르고 방어 경로를 눌러 배치하세요.', style: mutedStyle),
+          const Text('포탑을 고르고 길 옆 배치 칸을 누르세요.', style: mutedStyle),
           const SizedBox(height: 10),
           Container(
             width: double.infinity,

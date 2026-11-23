@@ -1,14 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
-import 'package:release_guardian/ui/widgets/circuit_painter.dart';
-import 'package:release_guardian/ui/widgets/threat_track.dart';
+import 'package:release_guardian/ui/widgets/battlefield_art.dart';
+import 'package:release_guardian/ui/widgets/enemy_actor.dart';
 
 Finder control(String name) => find.byKey(ValueKey<String>(name));
 
-final beams = find.byWidgetPredicate(
-  (widget) => widget is CustomPaint && widget.painter is BeamPainter,
+final projectiles = find.byWidgetPredicate(
+  (widget) => widget is CustomPaint && widget.painter is ProjectilePainter,
 );
 
 Future<void> tapControl(WidgetTester tester, String name) async {
@@ -124,7 +123,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('계속'), findsOneWidget);
     expect(find.textContaining('2웨이브 준비:'), findsOneWidget);
-    expect(beams, findsNothing);
+    expect(projectiles, findsNothing);
     await tapControl(tester, 'tool-sandbox');
     await tapControl(tester, 'lane-2');
     expect(
@@ -139,7 +138,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('릴리스 준비 완료'), findsOneWidget);
     expect(control('pause'), findsNothing);
-    expect(beams, findsNothing);
+    expect(projectiles, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -156,11 +155,11 @@ void main() {
     await tapControl(tester, 'start');
     final traveler = find.byTooltip('누락된 회귀 검사 · 체력 6');
     final startX = tester.getTopLeft(traveler).dx;
-    final laneWidth = tester.getSize(control('lane-0')).width;
+    final route = LaneGeometry(tester.getSize(control('road-0')));
     await tester.pump(const Duration(milliseconds: 400));
     expect(
       tester.getTopLeft(traveler).dx,
-      closeTo(startX + (laneWidth - 200) * .2, .01),
+      closeTo(startX + route.route(.4).dx - route.route(.2).dx, .01),
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -205,111 +204,100 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('equipment labels sit below their frames on mobile and desktop', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(360, 800);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(const ReleaseGuardianApp());
+  testWidgets(
+    'three roads reach one headquarters and labels sit below the turrets',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(const ReleaseGuardianApp());
 
-    void expectLabel(int lane, String name) {
-      final label = control('defense-label-$lane');
-      final painterRect = tester.getRect(control('circuit-$lane'));
-      final labelRect = tester.getRect(label);
-      expect(tester.widget<Text>(label).data, name);
-      expect(
-        labelRect.top,
-        greaterThan(
-          painterRect.top +
-              CircuitPainter.slotCenterY +
-              CircuitPainter.slotHaloRadius,
-        ),
-      );
-      expect(
-        labelRect.center.dx,
-        closeTo(painterRect.right - CircuitPainter.slotRight, .01),
-      );
-      expect(painterRect.contains(labelRect.bottomCenter), isTrue);
-    }
+      void expectLabel(int lane, String name) {
+        final label = control('defense-label-$lane');
+        final roadRect = tester.getRect(control('road-$lane'));
+        final hq = tester.getRect(control('release-headquarters'));
+        final turret = tester.getCenter(control('turret-$lane'));
+        final labelRect = tester.getRect(label);
+        expect(tester.widget<Text>(label).data, name);
+        expect(roadRect.right, closeTo(hq.left, .01));
+        expect(
+          turret.dy,
+          greaterThan(roadRect.top + roadRect.height * .42 + 19),
+        );
+        expect(
+          labelRect.top,
+          greaterThan(turret.dy + LaneGeometry.turretRadius),
+        );
+        expect(labelRect.center.dx, closeTo(turret.dx, .01));
+        expect(roadRect.contains(labelRect.bottomCenter), isTrue);
+      }
 
-    expectLabel(0, '배치');
-    await tapControl(tester, 'lane-0');
-    await tapControl(tester, 'tool-sandbox');
-    await tapControl(tester, 'lane-1');
-    expectLabel(0, '테스트');
-    expectLabel(1, '샌드박스');
-    tester.view.physicalSize = const Size(1280, 900);
-    await tester.pump();
-    await tapControl(tester, 'tool-review');
-    expectLabel(2, '배치');
-    // Restart to afford the third label in this viewport.
-    await tapControl(tester, 'restart');
-    await tapControl(tester, 'tool-review');
-    await tapControl(tester, 'lane-2');
-    expectLabel(2, '리뷰');
-  });
+      expectLabel(0, '배치');
+      await tapControl(tester, 'lane-0');
+      await tapControl(tester, 'tool-sandbox');
+      await tapControl(tester, 'lane-1');
+      expectLabel(0, '테스트');
+      expectLabel(1, '샌드박스');
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pump();
+      await tapControl(tester, 'tool-review');
+      expectLabel(2, '배치');
+      // Restart to afford the third label in this viewport.
+      await tapControl(tester, 'restart');
+      await tapControl(tester, 'tool-review');
+      await tapControl(tester, 'lane-2');
+      expectLabel(2, '리뷰');
+    },
+  );
 
-  testWidgets('a beam follows the rendered card on the second row', (
-    tester,
-  ) async {
-    final game = GuardGame();
-    for (var i = 0; i < 4; i++) {
-      game.step();
-    }
-    final threat = game.threats.last;
-    final card = find.byTooltip('${threat.name} · 체력 ${threat.health}');
-
-    Future<void> showAt(double x) => tester.pumpWidget(
-      MaterialApp(
-        home: Center(
-          child: SizedBox(
-            width: 300,
-            height: 112,
-            child: Stack(
-              children: [
-                ThreatTrack(
-                  threat: threat,
-                  position: Offset(x, 68),
-                  duration: const Duration(milliseconds: 320),
-                  beamColor: Colors.blue,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    await showAt(10);
-    final startX = tester.getCenter(card).dx;
-    await showAt(100);
-    await tester.pump(const Duration(milliseconds: 120));
-    final cardRect = tester.getRect(card);
-    final beam = tester.widget<CustomPaint>(beams).painter! as BeamPainter;
-    final endpoint = tester.getTopLeft(beams) + beam.target;
-    expect(cardRect.center.dx, inExclusiveRange(startX, startX + 90));
-    expect(endpoint.dx, closeTo(cardRect.center.dx, .01));
-    expect(cardRect.contains(endpoint), isTrue);
-    expect(endpoint.dy, greaterThan(tester.getTopLeft(beams).dy + 68));
-  });
-
-  testWidgets('a cleared lane and pauses never display a stale beam', (
+  testWidgets('a projectile flies from the turret to a moving monster', (
     tester,
   ) async {
     await tester.pumpWidget(const ReleaseGuardianApp());
     await tapControl(tester, 'lane-0');
     await tapControl(tester, 'start');
-    expect(beams, findsOneWidget);
+    final actor = find.byType(EnemyActor);
+
+    ProjectilePainter projectile() =>
+        tester.widget<CustomPaint>(projectiles).painter! as ProjectilePainter;
+    final initialX = tester.getCenter(actor).dx;
+    await tester.pump(const Duration(milliseconds: 90));
+    final early = projectile();
+    final arenaOffset = tester.getTopLeft(projectiles);
+    expect(early.origin, isNot(early.target));
+    expect(early.progress, inExclusiveRange(0, 1));
+    expect(early.position, isNot(early.origin));
+    expect(early.position, isNot(early.target));
+    expect(tester.getRect(actor).contains(early.target + arenaOffset), isTrue);
+    expect(tester.getCenter(actor).dx, greaterThan(initialX));
+    expect(tester.widget<EnemyActor>(actor).health, 6);
+
+    await tester.pump(const Duration(milliseconds: 175));
+    expect(projectiles, findsNothing);
+    expect(tester.widget<EnemyActor>(actor).health, 3);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('pausing cancels a shot and a lethal shot clears after impact', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tapControl(tester, 'lane-0');
+    await tapControl(tester, 'start');
+    expect(projectiles, findsOneWidget);
     final lane = control('lane-0');
+    final clear = find.descendant(of: lane, matching: find.text('CLEAR'));
     await tapControl(tester, 'pause');
-    expect(beams, findsNothing);
+    expect(projectiles, findsNothing);
     await tapControl(tester, 'pause');
-    expect(beams, findsNothing);
+    expect(projectiles, findsNothing);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.descendant(of: lane, matching: find.text('CLEAR')), findsOne);
-    expect(beams, findsNothing);
+    expect(clear, findsNothing);
+    expect(projectiles, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(clear, findsOneWidget);
+    expect(projectiles, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -351,5 +339,37 @@ void main() {
     expect(textWithin(status), contains('릴리스 보류'));
     expectVisible();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an unblocked monster walks to the gate before disappearing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tapControl(tester, 'start');
+    final enemy = find.byTooltip('누락된 회귀 검사 · 체력 6');
+    final hq = control('release-headquarters');
+    int shownIntegrity() => tester
+        .widgetList<CustomPaint>(
+          find.descendant(of: hq, matching: find.byType(CustomPaint)),
+        )
+        .map((widget) => widget.painter)
+        .whereType<HeadquartersPainter>()
+        .single
+        .integrity;
+
+    await tester.pump(const Duration(milliseconds: 1600));
+    final beforeGate = tester.getCenter(enemy).dx;
+    expect(shownIntegrity(), 8);
+    expect(textWithin(control('integrity')), endsWith('8'));
+    expect(textWithin(control('status-message')), contains('본부 문에 접근'));
+    await tester.pump(const Duration(milliseconds: 170));
+    expect(tester.getCenter(enemy).dx, greaterThan(beforeGate));
+    expect(tester.getCenter(enemy).dx, lessThan(tester.getTopLeft(hq).dx));
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(enemy, findsNothing);
+    expect(shownIntegrity(), 6);
+    expect(textWithin(control('integrity')), endsWith('6'));
+    expect(textWithin(control('status-message')), contains('무결성 -2'));
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

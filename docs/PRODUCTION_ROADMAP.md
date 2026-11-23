@@ -148,6 +148,10 @@ fvm flutter build web --release --no-web-resources-cdn
 - [데스크톱 전투](visual-evidence/sprint1-desktop-combat.png)와 [일시정지](visual-evidence/sprint1-desktop-paused.png)에서 장비 라벨이 육각 프레임 아래에 놓이고, 사격선이 실제 표적에만 연결됨을 확인했다. 두 번째 행 좌표와 처치 직후 잔상은 회귀 테스트로 검증했다.
 - [360px 다중 위협](visual-evidence/sprint1-mobile-crowded.png), [승리](visual-evidence/sprint1-mobile-win.png), [패배](visual-evidence/sprint1-mobile-loss.png)에서 세 레인, 하단 상태 메시지, 조작 버튼을 확인했다. 모션 줄이기 동작은 위젯 테스트로 검증했다.
 
+Sprint 1 후속 전장 개편은 `battlefield-rework` 브랜치에 기록했다. 세 길을 단일 릴리스 본부에 연결하고, 유형별 몬스터가 걸어오는 동안 길 옆 포탑의 투사체가 날아가도록 했다. 기존 틱, 웨이브, 상성, 크레딧과 승패 규칙을 유지했다. [발사](visual-evidence/battlefield-desktop-combat.png), [명중](visual-evidence/battlefield-desktop-impact.png), [본부 문 접근](visual-evidence/battlefield-mobile-gate-approach.png), [무결성 감소](visual-evidence/battlefield-mobile-breach.png)를 위젯 플레이 프레임으로 검수했다.
+
+개편 브랜치에서 FVM Flutter 3.50.1로 분석 이슈 0건, 일반 테스트 18개 통과(캡처 전용 1개 기본 스킵), `ROUND=battlefield` 캡처 테스트 1개 통과 및 PNG 14장 생성, 웹 릴리스 빌드 성공을 확인했다. Chrome에서 직접 완주한 기록은 Sprint 1 기준 커밋에 해당한다.
+
 ### 출시 직전 최종 결정 사항 (추후 확정 필요)
 - [ ] **출시 타깃 확정**: Web 우선 출시 vs Web + macOS vs iOS/Android 스토어 동시 출시
 - [ ] **도메인 / 번들 ID 확정**: 예) `com.<org>.releaseGuardian` 및 호스팅 URL

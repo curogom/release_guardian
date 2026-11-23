@@ -47,8 +47,11 @@ void main() {
       RepaintBoundary(key: boundaryKey, child: const ReleaseGuardianApp()),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    Future<void> capture(String name) async {
-      await tester.pump(const Duration(milliseconds: 300));
+    Future<void> capture(
+      String name, {
+      Duration elapsed = const Duration(milliseconds: 300),
+    }) async {
+      await tester.pump(elapsed);
       for (final state in tester.stateList<ScrollableState>(
         find.byType(Scrollable),
       )) {
@@ -82,7 +85,8 @@ void main() {
     await tap('lane-1');
     await tap('start');
     await tester.pump(const Duration(milliseconds: 400));
-    await capture('desktop-combat');
+    await capture('desktop-combat', elapsed: const Duration(milliseconds: 120));
+    await capture('desktop-impact', elapsed: const Duration(milliseconds: 130));
     await tap('pause');
     await capture('desktop-paused');
     await tap('pause');
@@ -103,13 +107,20 @@ void main() {
     await capture('mobile-ready');
     await tap('lane-0');
     await tap('start');
-    await capture('mobile-combat');
+    await capture('mobile-combat', elapsed: const Duration(milliseconds: 120));
+    await capture('mobile-impact', elapsed: const Duration(milliseconds: 130));
     await tap('restart');
     await tap('start');
     await tester.pump(const Duration(milliseconds: 1200));
     await tap('pause');
     await capture('mobile-crowded');
     await tap('pause');
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(
+      'mobile-gate-approach',
+      elapsed: const Duration(milliseconds: 230),
+    );
+    await capture('mobile-breach', elapsed: const Duration(milliseconds: 75));
     await tester.pump(const Duration(seconds: 5));
     if (find.text('계속').evaluate().isNotEmpty) {
       await tap('pause');
