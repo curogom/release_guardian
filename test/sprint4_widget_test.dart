@@ -29,6 +29,27 @@ Future<void> step(WidgetTester tester, Duration amount) async {
 }
 
 void main() {
+  testWidgets('landscape safe areas keep touch battle controls reachable', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(874, 315);
+    tester.view.padding = const FakeViewPadding(left: 62, right: 62);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
+    await tester.pumpAndSettle();
+    expect(keyed('start'), findsOneWidget);
+    await tap(tester, 'start');
+    expect(keyed('pause'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'keyboard drill reaches the result, retries and returns to menu',
     (tester) async {

@@ -107,7 +107,7 @@
 - [ ] **T6-1. 실기기·크로스브라우저 수동 QA 및 성능 프로파일링**
   - 범위: Chrome/Safari/Firefox(데스크톱), iOS Safari, Android Chrome, macOS 네이티브 빌드 수동 플레이, 초기 로딩 시간·번들 크기·60fps·오디오 지연·화면 회전 점검
   - 완료 조건: 크리티컬/메이저 버그 0건, 아래 릴리스 게이트 체크리스트 전부 통과
-  - 진행: Chrome 실플레이·새로고침과 Safari 타이틀·스테이지 선택·전장 진입을 확인했다. Safari 완주, Firefox, 모바일 실기기와 회전, macOS 장시간 플레이 및 실기기 성능 검수가 남았다.
+  - 진행: Chrome, macOS Safari, Playwright의 Firefox 테스트 빌드, iPhone Safari 시뮬레이터에서 전투 결과와 재도전을 확인했다. 정식 Firefox·Android Chrome 플레이, 모바일 실기기 및 macOS 장시간 플레이·성능 검수가 남았다.
 
 ---
 
@@ -183,6 +183,14 @@ Sprint 2 기준점 `a23c08b`의 세 길, 본부, 몬스터 이동, 투사체 타
 - Sprint 3 기준점 `21e2c4d`의 엔진과 아트, 오디오 에셋을 유지했다. Chrome 전투에서 투사체, 피격 숫자와 파괴 파편을 확인했다. 로컬 계측으로 배경음 루프와 타격·파괴음의 실제 오디오 출력을 확인했으며, 2배속에서 첫 발사음과 명중음 간격은 118~121ms였다. 두 번째 웨이브 녹음 중 화면을 그린 3,125개 프레임의 브라우저 프레임 콜백 간격은 중앙값 8.3ms, 95백분위 9.8ms였다. 측정 범위는 이 맥북의 Chrome 세션이다.
 - 정적 분석 이슈 0건, 일반 테스트 54개 통과(캡처 전용 1개 기본 스킵). 360px에서 1.5배·2배 텍스트와 키보드 전용 완주·재도전을 위젯 테스트로 검증했다. `SPRINT_4=true` 캡처 7장을 생성했다. [타이틀](visual-evidence/sprint4-desktop-title.png) · [스테이지 목록](visual-evidence/sprint4-mobile-stages.png) · [전투](visual-evidence/sprint4-mobile-combat.png) · [결과](visual-evidence/sprint4-desktop-result.png) · [재도전](visual-evidence/sprint4-desktop-retry.png)
 - 웹 릴리스 44,414,423바이트. `/`와 `/release_guardian/` 빌드, 아이콘·매니페스트·OG 메타데이터, 하위 경로의 정적 리소스 HTTP 응답을 확인했다. macOS 릴리스 v0.2.0+2의 번들 ID `dev.curogom.releaseguardian`, 로컬 코드서명 검증 및 Flutter 렌더러 시작을 확인했다. GitHub Actions는 `actionlint`를 통과했다. [배포 및 서명 절차](RELEASE.md)
+
+### 출시 전 브라우저 플레이 검수
+
+- **macOS Safari 26.5.2**에서 빠른 훈련을 선택해 포탑 세 개를 배치하고 코어 8/8, S등급 2,500점으로 승리했다. 결과 화면의 재도전으로 웨이브·크레딧·포탑을 초기화한 뒤 다시 포탑을 놓고 발사까지 확인했다. 최종 수정 빌드를 새로고침한 뒤에도 최고 기록이 복원됐다. [승리 결과](visual-evidence/release-qa-safari-result.jpg) · [재도전 전투](visual-evidence/release-qa-safari-retry-combat.jpg)
+- **Playwright Firefox 159.0 테스트 빌드**에서 빠른 훈련을 코어 8/8, S등급 2,500점으로 마치고, 결과에서 재도전해 다시 배치하고 명중까지 확인했다. 정식 Firefox 160.0.1은 첫 실행 약관 동의 단계까지 확인했다. [승리 결과](visual-evidence/release-qa-firefox-result.jpg) · [Playwright 브라우저 문서](https://playwright.dev/docs/browsers)
+- **iPhone 17 Pro, iOS 26.0 Safari 시뮬레이터**에서 터치로 스테이지 선택, 세 포탑 배치, 3웨이브 승리(코어 8/8, S등급 2,500점)와 재도전을 확인했다. 첫 가로 회전에서 안전 영역을 제외한 폭과 전체 화면 폭이 서로 다른 레이아웃을 골라 전투 버튼이 사라졌다. 두 위치에서 같은 레이아웃 기준을 사용하도록 수정했다. 새로고침 후 최고 기록이 복원됐고 가로 방향에서 포탑 배치와 시작, 저항 명중을 다시 확인했다. [수정 후 가로 전투](visual-evidence/release-qa-ios-landscape-combat.jpg) · [Apple 시뮬레이터 문서](https://developer.apple.com/documentation/safari-developer-tools/installing-xcode-and-simulators)
+- **Android 16, Pixel 8 Pro 에뮬레이터**의 Chrome 133은 첫 실행 약관 동의 단계까지 확인했다. Android Chrome 플레이와 모바일 실기기에서의 화면 회전·성능·햅틱 검수가 남았다.
+- 가로 화면 안전 영역 회귀 테스트가 수정 전 실패하고 수정 후 통과했다. 정적 분석 이슈 0건, 일반 테스트 55개 통과(캡처 전용 1개 기본 스킵), 웹·macOS 릴리스 빌드와 웹 메타데이터 검증을 확인했다.
 
 ### 출시 직전 최종 결정 사항 (추후 확정 필요)
 - [ ] **출시 타깃 확정**: Web 우선 출시 vs Web + macOS vs iOS/Android 스토어 동시 출시

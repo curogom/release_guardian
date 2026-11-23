@@ -338,6 +338,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final viewport = MediaQuery.sizeOf(context);
+    final safeWidth = viewport.width - MediaQuery.paddingOf(context).horizontal;
+    // Landscape phones have room beside the board but little space below it.
+    final wide =
+        safeWidth >= 830 || (safeWidth >= 640 && viewport.height < 480);
     return CallbackShortcuts(
       bindings: _shortcuts,
       child: Focus(
@@ -346,7 +351,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         child: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => Scaffold(
-            bottomNavigationBar: MediaQuery.sizeOf(context).width < 830
+            bottomNavigationBar: !wide
                 ? QuickControls(
                     controller: controller,
                     frame: _frame,
@@ -365,7 +370,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               child: SafeArea(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final wide = constraints.maxWidth >= 830;
                     final padding = constraints.maxWidth >= 1000 ? 28.0 : 14.0;
                     return SingleChildScrollView(
                       controller: _scroll,
