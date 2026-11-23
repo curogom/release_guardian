@@ -276,6 +276,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 175));
     expect(projectiles, findsNothing);
     expect(tester.widget<EnemyActor>(actor).health, 3);
+    final impacts = find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is ImpactPainter,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(impacts, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 32));
+    expect(impacts, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -344,6 +351,10 @@ void main() {
   testWidgets('an unblocked monster walks to the gate before disappearing', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(const ReleaseGuardianApp());
     await tapControl(tester, 'start');
     final enemy = find.byTooltip('누락된 회귀 검사 · 체력 6');
@@ -362,10 +373,17 @@ void main() {
     expect(shownIntegrity(), 8);
     expect(textWithin(control('integrity')), endsWith('8'));
     expect(textWithin(control('status-message')), contains('본부 문에 접근'));
-    await tester.pump(const Duration(milliseconds: 170));
+    await tester.pump(const Duration(milliseconds: 260));
     expect(tester.getCenter(enemy).dx, greaterThan(beforeGate));
-    expect(tester.getCenter(enemy).dx, lessThan(tester.getTopLeft(hq).dx));
-    await tester.pump(const Duration(milliseconds: 130));
+    final gateX = tester.getTopLeft(hq).dx;
+    expect(gateX - tester.getCenter(enemy).dx, inExclusiveRange(0, 12));
+    final name = tester.getRect(find.text('회귀 검사 누락'));
+    expect(name.right, lessThanOrEqualTo(gateX - 4));
+    expect(
+      name.left,
+      greaterThanOrEqualTo(tester.getTopLeft(control('road-0')).dx + 4),
+    );
+    await tester.pump(const Duration(milliseconds: 40));
     expect(enemy, findsNothing);
     expect(shownIntegrity(), 6);
     expect(textWithin(control('integrity')), endsWith('6'));

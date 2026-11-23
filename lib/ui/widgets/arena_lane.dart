@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
@@ -36,7 +37,7 @@ class ArenaLane extends StatelessWidget {
         ? null
         : threats.where((threat) => threat.id == shot.threatId).firstOrNull;
     final arrivals = [
-      if (animate && frame < LaneGeometry.gateArrival)
+      if (animate && frame < BattlefieldTiming.gateArrival)
         for (final leak in controller.leaks)
           if (leak.lane == lane) leak.target,
     ];
@@ -47,7 +48,7 @@ class ArenaLane extends StatelessWidget {
         shot != null && (target != null || shot.killed || nearingGate != null)
         ? shot
         : null;
-    final flying = flight != null && frame < LaneGeometry.flightEnd;
+    final flying = flight != null && frame < BattlefieldTiming.flightEnd;
     final tint = (tool ?? controller.selected).tint;
 
     return Semantics(
@@ -157,7 +158,7 @@ class ArenaLane extends StatelessWidget {
                       hit:
                           flight?.threatId == threat.id &&
                           !flying &&
-                          frame < .83,
+                          frame < BattlefieldTiming.flashEnd,
                     ),
                   if (flying && flight.killed)
                     _actor(
@@ -182,7 +183,7 @@ class ArenaLane extends StatelessWidget {
                           painter: ProjectilePainter(
                             origin: geometry.muzzle(targetPoint),
                             target: targetPoint,
-                            progress: frame / LaneGeometry.flightEnd,
+                            progress: frame / BattlefieldTiming.flightEnd,
                             tool: flight.tool,
                             matched: flight.matched,
                           ),
@@ -197,8 +198,8 @@ class ArenaLane extends StatelessWidget {
                         child: CustomPaint(
                           size: const Size.square(48),
                           painter: ImpactPainter(
-                            (frame - LaneGeometry.flightEnd) /
-                                (1 - LaneGeometry.flightEnd),
+                            (frame - BattlefieldTiming.flightEnd) /
+                                (1 - BattlefieldTiming.flightEnd),
                             flight.tool.tint,
                             killed: flight.killed,
                           ),
@@ -214,11 +215,14 @@ class ArenaLane extends StatelessWidget {
     );
   }
 
-  double _progress(Threat threat) =>
-      lerpDouble(threat.previousProgress, threat.progress, frame)!;
+  double _progress(Threat threat) => lerpDouble(
+    threat.previousProgress,
+    threat.progress,
+    BattlefieldTiming.travelProgress(frame),
+  )!;
 
   double _approachGate(ThreatSnapshot arrival) =>
-      lerpDouble(arrival.progress, 1, frame / LaneGeometry.gateArrival)!;
+      lerpDouble(arrival.progress, 1, frame / BattlefieldTiming.gateArrival)!;
 
   Widget _actor(
     LaneGeometry geometry,
@@ -228,15 +232,25 @@ class ArenaLane extends StatelessWidget {
     bool hit = false,
   }) {
     final location = geometry.route(progress);
+    final actorLeft = location.dx - LaneGeometry.actorWidth / 2;
+    const labelInset = 4.0;
+    final labelLeft = actorLeft.clamp(
+      labelInset,
+      math.max(
+        labelInset,
+        geometry.size.width - LaneGeometry.actorWidth - labelInset,
+      ),
+    );
     return Positioned(
       key: ValueKey(threat.id),
-      left: location.dx - LaneGeometry.actorWidth / 2,
+      left: actorLeft,
       top: location.dy - 24,
       child: EnemyActor(
         threat: threat,
         health: health,
         stride: animate ? progress * 9 : 0,
         hit: hit,
+        labelShift: labelLeft - actorLeft,
       ),
     );
   }

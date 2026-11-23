@@ -4,6 +4,7 @@ import '../engine/guard_game.dart';
 import '../state/guard_controller.dart';
 import 'theme/guardian_theme.dart';
 import 'widgets/arena_field.dart';
+import 'widgets/battlefield_art.dart';
 import 'widgets/board_chrome.dart';
 import 'widgets/game_board.dart';
 import 'widgets/game_controls.dart';
@@ -21,7 +22,7 @@ class _GameScreenState extends State<GameScreen>
   final controller = GuardController();
   late final _frame = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 340),
+    duration: BattlefieldTiming.frameDuration,
     value: 1,
   );
   int _lastTick = 0;

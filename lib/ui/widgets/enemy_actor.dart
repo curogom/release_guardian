@@ -14,12 +14,14 @@ class EnemyActor extends StatelessWidget {
     required this.health,
     required this.stride,
     required this.hit,
+    required this.labelShift,
   });
 
   final ThreatSnapshot threat;
   final int health;
   final double stride;
   final bool hit;
+  final double labelShift;
 
   @override
   Widget build(BuildContext context) {
@@ -60,17 +62,20 @@ class EnemyActor extends StatelessWidget {
                 hit: hit,
               ),
             ),
-            Text(
-              threat.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: ink,
-                fontSize: 10,
-                height: 1.12,
-                shadows: [Shadow(color: Color(0xff060e16), blurRadius: 4)],
+            Transform.translate(
+              offset: Offset(labelShift, 0),
+              child: Text(
+                threat.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: ink,
+                  fontSize: 10,
+                  height: 1.12,
+                  shadows: [Shadow(color: Color(0xff060e16), blurRadius: 4)],
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
           ],
         ),

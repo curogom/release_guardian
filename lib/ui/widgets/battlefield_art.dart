@@ -7,12 +7,21 @@ import '../../engine/guard_game.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
 
+class BattlefieldTiming {
+  static const _frameMillis = 395;
+  static const frameDuration = Duration(milliseconds: _frameMillis);
+  static const flightEnd = 235 / _frameMillis;
+  static const flashEnd = 310 / _frameMillis;
+  static const gateArrival = 292 / _frameMillis;
+
+  static double travelProgress(double frame) =>
+      (frame * _frameMillis / 340).clamp(0.0, 1.0);
+}
+
 class LaneGeometry {
   const LaneGeometry(this.size);
 
   final Size size;
-  static const flightEnd = .69;
-  static const gateArrival = .86;
   static const actorWidth = 72.0;
   static const turretRadius = 14.0;
 
@@ -267,13 +276,14 @@ class ImpactPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final paint = Paint()..color = tint.withValues(alpha: (1 - progress) * .85);
+    final opacity = (1 - Curves.easeIn.transform(progress)) * .95;
+    final paint = Paint()..color = tint.withValues(alpha: opacity);
     canvas.drawCircle(
       center,
       5 + progress * 20,
       paint
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 2.5,
     );
     if (killed) {
       paint.style = PaintingStyle.fill;

@@ -8,7 +8,7 @@ import 'arena_lane.dart';
 import 'battlefield_art.dart';
 
 bool approachingGate(GuardController controller, double frame) =>
-    controller.breach && frame < LaneGeometry.gateArrival;
+    controller.breach && frame < BattlefieldTiming.gateArrival;
 
 int visibleIntegrity(GuardController controller, double frame) =>
     approachingGate(controller, frame)
