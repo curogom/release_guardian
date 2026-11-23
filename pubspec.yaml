@@ -19,3 +19,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/audio/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Guardian KR
+      fonts:
+        - asset: assets/fonts/GuardianKR-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/GuardianKR-Bold.ttf
+          weight: 700

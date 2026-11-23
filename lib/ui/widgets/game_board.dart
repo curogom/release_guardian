@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../engine/guard_game.dart';
 import '../../state/guard_controller.dart';
+import '../battle_effects.dart';
 import '../theme/guardian_theme.dart';
 import 'arena_field.dart';
 import 'board_chrome.dart';
@@ -14,11 +15,13 @@ class GameBoard extends StatelessWidget {
     required this.controller,
     required this.frame,
     required this.animate,
+    required this.effects,
     this.compact = false,
   });
   final GuardController controller;
   final Animation<double> frame;
   final bool animate;
+  final BattleEffects effects;
   final bool compact;
 
   @override
@@ -149,7 +152,12 @@ class GameBoard extends StatelessWidget {
           ],
           if (game.report case final report? when game.tactical)
             DefenseReportCard(report: report),
-          ArenaField(controller: controller, frame: frame, animate: animate),
+          ArenaField(
+            controller: controller,
+            frame: frame,
+            animate: animate,
+            effects: effects,
+          ),
           if (!compact) ...[
             const SizedBox(height: 7),
             StatusMessage(controller: controller, frame: frame),

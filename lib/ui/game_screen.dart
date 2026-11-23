@@ -1,7 +1,16 @@
+import 'dart:async';
+import 'dart:ui' show lerpDouble;
+
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
+import '../audio/audio_output.dart';
+import '../audio/game_audio.dart';
 import '../engine/guard_game.dart';
 import '../state/guard_controller.dart';
+import 'battle_effects.dart';
 import 'theme/guardian_theme.dart';
 import 'widgets/arena_field.dart';
 import 'widgets/battlefield_art.dart';
@@ -12,35 +21,59 @@ import 'widgets/game_hud.dart';
 import 'widgets/mission_controls.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.initialStage});
+  const GameScreen({
+    super.key,
+    required this.initialStage,
+    required this.audioOutput,
+  });
 
   final GuardStage initialStage;
+  final AudioOutput audioOutput;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen>
-    with SingleTickerProviderStateMixin {
-  late final controller = GuardController(stage: widget.initialStage);
+class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
+  late final _audio = GameAudio(widget.audioOutput);
+  late final _effects = BattleEffects(this);
+  late final controller = GuardController(
+    stage: widget.initialStage,
+    onAction: _playAction,
+  );
+  late final AppLifecycleListener _lifecycle;
   late final _frame = AnimationController(
     vsync: this,
     duration: BattlefieldTiming.frameDuration,
     value: 1,
   );
   int _lastTick = 0;
+  late int _lastRun;
+  bool _wasPaused = false;
+  bool _foreground = true;
   bool _motionDisabled = false;
 
+  bool get _motionAllowed =>
+      _foreground && !_motionDisabled && !controller.reduceMotion;
   bool get _animate =>
-      !_motionDisabled &&
-      !controller.reduceMotion &&
+      _motionAllowed &&
       !controller.paused &&
       controller.game.phase == GamePhase.playing;
 
   @override
   void initState() {
     super.initState();
+    _lastRun = controller.runId;
     controller.addListener(_updatePlayback);
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        _foreground =
+            state == AppLifecycleState.resumed ||
+            state == AppLifecycleState.inactive;
+        _audio.setActive(_foreground);
+        if (!_foreground) _effects.clear();
+      },
+    );
   }
 
   @override
@@ -48,112 +81,232 @@ class _GameScreenState extends State<GameScreen>
     super.didChangeDependencies();
     _motionDisabled = MediaQuery.disableAnimationsOf(context);
     if (!_animate) _frame.value = 1;
+    if (!_motionAllowed) _effects.clear();
   }
 
   void _updatePlayback() {
     final tick = controller.game.tick;
+    final newRun = controller.runId != _lastRun;
+    final justPaused = controller.paused && !_wasPaused;
+    if (justPaused || newRun) {
+      _effects.clear();
+      _audio.cancelScheduled();
+    }
+    if (!_motionAllowed) _effects.clear();
     if (!_animate) {
       _frame.value = 1;
     } else if (_lastTick != tick) {
       _frame.forward(from: 0);
     }
+    if (controller.lastStep case final step?
+        when !newRun && _lastTick != tick) {
+      _playTick(step);
+    }
     _lastTick = tick;
+    _lastRun = controller.runId;
+    _wasPaused = controller.paused;
+  }
+
+  void _playAction(BattleAction action, int? lane) {
+    final sound = switch (action) {
+      BattleAction.select => GameSound.select,
+      BattleAction.deploy => GameSound.deploy,
+      BattleAction.swap || BattleAction.retire => GameSound.swap,
+      BattleAction.upgrade => GameSound.upgrade,
+      BattleAction.hotfix => GameSound.hotfix,
+    };
+    _audio.play(sound, pan: lane == null ? 0 : _pan(lane));
+    if (lane != null &&
+        (action == BattleAction.deploy ||
+            action == BattleAction.swap ||
+            action == BattleAction.upgrade)) {
+      if (_motionAllowed) _effects.add(DeploymentEffect(lane));
+      _haptic();
+    }
+  }
+
+  void _playTick(StepResult step) {
+    _effects.discardUnstarted();
+    final terminal = controller.finished || step.nextWave != null;
+    for (final shot in step.shots) {
+      if (terminal && !shot.killed) continue;
+      final delay = terminal ? Duration.zero : BattlefieldTiming.flightDuration;
+      final pan = _pan(shot.lane);
+      if (!terminal) _audio.play(GameSound.launch, pan: pan);
+      _audio.play(
+        shot.killed
+            ? GameSound.destroy
+            : shot.matched
+            ? GameSound.weak
+            : GameSound.impact,
+        pan: pan,
+        delay: delay,
+      );
+      if (_motionAllowed) {
+        _effects.add(
+          HitEffect(shot, _contactProgress(shot, step)),
+          delay: delay,
+        );
+      }
+    }
+    if (step.leaks case [final first, ...]) {
+      final delay = terminal ? Duration.zero : BattlefieldTiming.gateDuration;
+      _audio.play(GameSound.breach, pan: _pan(first.lane), delay: delay);
+      if (_motionAllowed) _effects.add(const BreachEffect(), delay: delay);
+      _haptic(strong: true);
+    }
+    if (controller.game.phase == GamePhase.won) {
+      _audio.play(GameSound.victory);
+    } else if (controller.game.phase == GamePhase.lost) {
+      _audio.play(GameSound.defeat);
+    } else if (step.nextWave != null) {
+      _audio.play(GameSound.wave);
+    }
+  }
+
+  double _contactProgress(ThreatShot shot, StepResult step) {
+    if (shot.killed) return shot.target.progress;
+    final target = controller.game.threats
+        .where((threat) => threat.id == shot.threatId)
+        .firstOrNull;
+    if (target != null) {
+      return lerpDouble(
+        target.previousProgress,
+        target.progress,
+        BattlefieldTiming.travelProgress(BattlefieldTiming.flightEnd),
+      )!;
+    }
+    final arrival = step.leaks
+        .where((leak) => leak.threatId == shot.threatId)
+        .firstOrNull;
+    if (arrival != null) {
+      return lerpDouble(
+        arrival.target.progress,
+        1,
+        BattlefieldTiming.flightEnd / BattlefieldTiming.gateArrival,
+      )!;
+    }
+    return shot.target.progress;
+  }
+
+  double _pan(int lane) => (lane - 1) * .43;
+
+  void _haptic({bool strong = false}) {
+    if (defaultTargetPlatform != TargetPlatform.iOS &&
+        defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    final pulse = strong
+        ? HapticFeedback.heavyImpact()
+        : HapticFeedback.lightImpact();
+    unawaited(pulse.catchError((Object _) {}));
   }
 
   @override
   void dispose() {
     controller.removeListener(_updatePlayback);
     controller.dispose();
+    _lifecycle.dispose();
+    _audio.dispose();
+    _effects.dispose();
     _frame.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) => Scaffold(
-        bottomNavigationBar: MediaQuery.sizeOf(context).width < 830
-            ? QuickControls(controller: controller, frame: _frame)
-            : null,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xff143443), canvasColor, canvasColor],
-              stops: [0, .49, 1],
+    return Listener(
+      onPointerDown: (_) => _audio.activate(),
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => Scaffold(
+          bottomNavigationBar: MediaQuery.sizeOf(context).width < 830
+              ? QuickControls(
+                  controller: controller,
+                  frame: _frame,
+                  audio: _audio,
+                )
+              : null,
+          body: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xff143443), canvasColor, canvasColor],
+                stops: [0, .49, 1],
+              ),
             ),
-          ),
-          child: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 830;
-                final padding = constraints.maxWidth >= 1000 ? 28.0 : 14.0;
-                return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    padding,
-                    wide ? 26 : 14,
-                    padding,
-                    24,
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1110),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          BoardHeader(
-                            actions: MissionActions(
-                              controller: controller,
-                              compact: !wide,
-                            ),
-                          ),
-                          SizedBox(height: wide ? 14 : 10),
-                          AnimatedBuilder(
-                            animation: _frame,
-                            builder: (context, _) => GameHud(
-                              game: controller.game,
-                              integrity: visibleIntegrity(
-                                controller,
-                                _frame.value,
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 830;
+                  final padding = constraints.maxWidth >= 1000 ? 28.0 : 14.0;
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      padding,
+                      wide ? 26 : 14,
+                      padding,
+                      24,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1110),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            BoardHeader(
+                              actions: MissionActions(
+                                controller: controller,
+                                compact: !wide,
                               ),
                             ),
-                          ),
-                          SizedBox(height: wide ? 14 : 10),
-                          if (wide)
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(flex: 68, child: _board()),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  flex: 32,
-                                  child: DesktopControls(
-                                    controller: controller,
-                                  ),
+                            SizedBox(height: wide ? 14 : 10),
+                            AnimatedBuilder(
+                              animation: _frame,
+                              builder: (context, _) => GameHud(
+                                game: controller.game,
+                                integrity: visibleIntegrity(
+                                  controller,
+                                  _frame.value,
                                 ),
-                              ],
-                            )
-                          else ...[
-                            _board(compact: true),
-                            const SizedBox(height: 42),
-                            Text(
-                              '장비 선택 → 레인 터치 · 길별 강화와 철거는 전술 관리에서 할 수 있습니다.',
-                              style: mutedStyle,
+                              ),
+                            ),
+                            SizedBox(height: wide ? 14 : 10),
+                            if (wide)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(flex: 68, child: _board()),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    flex: 32,
+                                    child: DesktopControls(
+                                      controller: controller,
+                                      audio: _audio,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else ...[
+                              _board(compact: true),
+                              const SizedBox(height: 42),
+                              Text(
+                                '장비 선택 → 레인 터치 · 길별 강화와 철거는 전술 관리에서 할 수 있습니다.',
+                                style: mutedStyle,
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            const Text(
+                              '릴리스 훈련용 게임입니다. 실제 저장소, 시스템 또는 배포 서비스에 연결되지 않습니다.',
+                              style: TextStyle(color: muted, fontSize: 11),
                             ),
                           ],
-                          const SizedBox(height: 12),
-                          const Text(
-                            '릴리스 훈련용 게임입니다. 실제 저장소, 시스템 또는 배포 서비스에 연결되지 않습니다.',
-                            style: TextStyle(color: muted, fontSize: 11),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -165,6 +318,7 @@ class _GameScreenState extends State<GameScreen>
     controller: controller,
     frame: _frame,
     animate: _animate,
+    effects: _effects,
     compact: compact,
   );
 }

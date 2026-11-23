@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../engine/guard_game.dart';
 import '../../state/guard_controller.dart';
+import '../battle_effects.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
 import 'battlefield_art.dart';
+import 'combat_fx.dart';
 import 'enemy_actor.dart';
 
 class ArenaLane extends StatelessWidget {
@@ -17,12 +19,14 @@ class ArenaLane extends StatelessWidget {
     required this.lane,
     required this.frame,
     required this.animate,
+    required this.effects,
   });
 
   final GuardController controller;
   final int lane;
   final double frame;
   final bool animate;
+  final List<EffectFrame> effects;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +79,13 @@ class ArenaLane extends StatelessWidget {
                   threats.length +
                   arrivals.length +
                   (flying && flight.killed ? 1 : 0);
+              final latestHit = effects
+                  .where((sample) {
+                    final effect = sample.effect;
+                    return effect is HitEffect && effect.shot.lane == lane;
+                  })
+                  .lastOrNull
+                  ?.effect;
 
               return Stack(
                 children: [
@@ -207,6 +218,8 @@ class ArenaLane extends StatelessWidget {
                         ),
                       ),
                     ),
+                  for (final sample in effects)
+                    ..._showEffect(sample, geometry, tint, latestHit),
                 ],
               );
             },
@@ -224,6 +237,59 @@ class ArenaLane extends StatelessWidget {
 
   double _approachGate(ThreatSnapshot arrival) =>
       lerpDouble(arrival.progress, 1, frame / BattlefieldTiming.gateArrival)!;
+
+  Iterable<Widget> _showEffect(
+    EffectFrame sample,
+    LaneGeometry geometry,
+    Color tint,
+    BattleEffect? latestHit,
+  ) sync* {
+    final (:effect, :age) = sample;
+    if (effect is DeploymentEffect && effect.lane == lane) {
+      final turret = geometry.turret;
+      yield Positioned(
+        left: turret.dx - 28,
+        top: turret.dy - 28,
+        child: IgnorePointer(
+          child: CustomPaint(
+            size: const Size.square(56),
+            painter: DeploymentPainter(age, tint),
+          ),
+        ),
+      );
+    }
+    if (effect is HitEffect && effect.shot.lane == lane) {
+      final contact = geometry.route(effect.roadProgress);
+      if (effect.shot.killed) {
+        yield Positioned(
+          left: contact.dx - 32,
+          top: contact.dy - 32,
+          child: IgnorePointer(
+            child: CustomPaint(
+              size: const Size.square(64),
+              painter: DestructionPainter(
+                age,
+                effect.shot.target.kind.tint,
+                effect.shot.threatId,
+              ),
+            ),
+          ),
+        );
+      }
+      if (identical(effect, latestHit)) {
+        yield Positioned(
+          left: (contact.dx - DamagePopup.width / 2).clamp(
+            2,
+            math.max(2.0, geometry.size.width - DamagePopup.width - 2),
+          ),
+          top: math.max(18, contact.dy - 18 - 13 * age),
+          child: IgnorePointer(
+            child: DamagePopup(hit: effect, age: age),
+          ),
+        );
+      }
+    }
+  }
 
   Widget _actor(
     LaneGeometry geometry,

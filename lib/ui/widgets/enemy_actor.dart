@@ -132,6 +132,10 @@ class EnemyPainter extends CustomPainter {
           paint,
         );
         canvas.drawCircle(const Offset(29, 16), 6, paint..color = shell);
+        canvas.drawOval(
+          const Rect.fromLTWH(8, 11, 12, 5),
+          paint..color = tint.withValues(alpha: .26),
+        );
         canvas.drawLine(const Offset(12, 12), const Offset(19, 24), limb);
         canvas.drawCircle(const Offset(32, 15), 1.8, paint..color = tint);
         canvas.drawLine(const Offset(31, 10), const Offset(36, 6), limb);
@@ -155,6 +159,11 @@ class EnemyPainter extends CustomPainter {
         );
         canvas.drawLine(const Offset(14, 10), const Offset(10, 5), limb);
         canvas.drawLine(const Offset(28, 10), const Offset(34, 5), limb);
+        canvas.drawRect(
+          const Rect.fromLTWH(13, 13, 8, 6),
+          paint..color = const Color(0xff263241),
+        );
+        canvas.drawLine(const Offset(15, 16), const Offset(19, 16), limb);
         canvas.drawRect(const Rect.fromLTWH(24, 13, 6, 3), paint..color = tint);
       case ThreatKind.configuration:
         for (final direction in [-1, 1]) {
@@ -181,6 +190,15 @@ class EnemyPainter extends CustomPainter {
           ..close();
         canvas.drawPath(shellPath, paint..color = shell);
         canvas.drawPath(
+          Path()
+            ..moveTo(5, 17)
+            ..lineTo(15, 7)
+            ..lineTo(27, 9)
+            ..lineTo(19, 17)
+            ..close(),
+          paint..color = tint.withValues(alpha: .28),
+        );
+        canvas.drawPath(
           shellPath,
           paint
             ..style = PaintingStyle.stroke
@@ -201,10 +219,20 @@ class EnemyPainter extends CustomPainter {
     Color outline,
     Paint paint,
   ) {
-    canvas.drawRRect(rect, paint..color = fill);
     canvas.drawRRect(
       rect,
       paint
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [fill, Color.lerp(fill, const Color(0xff152534), .70)!],
+        ).createShader(rect.outerRect)
+        ..color = Colors.white,
+    );
+    canvas.drawRRect(
+      rect,
+      paint
+        ..shader = null
         ..color = outline
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2,

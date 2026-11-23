@@ -18,6 +18,5 @@ ThemeData guardianTheme() => ThemeData(
     brightness: Brightness.dark,
   ),
   scaffoldBackgroundColor: canvasColor,
-  fontFamily: 'Apple SD Gothic Neo',
-  fontFamilyFallback: const ['Apple SD Gothic Neo', 'Noto Sans CJK KR'],
+  fontFamily: 'Guardian KR',
 );

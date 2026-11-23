@@ -10,8 +10,10 @@ import '../theme/guardian_theme.dart';
 class BattlefieldTiming {
   static const _frameMillis = 395;
   static const frameDuration = Duration(milliseconds: _frameMillis);
+  static const flightDuration = Duration(milliseconds: 235);
   static const flightEnd = 235 / _frameMillis;
   static const flashEnd = 310 / _frameMillis;
+  static const gateDuration = Duration(milliseconds: 292);
   static const gateArrival = 292 / _frameMillis;
 
   static double travelProgress(double frame) =>
@@ -185,6 +187,17 @@ class TurretPainter extends CustomPainter {
     }
 
     final facing = aim ?? const Offset(-.72, -.69);
+    final detail = Paint()
+      ..color = tint.withValues(alpha: .38)
+      ..strokeWidth = 1;
+    for (final corner in [-1, 1]) {
+      canvas.drawLine(
+        center.translate(-11, corner * 9.5),
+        center.translate(-7, corner * 9.5),
+        detail,
+      );
+      canvas.drawCircle(center.translate(11, corner * 9.5), 1, detail);
+    }
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(math.atan2(facing.dy, facing.dx));
@@ -249,7 +262,7 @@ class ProjectilePainter extends CustomPainter {
       tail,
       tip,
       paint
-        ..color = tint.withValues(alpha: .37)
+        ..color = tint.withValues(alpha: .42 - .23 * progress)
         ..strokeWidth = 6
         ..strokeCap = StrokeCap.round,
     );
@@ -287,13 +300,7 @@ class ImpactPainter extends CustomPainter {
     );
     if (killed) {
       paint.style = PaintingStyle.fill;
-      for (var i = 0; i < 6; i++) {
-        final angle = i * math.pi / 3;
-        final particle =
-            center +
-            Offset(math.cos(angle), math.sin(angle)) * (6 + 19 * progress);
-        canvas.drawCircle(particle, 2.5 - progress, paint);
-      }
+      canvas.drawCircle(center, (1 - progress) * 6, paint);
     }
   }
 
@@ -354,10 +361,18 @@ class HeadquartersPainter extends CustomPainter {
       ..lineTo(w * .25, 34)
       ..close();
     canvas.drawPath(building.shift(const Offset(2, 4)), paint..color = _shadow);
-    canvas.drawPath(building, paint..color = _steel);
     canvas.drawPath(
       building,
       paint
+        ..shader = const LinearGradient(
+          colors: [Color(0xff53798a), Color(0xff263e50)],
+        ).createShader(building.getBounds())
+        ..color = Colors.white,
+    );
+    canvas.drawPath(
+      building,
+      paint
+        ..shader = null
         ..color = const Color(0xff759aab)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2,
@@ -401,6 +416,16 @@ class HeadquartersPainter extends CustomPainter {
       ..close();
     canvas.drawPath(diamond, paint..color = source);
     canvas.drawCircle(core, 2.5, paint..color = _shadow);
+    final vent = Paint()
+      ..color = source.withValues(alpha: .36)
+      ..strokeWidth = 1;
+    for (final end in [window.top + 6, window.bottom - 6]) {
+      canvas.drawLine(
+        Offset(window.left + 4, end),
+        Offset(window.right - 4, end),
+        vent,
+      );
+    }
 
     for (var lane = 0; lane < GuardGame.laneCount; lane++) {
       final y = lane * laneHeight + laneHeight * .42;

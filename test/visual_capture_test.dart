@@ -10,29 +10,23 @@ import 'package:release_guardian/main.dart';
 
 void main() {
   testWidgets('capture real game frames', (tester) async {
-    const sprint2 = bool.fromEnvironment('SPRINT_2');
+    const sprint3 = bool.fromEnvironment('SPRINT_3');
+    const sprint2 = bool.fromEnvironment('SPRINT_2') || sprint3;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 900);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    final loader = FontLoader('Apple SD Gothic Neo');
-    loader.addFont(
-      Future.value(
-        ByteData.sublistView(
-          File('/System/Library/Fonts/AppleSDGothicNeo.ttc').readAsBytesSync(),
+    final loader = FontLoader('Guardian KR');
+    for (final weight in ['Regular', 'Bold']) {
+      loader.addFont(
+        Future.value(
+          ByteData.sublistView(
+            File('assets/fonts/GuardianKR-$weight.ttf').readAsBytesSync(),
+          ),
         ),
-      ),
-    );
+      );
+    }
     await loader.load();
-    final latin = FontLoader('Roboto');
-    latin.addFont(
-      Future.value(
-        ByteData.sublistView(
-          File('/System/Library/Fonts/AppleSDGothicNeo.ttc').readAsBytesSync(),
-        ),
-      ),
-    );
-    await latin.load();
     final icons = FontLoader('MaterialIcons');
     icons.addFont(
       Future.value(
@@ -93,6 +87,12 @@ void main() {
       await capture('mobile-tutorial');
       await tap('tutorial-next');
       await tap('lane-0');
+      if (sprint3) {
+        await capture(
+          'mobile-deploy-pulse',
+          elapsed: const Duration(milliseconds: 80),
+        );
+      }
       await tap('start');
       await capture(
         'mobile-combat',
@@ -102,6 +102,13 @@ void main() {
         'mobile-impact',
         elapsed: const Duration(milliseconds: 220),
       );
+      if (sprint3) {
+        await tester.pump(const Duration(milliseconds: 60));
+        await capture(
+          'mobile-destroy',
+          elapsed: const Duration(milliseconds: 305),
+        );
+      }
       await tester.pump(const Duration(seconds: 20));
       await capture('mobile-tool-lesson');
       await tap('tutorial-next');
@@ -132,6 +139,12 @@ void main() {
         'desktop-mixed-wave',
         elapsed: const Duration(milliseconds: 120),
       );
+      if (sprint3) {
+        await capture(
+          'desktop-resist',
+          elapsed: const Duration(milliseconds: 220),
+        );
+      }
       await tester.pump(const Duration(seconds: 55));
       await upgradeAll();
       await tap('pause');
@@ -143,12 +156,26 @@ void main() {
       await tester.pump();
       await capture('mobile-win');
       await tap('restart');
+      if (sprint3) {
+        await tap('audio-settings');
+        await tester.pumpAndSettle();
+        await capture('mobile-audio-settings');
+        await tester.tap(find.text('닫기'));
+        await tester.pumpAndSettle();
+      }
       await tap('stage-menu');
       await tester.pumpAndSettle();
       await capture('mobile-stage-menu');
       await tester.tap(find.text('닫기'));
       await tester.pumpAndSettle();
       await tap('start');
+      if (sprint3) {
+        await tester.pump(const Duration(milliseconds: 2400));
+        await capture(
+          'mobile-breach-vfx',
+          elapsed: const Duration(milliseconds: 335),
+        );
+      }
       await tester.pump(const Duration(seconds: 16));
       expect(find.text('릴리스 보류'), findsOneWidget);
       await capture('mobile-loss');

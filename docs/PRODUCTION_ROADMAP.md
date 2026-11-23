@@ -68,15 +68,17 @@
   - 완료 조건: 위젯 테스트로 튜토리얼 완주 및 스킵 흐름 검증
 
 ### Phase 3. 상용급 게임 필(Game Feel), 사운드, 아트
-- [ ] **T3-1. 60fps 애니메이션 루프 및 전투 VFX 강화**
-  - 범위: `Ticker` 기반 부드러운 이동/광선 감쇠, 배치 펄스, 상성 크리티컬 vs 저항 데미지 팝업, 피격 플래시·파괴 파티클, 누출 시 화면 진동/붉은 비네트 (모션 줄이기 시 자동 비활성)
+- [x] **T3-1. 60fps 애니메이션 루프 및 전투 VFX 강화**
+  - 범위: `Ticker` 기반 연출, 투사체 꼬리 감쇠, 배치 펄스, 약점·저항 피해 팝업, 피격 플래시·파괴 파편, 누출 시 전장 흔들림과 붉은 가장자리. 기존 투사체의 궤적과 발사·도착 타이밍을 유지한다.
   - 완료 조건: 모션 ON/OFF 회귀 테스트 및 60fps 동작 확인
 - [ ] **T3-2. 오디오 시스템(BGM/SFX) 및 모바일 햅틱**
   - 범위: 경량 오디오 연동(웹 Autoplay 정책 대응 포함), 핵심 이벤트 SFX(선택/배치/교체/발사/약점 타격/처치/누출/웨이브 클리어/승패) + 루프 BGM + 음소거/볼륨 제어 + 모바일 `HapticFeedback`
   - 완료 조건: 웹/macOS 실행 시 오디오 에러·리소스 누수 없음, 테스트 환경 안전 모킹
+  - 진행: 구현과 Chrome 실플레이 검증을 완료했다. macOS 앱의 실제 전투 사운드, 장시간 리소스 검증 및 모바일 실기기 햅틱 확인이 남았다.
 - [ ] **T3-3. 커스텀 비주얼 에셋 및 크로스플랫폼 한글 폰트 번들링**
-  - 범위: 네온 사이버 컨셉의 커스텀 벡터/SVG 아트(위협/장비/코어) 교체, `Pretendard` 또는 `Noto Sans KR` 서브셋 폰트 번들링
+  - 범위: 전장의 형태를 유지하면서 위협·장비·코어의 벡터 아트를 보강하고 Noto Sans KR 서브셋을 번들링한다.
   - 완료 조건: macOS/Windows/Linux/모바일 브라우저에서 동일한 한글 타이포그래피 렌더링
+  - 진행: 아트와 [한글 서브셋](ASSET_LICENSES.md)을 적용하고 macOS의 위젯 캡처와 Chrome에서 검수했다. Windows, Linux 및 모바일 브라우저의 직접 확인이 남았다.
 
 ### Phase 4. 메타 UX, 영속성, 접근성 및 조작성
 - [ ] **T4-1. 전체 화면 플로우 구축**
@@ -135,13 +137,13 @@ fvm flutter build web --release --no-web-resources-cdn
 
 | 항목 | Sprint 1 | Sprint 2 | Sprint 3 | Sprint 4 |
 | --- | --- | --- | --- | --- |
-| `fvm flutter analyze` 이슈 0건 | [x] | [x] | [ ] | [ ] |
-| `fvm flutter test` 전체 통과 | [x] | [x] | [ ] | [ ] |
-| `build web --release` 성공 | [x] | [x] | [ ] | [ ] |
-| 실제 캡처 이미지 육안 검수 (1280×900 / 360×800) | [x] | [x] | [ ] | [ ] |
-| 브라우저(`chrome`) 수동 플레이 확인 | [x] | [x] | [ ] | [ ] |
-| 모션 줄이기(Reduced Motion) 동작 확인 | [x] | [x] | [ ] | [ ] |
-| 신규 테스트 및 문서(`README.md`, `PRODUCTION_ROADMAP.md`) 갱신 | [x] | [x] | [ ] | [ ] |
+| `fvm flutter analyze` 이슈 0건 | [x] | [x] | [x] | [ ] |
+| `fvm flutter test` 전체 통과 | [x] | [x] | [x] | [ ] |
+| `build web --release` 성공 | [x] | [x] | [x] | [ ] |
+| 실제 캡처 이미지 육안 검수 (1280×900 / 360×800) | [x] | [x] | [x] | [ ] |
+| 브라우저(`chrome`) 수동 플레이 확인 | [x] | [x] | [x] | [ ] |
+| 모션 줄이기(Reduced Motion) 동작 확인 | [x] | [x] | [x] | [ ] |
+| 신규 테스트 및 문서(`README.md`, `PRODUCTION_ROADMAP.md`) 갱신 | [x] | [x] | [x] | [ ] |
 
 2026-11-23 Sprint 1 검수. 초기 인덱스는 `cab9292`, 인계 작업 트리는 `768ea61`에 보존했다. FVM Flutter 3.50.1에서 분석 이슈 0건, 일반 테스트 17개 통과(캡처 전용 1개 기본 스킵), `ROUND=sprint1` 캡처 테스트 1개 통과 및 PNG 10장 생성, 웹 릴리스 빌드 성공. Chrome에서 장비 배치와 웨이브 사이 재배치를 진행해 무결성 8의 승리를 확인했다.
 
@@ -161,6 +163,16 @@ Sprint 1 후속 전장 개편은 `battlefield-rework` 브랜치에 기록했다.
 - FVM Flutter 3.50.1에서 분석 이슈 0건, 일반 테스트 45개 통과(기본 캡처 전용 1개 스킵), 웹 릴리스 빌드에 성공했다. `--dart-define=SPRINT_2=true --dart-define=ROUND=sprint2` 캡처 테스트로 PNG 11장을 생성했다.
 - [1280px 후반 혼합 웨이브](visual-evidence/sprint2-desktop-mixed-wave.png), [360px 명중 장면](visual-evidence/sprint2-mobile-impact.png), [전술 관리](visual-evidence/sprint2-mobile-tactics.png), [승리 리포트](visual-evidence/sprint2-mobile-win.png), [패배 원인](visual-evidence/sprint2-mobile-loss.png)에서 전장 및 조작과 결과 배치를 확인했다.
 - Chrome에서 첫 배포 표준의 튜토리얼을 마치고 포탑 강화와 핫픽스를 직접 사용했다. 무결성 8/8, S등급 10,700점, 차단 95건, 소비 49크레딧으로 완주했다. 긴급 보안 패치 하드코어를 선택해 무방어로 진행했을 때 무결성 0/6과 마지막 침입 원인을 확인했다.
+
+### Sprint 3 검수
+
+Sprint 2 기준점 `a23c08b`의 세 길, 본부, 몬스터 이동, 투사체 타이밍과 전투 엔진을 유지했다. 명중에는 피해량과 약점·저항을 표시하고 파괴 위치에는 파편을 남긴다. 효과음 재생 시점은 발사, 명중, 본부 도착에 맞췄다. [Chrome 자동재생 정책](https://developer.chrome.com/blog/autoplay?hl=en)
+
+- MacBook의 Chrome에서 빠른 훈련을 직접 플레이해 상성 배치로 코어 8/8 승리, 리뷰 포탑 한 개로 코어 0/8 패배를 확인했다. 약점·저항 숫자, 파괴 파편, 본부 누출의 붉은 효과, 음소거와 두 음량 슬라이더를 확인했다.
+- 로컬 검수 스크립트로 Chrome이 실제 믹싱한 오디오를 기록했다. 재생 중인 AudioContext에서 루프 BGM, 발사음, 일반·약점 타격음, 파괴음, 누출 경보와 승패음을 확인했다. 승리 플레이에서 화면을 그린 995개 프레임의 브라우저 프레임 콜백 간격은 중앙값 8.3ms, 95백분위 9.8ms였다. 수치는 이 맥북의 Chrome 세션에서 측정했다.
+- 분석 이슈 0건, 일반 테스트 50개 통과(캡처 전용 1개 기본 스킵), 웹 릴리스와 macOS 디버그 빌드 성공. macOS 앱의 Flutter 엔진 시작과 번들 WAV 14개의 별도 AVAudioPlayer 로드, BGM 루프와 정지를 확인했다.
+- `--dart-define=CAPTURE=true --dart-define=SPRINT_3=true --dart-define=ROUND=sprint3`로 PNG 16장을 생성했다. [1280px 저항 피해](visual-evidence/sprint3-desktop-resist.png), [360px 명중](visual-evidence/sprint3-mobile-impact.png), [파괴](visual-evidence/sprint3-mobile-destroy.png), [누출](visual-evidence/sprint3-mobile-breach-vfx.png), [소리 설정](visual-evidence/sprint3-mobile-audio-settings.png)
+- 같은 Flutter SDK로 CDN 리소스를 끈 웹 빌드의 전체 파일 크기는 Sprint 2의 42,106,182바이트에서 43,971,978바이트로 늘었다. 증가량은 1,865,796바이트이며, 그중 에셋 디렉터리의 증가량은 1,806,916바이트다.
 
 ### 출시 직전 최종 결정 사항 (추후 확정 필요)
 - [ ] **출시 타깃 확정**: Web 우선 출시 vs Web + macOS vs iOS/Android 스토어 동시 출시

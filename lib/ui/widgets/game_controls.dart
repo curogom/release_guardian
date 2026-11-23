@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../audio/game_audio.dart';
 import '../../engine/guard_game.dart';
 import '../../state/guard_controller.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
+import 'audio_controls.dart';
 import 'board_chrome.dart';
 import 'status_message.dart';
 
@@ -12,9 +14,11 @@ class QuickControls extends StatelessWidget {
     super.key,
     required this.controller,
     required this.frame,
+    required this.audio,
   });
   final GuardController controller;
   final Animation<double> frame;
+  final GameAudio audio;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -92,6 +96,7 @@ class QuickControls extends StatelessWidget {
                       : Icons.motion_photos_on,
                 ),
               ),
+              AudioControls(audio: audio),
             ],
           ),
         ],
@@ -101,8 +106,13 @@ class QuickControls extends StatelessWidget {
 }
 
 class DesktopControls extends StatelessWidget {
-  const DesktopControls({super.key, required this.controller});
+  const DesktopControls({
+    super.key,
+    required this.controller,
+    required this.audio,
+  });
   final GuardController controller;
+  final GameAudio audio;
 
   @override
   Widget build(BuildContext context) {
@@ -188,11 +198,18 @@ class DesktopControls extends StatelessWidget {
                 ),
             ],
           ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('모션 줄이기', style: TextStyle(fontSize: 12)),
-            value: controller.reduceMotion,
-            onChanged: controller.setReducedMotion,
+          Row(
+            children: [
+              Expanded(
+                child: SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('모션 줄이기', style: TextStyle(fontSize: 12)),
+                  value: controller.reduceMotion,
+                  onChanged: controller.setReducedMotion,
+                ),
+              ),
+              AudioControls(audio: audio),
+            ],
           ),
           const SizedBox(height: 9),
           const Text(

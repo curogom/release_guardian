@@ -6,13 +6,16 @@ import '../engine/guard_game.dart';
 
 enum TutorialStep { route, deploy, startWave, tools }
 
+enum BattleAction { select, deploy, swap, upgrade, retire, hotfix }
+
 class GuardController extends ChangeNotifier {
-  GuardController({GuardStage stage = GuardStage.firstRelease})
+  GuardController({GuardStage stage = GuardStage.firstRelease, this.onAction})
     : _game = GuardGame(stage: stage) {
     _resetRun();
   }
 
   GuardGame _game;
+  final void Function(BattleAction action, int? lane)? onAction;
   GuardGame get game => _game;
   GuardTool _selected = GuardTool.test;
   Timer? _timer;
@@ -22,6 +25,8 @@ class GuardController extends ChangeNotifier {
   List<ThreatLeak> _leaks = const [];
   int _integrityAtStartOfTick = GuardGame.initialIntegrity;
   List<ThreatShot> _shots = const [];
+  StepResult? _lastStep;
+  int _runId = 0;
   String _feedback = '';
   ({int lane, GuardTool tool})? _placement;
   TutorialStep? _tutorial;
@@ -35,6 +40,8 @@ class GuardController extends ChangeNotifier {
   List<ThreatLeak> get leaks => _leaks;
   int get integrityAtStartOfTick => _integrityAtStartOfTick;
   List<ThreatShot> get shots => _shots;
+  StepResult? get lastStep => _lastStep;
+  int get runId => _runId;
   String get feedback => _feedback;
   ({int lane, GuardTool tool})? get placement => _placement;
   bool get finished => game.finished;
@@ -74,6 +81,7 @@ class GuardController extends ChangeNotifier {
     _clearFeedback();
     _integrityAtStartOfTick = game.integrity;
     final result = game.step();
+    _lastStep = result;
     _leaks = result.leaks;
     final nextWave = result.nextWave;
     if (nextWave != null) {
@@ -140,6 +148,8 @@ class GuardController extends ChangeNotifier {
 
   void _resetRun() {
     _timer?.cancel();
+    _runId++;
+    _lastStep = null;
     _shots = const [];
     _leaks = const [];
     _integrityAtStartOfTick = game.integrity;
@@ -166,26 +176,33 @@ class GuardController extends ChangeNotifier {
         _placement = null;
         _feedback = game.message;
       }
+      onAction?.call(replacing ? BattleAction.swap : BattleAction.deploy, lane);
     } else {
       _feedback = game.message;
     }
     notifyListeners();
   }
 
-  void upgrade(int lane) => _perform(() => game.upgrade(lane));
-  void retire(int lane) => _perform(() => game.retire(lane));
-  void hotfix(int lane) => _perform(() => game.hotfix(lane));
+  void upgrade(int lane) =>
+      _perform(() => game.upgrade(lane), BattleAction.upgrade, lane);
+  void retire(int lane) =>
+      _perform(() => game.retire(lane), BattleAction.retire, lane);
+  void hotfix(int lane) =>
+      _perform(() => game.hotfix(lane), BattleAction.hotfix, lane);
 
-  void _perform(bool Function() action) {
+  void _perform(bool Function() action, BattleAction cue, int lane) {
     if (!action()) return;
     _clearFeedback();
     _feedback = game.message;
+    onAction?.call(cue, lane);
     notifyListeners();
   }
 
   void select(GuardTool tool, {bool clearFeedback = false}) {
+    final changed = _selected != tool;
     _selected = tool;
     if (clearFeedback) _clearFeedback();
+    if (changed) onAction?.call(BattleAction.select, null);
     notifyListeners();
   }
 
