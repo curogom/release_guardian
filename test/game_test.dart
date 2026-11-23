@@ -33,6 +33,63 @@ void main() {
     expect(game.threats.every((threat) => threat.lane != 0), isTrue);
   });
 
+  test('step reports actual targets, counter damage and wave rewards', () {
+    final game = GuardGame()
+      ..deploy(0, GuardTool.test)
+      ..deploy(1, GuardTool.review);
+    final firstStep = game.step();
+    final firstTarget = game.threats.single;
+    expect(firstStep.shots.single, (
+      threatId: firstTarget.id,
+      lane: 0,
+      tool: GuardTool.test,
+      damage: 3,
+      matched: true,
+      killed: false,
+    ));
+    expect(firstStep.creditsEarned, 0);
+
+    final secondStep = game.step();
+    final kill = secondStep.shots.singleWhere((shot) => shot.lane == 0);
+    expect(kill.threatId, firstTarget.id);
+    expect(kill.killed, isTrue);
+    expect(secondStep.creditsEarned, 2);
+    expect(firstStep.shots.single.killed, isFalse);
+
+    var step = secondStep;
+    for (var i = 0; i < 4; i++) {
+      step = game.step();
+    }
+    expect(step.shots.single.killed, isTrue);
+    expect(step.nextWave, 2);
+    expect(step.creditsEarned, 4); // Final threat and wave bonus.
+    expect(step.leaks, isEmpty);
+  });
+
+  test('step identifies a leaked target even when it was shot that tick', () {
+    final game = GuardGame()..deploy(0, GuardTool.review);
+    final firstStep = game.step();
+    final target = game.threats.single;
+    expect(firstStep.shots.single.damage, 1);
+    expect(firstStep.shots.single.matched, isFalse);
+
+    var step = firstStep;
+    for (var i = 0; i < 4; i++) {
+      step = game.step();
+    }
+    expect(step.shots.single.threatId, target.id);
+    expect(step.shots.single.killed, isFalse);
+    expect(step.leaks.single, (
+      threatId: target.id,
+      lane: 0,
+      kind: ThreatKind.regression,
+      name: '누락된 회귀 검사',
+    ));
+    expect(game.integrity, 6);
+    expect(game.threats.any((threat) => threat.id == target.id), isFalse);
+    expect(step.creditsEarned, 0);
+  });
+
   test('unblocked threats breach and stop the simulation at a loss', () {
     final game = GuardGame();
     for (var i = 0; i < 60 && game.phase != GamePhase.lost; i++) {

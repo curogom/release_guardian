@@ -14,8 +14,16 @@ extension GuardToolEconomy on GuardTool {
 enum ThreatKind { regression, logic, configuration }
 
 class Threat {
-  Threat._(this.lane, this.name, this._fault, this._health, this._pace);
+  Threat._(
+    this.id,
+    this.lane,
+    this.name,
+    this._fault,
+    this._health,
+    this._pace,
+  );
 
+  final int id;
   final int lane;
   final String name;
   final ThreatKind _fault;
@@ -35,6 +43,32 @@ class Defense {
 
   final int lane;
   final GuardTool tool;
+}
+
+typedef ThreatShot = ({
+  int threatId,
+  int lane,
+  GuardTool tool,
+  int damage,
+  bool matched,
+  bool killed,
+});
+
+typedef ThreatLeak = ({int threatId, int lane, ThreatKind kind, String name});
+
+/// Combat events for one tick. Target IDs identify threats within the current run.
+class StepResult {
+  const StepResult._({
+    this.shots = const [],
+    this.leaks = const [],
+    this.nextWave,
+    this.creditsEarned = 0,
+  });
+
+  final List<ThreatShot> shots;
+  final List<ThreatLeak> leaks;
+  final int? nextWave;
+  final int creditsEarned;
 }
 
 typedef _Spawn = ({
@@ -173,6 +207,7 @@ class GuardGame {
   int _tick = 0;
   int _waveTick = 0;
   int _spawned = 0;
+  int _nextThreatId = 0;
   GamePhase _phase = GamePhase.ready;
   String _message = '도구를 배치하고 첫 위협에 대비하세요.';
   final _threats = <Threat>[];
@@ -210,8 +245,10 @@ class GuardGame {
     return true;
   }
 
-  void step() {
-    if (_phase == GamePhase.won || _phase == GamePhase.lost) return;
+  StepResult step() {
+    if (_phase == GamePhase.won || _phase == GamePhase.lost) {
+      return const StepResult._();
+    }
     if (_phase == GamePhase.ready) {
       _phase = GamePhase.playing;
       _message = '1단계 시작: ${waveTitles.first}';
@@ -222,10 +259,20 @@ class GuardGame {
     while (_spawned < pattern.length && pattern[_spawned].offset <= _waveTick) {
       final entry = pattern[_spawned++];
       _threats.add(
-        Threat._(entry.lane, entry.name, entry.fault, entry.hp, entry.pace),
+        Threat._(
+          _nextThreatId++,
+          entry.lane,
+          entry.name,
+          entry.fault,
+          entry.hp,
+          entry.pace,
+        ),
       );
     }
 
+    final shots = <ThreatShot>[];
+    final leaks = <ThreatLeak>[];
+    final creditsBefore = _credits;
     var handled = 0;
     for (final defense in _defenses.values) {
       Threat? target;
@@ -236,43 +283,66 @@ class GuardGame {
         }
       }
       if (target == null) continue;
-      target._health -= _damage(defense.tool, target._fault);
-      if (target._health <= 0) {
+      final (damage, matched) = _damage(defense.tool, target._fault);
+      target._health -= damage;
+      final killed = target._health <= 0;
+      shots.add((
+        threatId: target.id,
+        lane: target.lane,
+        tool: defense.tool,
+        damage: damage,
+        matched: matched,
+        killed: killed,
+      ));
+      if (killed) {
         _threats.remove(target);
         _credits += 2;
         handled++;
       }
     }
 
-    var breached = 0;
     for (final threat in _threats) {
       threat._distance += threat._pace;
-      if (threat._distance >= 100) breached++;
+      if (threat._distance >= 100) {
+        leaks.add((
+          threatId: threat.id,
+          lane: threat.lane,
+          kind: threat.kind,
+          name: threat.name,
+        ));
+      }
     }
     _threats.removeWhere((threat) => threat._distance >= 100);
+    final breached = leaks.length;
     if (breached > 0) {
       _integrity = (_integrity - 2 * breached).clamp(0, initialIntegrity);
       _message = '위협 $breached건이 통과했어요. 무결성 -${2 * breached}';
     } else if (handled > 0) {
       _message = '위협 $handled건을 막았어요. +${2 * handled} 크레딧';
     }
+    int? nextWave;
     if (_integrity == 0) {
       _phase = GamePhase.lost;
       _message = '릴리스가 중단됐어요. 도구 조합을 바꿔 다시 도전하세요.';
-      return;
+    } else if (_spawned == pattern.length && _threats.isEmpty) {
+      if (_wave == _patterns.length) {
+        _phase = GamePhase.won;
+        _message = '릴리스를 지켰어요! 남은 무결성: $_integrity';
+      } else {
+        _wave++;
+        _waveTick = 0;
+        _spawned = 0;
+        _credits += 2;
+        nextWave = _wave;
+        _message = '$_wave단계 준비: ${waveTitles[_wave - 1]} (+2 크레딧)';
+      }
     }
-    if (_spawned != pattern.length || _threats.isNotEmpty) return;
-
-    if (_wave == _patterns.length) {
-      _phase = GamePhase.won;
-      _message = '릴리스를 지켰어요! 남은 무결성: $_integrity';
-      return;
-    }
-    _wave++;
-    _waveTick = 0;
-    _spawned = 0;
-    _credits += 2;
-    _message = '$_wave단계 준비: ${waveTitles[_wave - 1]} (+2 크레딧)';
+    return StepResult._(
+      shots: List.unmodifiable(shots),
+      leaks: List.unmodifiable(leaks),
+      nextWave: nextWave,
+      creditsEarned: _credits - creditsBefore,
+    );
   }
 
   void restart() {
@@ -282,17 +352,18 @@ class GuardGame {
     _tick = 0;
     _waveTick = 0;
     _spawned = 0;
+    _nextThreatId = 0;
     _phase = GamePhase.ready;
     _message = '도구를 배치하고 첫 위협에 대비하세요.';
     _threats.clear();
     _defenses.clear();
   }
 
-  static int _damage(GuardTool tool, ThreatKind fault) =>
+  static (int damage, bool matched) _damage(GuardTool tool, ThreatKind fault) =>
       switch ((tool, fault)) {
-        (GuardTool.test, ThreatKind.regression) => 3,
-        (GuardTool.review, ThreatKind.logic) => 3,
-        (GuardTool.sandbox, ThreatKind.configuration) => 4,
-        _ => 1,
+        (GuardTool.test, ThreatKind.regression) => (3, true),
+        (GuardTool.review, ThreatKind.logic) => (3, true),
+        (GuardTool.sandbox, ThreatKind.configuration) => (4, true),
+        _ => (1, false),
       };
 }

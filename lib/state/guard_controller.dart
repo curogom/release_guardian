@@ -12,7 +12,7 @@ class GuardController extends ChangeNotifier {
   bool _intermission = false;
   bool _reduceMotion = false;
   bool _breach = false;
-  List<({int lane, double progress})> _shots = [];
+  List<ThreatShot> _shots = const [];
   String _feedback = '';
   ({int lane, GuardTool tool})? _placement;
 
@@ -21,7 +21,7 @@ class GuardController extends ChangeNotifier {
   bool get intermission => _intermission;
   bool get reduceMotion => _reduceMotion;
   bool get breach => _breach;
-  List<({int lane, double progress})> get shots => _shots;
+  List<ThreatShot> get shots => _shots;
   String get feedback => _feedback;
   ({int lane, GuardTool tool})? get placement => _placement;
   bool get finished =>
@@ -32,21 +32,7 @@ class GuardController extends ChangeNotifier {
     _paused = false;
     _intermission = false;
     _timer = Timer.periodic(const Duration(milliseconds: 400), (_) {
-      final previousWave = game.wave;
-      final integrity = game.integrity;
-      _clearFeedback();
-      _shots = [
-        for (final d in game.defenses)
-          for (final t in game.threats.where((t) => t.lane == d.lane).take(1))
-            (lane: d.lane, progress: t.progress),
-      ];
-      game.step();
-      _breach = game.integrity < integrity;
-      if (!finished && game.wave != previousWave) {
-        _paused = true;
-        _intermission = true;
-        _feedback = '${game.wave}웨이브 준비: 도구를 배치하고 계속하세요.';
-      }
+      _advance();
       if (finished || paused) _timer?.cancel();
       notifyListeners();
     });
@@ -55,13 +41,25 @@ class GuardController extends ChangeNotifier {
 
   void start() {
     if (game.phase != GamePhase.ready) return;
-    _clearFeedback();
-    game.step();
+    _advance();
     if (!finished) {
       _run();
     } else {
       notifyListeners();
     }
+  }
+
+  void _advance() {
+    _clearFeedback();
+    final result = game.step();
+    _breach = result.leaks.isNotEmpty;
+    final nextWave = result.nextWave;
+    if (nextWave != null) {
+      _paused = true;
+      _intermission = true;
+      _feedback = '$nextWave웨이브 준비: 도구를 배치하고 계속하세요.';
+    }
+    _shots = paused || finished ? const [] : result.shots;
   }
 
   void togglePause() {
@@ -71,6 +69,7 @@ class GuardController extends ChangeNotifier {
     } else {
       _timer?.cancel();
       _paused = true;
+      _shots = const [];
       notifyListeners();
     }
   }
@@ -78,7 +77,7 @@ class GuardController extends ChangeNotifier {
   void restart() {
     _timer?.cancel();
     game.restart();
-    _shots = [];
+    _shots = const [];
     _breach = false;
     _paused = false;
     _intermission = false;

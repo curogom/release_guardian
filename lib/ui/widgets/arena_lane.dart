@@ -56,8 +56,12 @@ class ArenaLane extends StatelessWidget {
                         shots: calm || controller.finished
                             ? []
                             : controller.shots
-                                  .where((s) => s.lane == lane)
-                                  .map((s) => s.progress)
+                                  .where((s) => s.lane == lane && !s.killed)
+                                  .expand(
+                                    (s) => dangers
+                                        .where((t) => t.id == s.threatId)
+                                        .map((t) => t.progress),
+                                  )
                                   .toList(),
                       ),
                     ),
