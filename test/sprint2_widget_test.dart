@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
+import 'package:release_guardian/ui/widgets/tactical_kit.dart';
 
 Finder _key(String name) => find.byKey(ValueKey(name));
 
@@ -90,7 +91,7 @@ void main() {
       await tester.pumpAndSettle();
       await _tap(tester, 'stage-apply');
       await tester.pumpAndSettle();
-      expect(find.text('긴급 보안 패치 · 하드코어'), findsOneWidget);
+      expect(find.byTooltip('긴급 보안 패치 · 하드코어'), findsOneWidget);
       final integrity = find.descendant(
         of: _key('integrity'),
         matching: find.text('6'),
@@ -115,31 +116,28 @@ void main() {
     },
   );
 
-  testWidgets(
-    'tactics pauses combat while the player applies the emergency hotfix',
-    (tester) async {
-      _mobile(tester);
-      await tester.pumpWidget(
-        const ReleaseGuardianApp(initialStage: GuardStage.trafficSurge),
-      );
-      await _tap(tester, 'lane-0');
-      await _tap(tester, 'start');
-      await _tap(tester, 'tactics');
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(_key('hotfix')).onPressed, isNotNull);
-      await _tap(tester, 'hotfix');
-      expect(find.text('핫픽스 충전 8초'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_key('hotfix')).onPressed, isNull);
-      await tester.tap(find.text('닫기'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(
-        find.descendant(of: _key('pause'), matching: find.text('일시정지')),
-        findsOneWidget,
-      );
-      expect(find.text('A · 빌드 · 핫픽스'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('the dock targets a lane for hotfix and keeps combat running', (
+    tester,
+  ) async {
+    _mobile(tester);
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.trafficSurge),
+    );
+    await _tap(tester, 'lane-0');
+    await _tap(tester, 'start');
+    expect(tester.widget<TacticalButton>(_key('hotfix')).onPressed, isNotNull);
+    await _tap(tester, 'hotfix');
+    expect(find.textContaining('빛나는 경로'), findsOneWidget);
+    await _tap(tester, 'lane-0');
+    expect(find.text('핫픽스 충전 8초'), findsOneWidget);
+    expect(tester.widget<TacticalButton>(_key('hotfix')).onPressed, isNull);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(
+      find.descendant(of: _key('pause'), matching: find.text('일시정지')),
+      findsOneWidget,
+    );
+    expect(find.text('A · 빌드 · 핫픽스'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -5,6 +5,7 @@ import '../../state/guard_controller.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
 import 'arena_field.dart';
+import 'tactical_kit.dart';
 
 class StatusMessage extends StatelessWidget {
   const StatusMessage({
@@ -54,29 +55,37 @@ class StatusMessage extends StatelessWidget {
         width: double.infinity,
         padding: EdgeInsets.symmetric(
           horizontal: 10,
-          vertical: compact ? 6 : 8,
+          vertical: compact ? 3 : 8,
         ),
         decoration: BoxDecoration(
           color: stateColor?.withValues(alpha: .10) ?? canvasColor,
-          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: stateColor ?? edge),
         ),
-        child: Text(switch (controller.game.phase) {
-          _ when tutorialHint != null && !controller.finished =>
-            controller.tutorial == TutorialStep.deploy && feedback.isNotEmpty
-                ? feedback
-                : tutorialHint,
-          GamePhase.ready when feedback.isEmpty => '포탑을 골라 길 옆에 배치하세요.',
-          GamePhase.won ||
-          GamePhase.lost => '$stateLabel · ${controller.game.message}',
-          GamePhase.playing when controller.paused && feedback.isEmpty =>
-            compact
-                ? '계속을 누르면 방어가 재개됩니다.'
-                : '포탑을 배치할 수 있어요. 계속을 누르면 방어가 재개됩니다.',
-          GamePhase.playing when approaching && feedback.isEmpty =>
-            '몬스터가 본부 문에 접근하고 있어요.',
-          _ => summary,
-        }, style: TextStyle(color: stateColor ?? muted, fontSize: 12)),
+        child: Text(
+          switch (controller.game.phase) {
+            _ when tutorialHint != null && !controller.finished =>
+              controller.tutorial == TutorialStep.deploy && feedback.isNotEmpty
+                  ? feedback
+                  : tutorialHint,
+            GamePhase.ready when feedback.isEmpty => '포탑을 골라 길 옆에 배치하세요.',
+            GamePhase.won ||
+            GamePhase.lost => '$stateLabel · ${controller.game.message}',
+            GamePhase.playing when controller.paused && feedback.isEmpty =>
+              compact
+                  ? '계속을 누르면 방어가 재개됩니다.'
+                  : '포탑을 배치할 수 있어요. 계속을 누르면 방어가 재개됩니다.',
+            GamePhase.playing when approaching && feedback.isEmpty =>
+              '몬스터가 본부 문에 접근하고 있어요.',
+            _ => summary,
+          },
+          maxLines: compact ? 1 : null,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: stateColor ?? muted,
+            fontSize: 11,
+            fontFeatures: tacticalNumbers,
+          ),
+        ),
       ),
     );
   }

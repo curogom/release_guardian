@@ -4,6 +4,8 @@ import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
 import 'package:release_guardian/ui/widgets/battlefield_art.dart';
 import 'package:release_guardian/ui/widgets/enemy_actor.dart';
+import 'package:release_guardian/ui/widgets/launch_map.dart';
+import 'package:release_guardian/ui/widgets/launch_scenery.dart';
 
 Finder control(String name) => find.byKey(ValueKey<String>(name));
 
@@ -32,6 +34,23 @@ String textWithin(Finder target) {
 }
 
 void main() {
+  test(
+    'the preview follows the same alternating entry as each spawned enemy',
+    () {
+      final game = GuardGame();
+      expect(game.upcomingIn(0).take(2).map((spawn) => spawn.entry), [0, 1]);
+      game.step();
+      expect(game.threats.single.entry, 0);
+      expect(game.upcomingIn(0).first.entry, 1);
+      game.step();
+      game.step();
+      game.step();
+      expect(game.threats.where((threat) => threat.lane == 0).last.entry, 1);
+      game.restart();
+      expect(game.upcomingIn(0).first.entry, 0);
+    },
+  );
+
   testWidgets('the release board starts without overflow on a narrow screen', (
     tester,
   ) async {
@@ -44,7 +63,7 @@ void main() {
       const ReleaseGuardianApp(initialStage: GuardStage.drill),
     );
 
-    expect(find.textContaining('릴리스 가디언'), findsWidgets);
+    expect(find.byTooltip('빠른 훈련 · 표준'), findsOneWidget);
     expect(control('wave'), findsOneWidget);
     expect(control('integrity'), findsOneWidget);
     expect(control('credits'), findsOneWidget);
@@ -87,7 +106,7 @@ void main() {
 
     await tapControl(tester, 'pause');
     expect(find.text('계속'), findsOneWidget);
-    final movingThreat = find.text('빠진 예외 분기');
+    final movingThreat = find.text('루프링');
     expect(movingThreat, findsOneWidget);
     final pausedThreatX = tester.getTopLeft(movingThreat).dx;
     final pausedHud = [
@@ -164,11 +183,16 @@ void main() {
     await tapControl(tester, 'start');
     final traveler = find.byTooltip('누락된 회귀 검사 · 체력 6');
     final startX = tester.getTopLeft(traveler).dx;
-    final route = LaneGeometry(tester.getSize(control('road-0')));
+    final route =
+        tester.widget<CustomPaint>(control('road-0')).painter!
+            as LaunchRoadPainter;
     await tester.pump(const Duration(milliseconds: 400));
     expect(
       tester.getTopLeft(traveler).dx,
-      closeTo(startX + route.route(.4).dx - route.route(.2).dx, .01),
+      closeTo(
+        startX + route.route.point(0, .4).dx - route.route.point(0, .2).dx,
+        .01,
+      ),
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -218,7 +242,7 @@ void main() {
   });
 
   testWidgets(
-    'three roads reach one headquarters and labels sit below the turrets',
+    'six entrances join at one headquarters and labels stay below turrets',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(360, 800);
@@ -228,24 +252,71 @@ void main() {
         const ReleaseGuardianApp(initialStage: GuardStage.drill),
       );
 
+      final gates = <Offset>{};
+      final origins = <Offset>{};
+      for (var lane = 0; lane < GuardGame.laneCount; lane++) {
+        final road = control('road-$lane');
+        final painter =
+            tester.widget<CustomPaint>(road).painter! as LaunchRoadPainter;
+        final route = painter.route;
+        for (var entry = 0; entry < 2; entry++) {
+          final entrance = control('entrance-$lane-$entry');
+          expect(
+            (tester.getCenter(entrance) -
+                    (route.point(entry, 0) + tester.getTopLeft(road)))
+                .distance,
+            lessThan(.01),
+          );
+          origins.add(tester.getCenter(entrance));
+          expect(
+            (route.point(entry, LaunchRoute.jointProgress) - route.junction)
+                .distance,
+            lessThan(.01),
+          );
+        }
+        final gate = route.point(0, 1) + tester.getTopLeft(road);
+        expect(
+          tester.getRect(control('release-headquarters')).contains(gate),
+          isTrue,
+        );
+        gates.add(gate);
+      }
+      expect(origins, hasLength(6));
+      expect(gates, hasLength(3));
+      expect(
+        tester.getRect(control('fullscreen-ground')),
+        const Rect.fromLTWH(0, 0, 360, 800),
+      );
+      final world = tester.widget<Stack>(control('launch-world'));
+      final depthOrder = world.children.map((child) => child.key).toList();
+      final capsule = depthOrder.indexOf(const Key('capsule-position'));
+      expect(depthOrder.indexOf(const Key('portal-0-0')), lessThan(capsule));
+      expect(depthOrder.indexOf(const Key('portal-2-1')), greaterThan(capsule));
+      expect(depthOrder.indexOf(const Key('scenery-1')), lessThan(capsule));
+      expect(depthOrder.indexOf(const Key('scenery-9')), greaterThan(capsule));
+      expect(
+        (tester.widget<CustomPaint>(control('ground-shadows')).painter!
+                as GroundShadowPainter)
+            .shadows,
+        hasLength(greaterThan(10)),
+      );
+
       void expectLabel(int lane, String name) {
         final label = control('defense-label-$lane');
-        final roadRect = tester.getRect(control('road-$lane'));
-        final hq = tester.getRect(control('release-headquarters'));
         final turret = tester.getCenter(control('turret-$lane'));
         final labelRect = tester.getRect(label);
         expect(tester.widget<Text>(label).data, name);
-        expect(roadRect.right, closeTo(hq.left, .01));
-        expect(
-          turret.dy,
-          greaterThan(roadRect.top + roadRect.height * .42 + 19),
-        );
         expect(
           labelRect.top,
           greaterThan(turret.dy + LaneGeometry.turretRadius),
         );
         expect(labelRect.center.dx, closeTo(turret.dx, .01));
-        expect(roadRect.contains(labelRect.bottomCenter), isTrue);
+        expect(
+          tester
+              .getRect(control('battle-board'))
+              .contains(labelRect.bottomCenter),
+          isTrue,
+        );
       }
 
       expectLabel(0, '배치');
@@ -273,13 +344,24 @@ void main() {
       const ReleaseGuardianApp(initialStage: GuardStage.drill),
     );
     await tapControl(tester, 'lane-0');
+    List<GroundShadow> shadows() =>
+        (tester.widget<CustomPaint>(control('ground-shadows')).painter!
+                as GroundShadowPainter)
+            .shadows;
+    final restingShadows = shadows();
     await tapControl(tester, 'start');
     final actor = find.byType(EnemyActor);
 
     ProjectilePainter projectile() =>
         tester.widget<CustomPaint>(projectiles).painter! as ProjectilePainter;
     final initialX = tester.getCenter(actor).dx;
+    final firstShadow = shadows().singleWhere(
+      (shadow) => !restingShadows.contains(shadow),
+    );
     await tester.pump(const Duration(milliseconds: 90));
+    final movingShadow = shadows().singleWhere(
+      (shadow) => !restingShadows.contains(shadow),
+    );
     final early = projectile();
     final arenaOffset = tester.getTopLeft(projectiles);
     expect(early.origin, isNot(early.target));
@@ -288,6 +370,7 @@ void main() {
     expect(early.position, isNot(early.target));
     expect(tester.getRect(actor).contains(early.target + arenaOffset), isTrue);
     expect(tester.getCenter(actor).dx, greaterThan(initialX));
+    expect(movingShadow.ground.dx, greaterThan(firstShadow.ground.dx));
     expect(tester.widget<EnemyActor>(actor).health, 6);
 
     await tester.pump(const Duration(milliseconds: 175));
@@ -387,25 +470,30 @@ void main() {
           find.descendant(of: hq, matching: find.byType(CustomPaint)),
         )
         .map((widget) => widget.painter)
-        .whereType<HeadquartersPainter>()
+        .whereType<LaunchCapsulePainter>()
         .single
         .integrity;
 
     await tester.pump(const Duration(milliseconds: 1600));
-    final beforeGate = tester.getCenter(enemy).dx;
+    final road = control('road-0');
+    final route =
+        (tester.widget<CustomPaint>(road).painter! as LaunchRoadPainter).route;
+    final gate = route.gate + tester.getTopLeft(road);
+    final beforeGate = (tester.getCenter(enemy) - gate).distance;
     expect(shownIntegrity(), 8);
     expect(textWithin(control('integrity')), endsWith('8'));
     expect(textWithin(control('status-message')), contains('본부 문에 접근'));
     await tester.pump(const Duration(milliseconds: 260));
-    expect(tester.getCenter(enemy).dx, greaterThan(beforeGate));
-    final gateX = tester.getTopLeft(hq).dx;
-    expect(gateX - tester.getCenter(enemy).dx, inExclusiveRange(0, 12));
-    final name = tester.getRect(find.text('회귀 검사 누락'));
-    expect(name.right, lessThanOrEqualTo(gateX - 4));
-    expect(
-      name.left,
-      greaterThanOrEqualTo(tester.getTopLeft(control('road-0')).dx + 4),
+    expect((tester.getCenter(enemy) - gate).distance, lessThan(beforeGate));
+    final approaching = tester.getRect(enemy);
+    expect(approaching.center.dx, closeTo(gate.dx, 8));
+    expect(approaching.bottom, closeTo(gate.dy, 8));
+    final name = tester.getRect(
+      find.descendant(of: enemy, matching: find.text('덜컥이')),
     );
+    expect(tester.getRect(road).contains(name.topLeft), isTrue);
+    expect(tester.getRect(road).contains(name.bottomRight), isTrue);
+    expect(name.right, lessThan(tester.getRect(hq).left));
     await tester.pump(const Duration(milliseconds: 40));
     expect(enemy, findsNothing);
     expect(shownIntegrity(), 6);

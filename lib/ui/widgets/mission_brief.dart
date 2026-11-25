@@ -4,6 +4,7 @@ import '../../engine/guard_game.dart';
 import '../../state/guard_controller.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
+import 'tactical_kit.dart';
 
 extension TutorialCopy on TutorialStep {
   String get title => switch (this) {
@@ -24,24 +25,28 @@ class TutorialCue extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: Text(
-          step.title,
-          style: const TextStyle(
-            color: mint,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            step.title,
+            style: const TextStyle(
+              color: mint,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ),
-      TextButton(
-        key: const Key('tutorial-skip'),
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          minimumSize: const Size(64, 32),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      SizedBox(
+        width: 72,
+        child: TacticalButton(
+          key: const Key('tutorial-skip'),
+          tone: TacticalTone.ghost,
+          onPressed: onSkip,
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: const FittedBox(fit: BoxFit.scaleDown, child: Text('건너뛰기')),
         ),
-        onPressed: onSkip,
-        child: const Text('건너뛰기'),
       ),
     ],
   );
@@ -54,13 +59,17 @@ class WaveStory extends StatelessWidget {
   final String story;
 
   @override
-  Widget build(BuildContext context) => Text(
-    '$wave웨이브 · $story',
-    key: const Key('wave-story'),
-    style: const TextStyle(
-      color: mint,
-      fontSize: 11,
-      fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(
+      '$wave웨이브 · $story',
+      key: const Key('wave-story'),
+      style: const TextStyle(
+        color: mint,
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+      ),
     ),
   );
 }

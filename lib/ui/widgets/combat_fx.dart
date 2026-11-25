@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../battle_effects.dart';
 import '../theme/guardian_theme.dart';
 import 'battlefield_art.dart';
+import 'tactical_kit.dart';
 
 class DamagePopup extends StatelessWidget {
   const DamagePopup({super.key, required this.hit, required this.age});
@@ -26,6 +27,7 @@ class DamagePopup extends StatelessWidget {
           style: TextStyle(
             color: hit.shot.matched ? amber : const Color(0xffb5d1fe),
             fontSize: 12,
+            fontFeatures: tacticalNumbers,
             fontWeight: FontWeight.w900,
             shadows: const [
               Shadow(color: Colors.black, blurRadius: 3, offset: Offset(0, 1)),

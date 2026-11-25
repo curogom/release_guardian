@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:release_guardian/engine/guard_game.dart';
 import 'package:release_guardian/main.dart';
 import 'package:release_guardian/state/player_profile.dart';
-import 'package:release_guardian/ui/widgets/arena_lane.dart';
+import 'package:release_guardian/ui/widgets/game_board.dart';
+import 'package:release_guardian/ui/widgets/tactical_kit.dart';
 
 Finder keyed(String key) => find.byKey(ValueKey(key));
 
@@ -29,6 +30,30 @@ Future<void> step(WidgetTester tester, Duration amount) async {
 }
 
 void main() {
+  testWidgets('bug codex lists the roster and reveals only defeated records', (
+    tester,
+  ) async {
+    final profile = PlayerProfile()
+      ..recordVillains(
+        encountered: const [Villain.loop],
+        defeated: const [Villain.stutter],
+      );
+    addTearDown(profile.dispose);
+    await tester.pumpWidget(ReleaseGuardianApp(profile: profile));
+    await tap(tester, 'show-codex');
+    await tester.pumpAndSettle();
+    expect(find.text('조우 기록 2/12'), findsOneWidget);
+    expect(find.text('미조우'), findsNWidgets(10));
+    expect(keyed('codex-entry-fold'), findsOneWidget);
+    await tap(tester, 'codex-entry-loop');
+    expect(find.text('전투에서 이 빌런을 차단해 기록을 여세요.'), findsOneWidget);
+    expect(keyed('codex-source-loop'), findsNothing);
+    await tap(tester, 'codex-entry-stutter');
+    expect(find.textContaining('Flutter 기록 #61450'), findsOneWidget);
+    await tap(tester, 'codex-tools');
+    expect(find.text('키보드 조작'), findsOneWidget);
+  });
+
   testWidgets('landscape safe areas keep touch battle controls reachable', (
     tester,
   ) async {
@@ -53,26 +78,35 @@ void main() {
   testWidgets(
     'keyboard drill reaches the result, retries and returns to menu',
     (tester) async {
-      final profile = PlayerProfile();
+      final profile = PlayerProfile()..setReducedMotion(true);
       addTearDown(profile.dispose);
       await tester.pumpWidget(ReleaseGuardianApp(profile: profile));
       await tester.pumpAndSettle();
-      await keys(tester, [LogicalKeyboardKey.tab, LogicalKeyboardKey.enter]);
+      await keys(tester, [
+        LogicalKeyboardKey.tab,
+        LogicalKeyboardKey.tab,
+        LogicalKeyboardKey.enter,
+      ]);
       await tester.pumpAndSettle();
       expect(find.text('스테이지 선택'), findsOneWidget);
       expect(keyed('open-stage-changeRush'), findsNothing);
 
-      var focusedDrill = false;
-      for (var i = 0; i < 8 && !focusedDrill; i++) {
-        final context = FocusManager.instance.primaryFocus?.context;
-        focusedDrill =
-            context?.findAncestorWidgetOfExactType<FilledButton>()?.key ==
-            const ValueKey('open-stage-drill');
-        if (!focusedDrill) await keys(tester, [LogicalKeyboardKey.tab]);
+      Future<void> activateFocused(String id) async {
+        for (var i = 0; i < 12; i++) {
+          final context = FocusManager.instance.primaryFocus?.context;
+          if (context?.findAncestorWidgetOfExactType<TacticalButton>()?.key ==
+              ValueKey(id)) {
+            await keys(tester, [LogicalKeyboardKey.enter]);
+            await tester.pumpAndSettle();
+            return;
+          }
+          await keys(tester, [LogicalKeyboardKey.tab]);
+        }
+        fail('Keyboard focus did not reach $id');
       }
-      expect(focusedDrill, isTrue);
-      await keys(tester, [LogicalKeyboardKey.enter]);
-      await tester.pumpAndSettle();
+
+      await activateFocused('stage-node-drill');
+      await activateFocused('open-stage-drill');
       expect(keyed('start'), findsOneWidget);
 
       await keys(tester, [
@@ -87,7 +121,7 @@ void main() {
       expect(profile.speed, GameSpeed.doubleTime);
       expect(profile.audio.muted, isTrue);
       final controller = tester
-          .widget<ArenaLane>(find.byType(ArenaLane).first)
+          .widget<GameBoard>(find.byType(GameBoard).first)
           .controller;
       expect(controller.game.tick, 1);
       expect(controller.game.defenseAt(0)?.tool, GuardTool.test);
@@ -130,6 +164,36 @@ void main() {
     },
   );
 
+  testWidgets('title sortie resumes at the latest unlocked operation', (
+    tester,
+  ) async {
+    final profile = PlayerProfile()
+      ..setReducedMotion(true)
+      ..recordRun(GuardStage.firstRelease, GuardDifficulty.hardcore, (
+        score: 1800,
+        grade: 'S',
+        blocked: 6,
+        integrity: 8,
+        spent: 10,
+        finalLeaks: [],
+      ));
+    addTearDown(profile.dispose);
+    await tester.pumpWidget(ReleaseGuardianApp(profile: profile));
+    await tester.pumpAndSettle();
+    expect(find.text('이어하기'), findsOneWidget);
+    expect(find.text('작전 완료 1/4 · S등급 1'), findsOneWidget);
+    await tap(tester, 'quick-sortie');
+    await tester.pumpAndSettle();
+    final controller = tester
+        .widget<GameBoard>(find.byType(GameBoard).first)
+        .controller;
+    expect(controller.game.stage, GuardStage.changeRush);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(keyed('open-stage-changeRush'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('title, settings, combat, and result fit at 1.5x and 2x text', (
     tester,
   ) async {
@@ -140,7 +204,9 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     for (final scale in [1.5, 2.0]) {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
-      await tester.pumpWidget(const ReleaseGuardianApp());
+      final profile = PlayerProfile()..setReducedMotion(true);
+      addTearDown(profile.dispose);
+      await tester.pumpWidget(ReleaseGuardianApp(profile: profile));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tap(tester, 'player-settings');

@@ -11,34 +11,47 @@ import '../theme/guardian_theme.dart';
 import 'battlefield_art.dart';
 import 'combat_fx.dart';
 import 'enemy_actor.dart';
+import 'launch_map.dart';
+import 'launch_scenery.dart';
+import 'tactical_kit.dart';
 
-class ArenaLane extends StatelessWidget {
+class ArenaLane {
   const ArenaLane({
-    super.key,
     required this.controller,
     required this.lane,
+    required this.map,
     required this.frame,
     required this.animate,
     required this.effects,
+    required this.onTap,
+    this.hotfixTargeting = false,
+    this.focused = false,
   });
 
   final GuardController controller;
   final int lane;
+  final LaunchMap map;
   final double frame;
   final bool animate;
   final List<EffectFrame> effects;
+  final VoidCallback onTap;
+  final bool hotfixTargeting;
+  final bool focused;
 
-  @override
-  Widget build(BuildContext context) {
-    final threats = controller.game.threats.where((t) => t.lane == lane);
-    final turretDefense = controller.game.defenseAt(lane);
-    final tool = turretDefense?.tool;
-    final slowed = controller.game.laneSlowed(lane);
-    final shots = controller.shots.where((shot) => shot.lane == lane);
-    final shot = animate && frame < 1 ? shots.firstOrNull : null;
-    final target = shot == null
-        ? null
-        : threats.where((threat) => threat.id == shot.threatId).firstOrNull;
+  LaunchRoute get route => map.routes[lane];
+
+  Iterable<LaunchPiece> pieces() sync* {
+    final game = controller.game;
+    final threats = game.threats.where((threat) => threat.lane == lane);
+    final upcoming = game.upcomingIn(lane).take(2).toList();
+    final defense = game.defenseAt(lane);
+    final tint = (defense?.tool ?? controller.selected).tint;
+    final shot = animate && frame < 1
+        ? controller.shots.where((shot) => shot.lane == lane).firstOrNull
+        : null;
+    final target = threats
+        .where((threat) => threat.id == shot?.threatId)
+        .firstOrNull;
     final arrivals = [
       if (animate && frame < BattlefieldTiming.gateArrival)
         for (final leak in controller.leaks)
@@ -52,180 +65,283 @@ class ArenaLane extends StatelessWidget {
         ? shot
         : null;
     final flying = flight != null && frame < BattlefieldTiming.flightEnd;
-    final tint = (tool ?? controller.selected).tint;
-    final canDeploy =
-        !controller.finished && controller.tutorial != TutorialStep.route;
+    final targetPoint = flight == null
+        ? null
+        : _contact(
+            flight.target.entry,
+            target != null
+                ? _progress(target)
+                : nearingGate != null
+                ? _approachGate(nearingGate)
+                : flight.target.progress,
+          );
+    final latestHit = effects
+        .where((sample) {
+          final effect = sample.effect;
+          return effect is HitEffect && effect.shot.lane == lane;
+        })
+        .lastOrNull
+        ?.effect;
     final count =
         threats.length + arrivals.length + (flying && flight.killed ? 1 : 0);
+    final canAct = !game.finished && controller.tutorial != TutorialStep.route;
+    final scale = map.unitScale(route.socket);
+    final turretHeight = 43 * scale;
 
-    return Semantics(
-      container: true,
-      label: '${laneNames[lane]} 방어 경로',
-      value:
-          '${tool == null ? '포탑 미배치' : '${tool.title} 레벨 ${turretDefense!.level}'} · 위협 $count',
-      hint: canDeploy ? '선택한 ${controller.selected.title} 배치' : null,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: Key('lane-$lane'),
-          onTap: canDeploy ? () => controller.deploy(lane) : null,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final geometry = LaneGeometry(constraints.biggest);
-              final turret = geometry.turret;
-              final targetPoint = flight == null
-                  ? null
-                  : geometry.route(
-                      target != null
-                          ? _progress(target)
-                          : nearingGate != null
-                          ? _approachGate(nearingGate)
-                          : flight.target.progress,
-                    );
-              final latestHit = effects
-                  .where((sample) {
-                    final effect = sample.effect;
-                    return effect is HitEffect && effect.shot.lane == lane;
-                  })
-                  .lastOrNull
-                  ?.effect;
-
-              return Stack(
+    for (final (entry, point) in route.entrances.indexed) {
+      final size = 53 * map.unitScale(point);
+      yield LaunchPiece(
+        depth: point.dy,
+        shadow: (
+          ground: point,
+          footprint: Size(size * .72, size * .33),
+          height: size * .48,
+        ),
+        child: Positioned(
+          key: Key('portal-$lane-$entry'),
+          left: point.dx - size / 2,
+          top: point.dy - size / 2,
+          child: Tooltip(
+            message: '${laneNames[lane]} 진입구 ${entry + 1}',
+            child: CustomPaint(
+              key: Key('entrance-$lane-$entry'),
+              size: Size.square(size),
+              painter: LaunchPortalPainter(
+                active: upcoming.any((item) => item.entry == entry),
+                accent: game.stage.accent,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    for (final (index, item) in upcoming.indexed) {
+      yield LaunchPiece(
+        depth: double.infinity,
+        child: _incoming(index, item.entry, item.kind),
+      );
+    }
+    for (final threat in threats) {
+      yield _actor(
+        threat.snapshot,
+        _progress(threat),
+        health: flying && flight.threatId == threat.id
+            ? flight.target.health
+            : threat.health,
+        hit:
+            flight?.threatId == threat.id &&
+            !flying &&
+            frame < BattlefieldTiming.flashEnd,
+      );
+    }
+    if (flying && flight.killed) {
+      yield _actor(
+        flight.target,
+        flight.target.progress,
+        health: flight.target.health,
+      );
+    }
+    for (final arrival in arrivals) {
+      yield _actor(
+        arrival,
+        _approachGate(arrival),
+        health: flying && flight.threatId == arrival.id
+            ? flight.target.health
+            : arrival.health,
+      );
+    }
+    if (flying && targetPoint != null) {
+      yield LaunchPiece(
+        depth: double.infinity,
+        child: Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: ProjectilePainter(
+                origin: route.muzzle(targetPoint, scale: scale),
+                target: targetPoint,
+                progress: frame / BattlefieldTiming.flightEnd,
+                tool: flight.tool,
+                matched: flight.matched,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (!flying && flight != null && targetPoint != null) {
+      yield LaunchPiece(
+        depth: double.infinity,
+        child: Positioned(
+          left: targetPoint.dx - 24,
+          top: targetPoint.dy - 24,
+          child: IgnorePointer(
+            child: CustomPaint(
+              size: const Size.square(48),
+              painter: ImpactPainter(
+                (frame - BattlefieldTiming.flightEnd) /
+                    (1 - BattlefieldTiming.flightEnd),
+                flight.tool.tint,
+                killed: flight.killed,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    for (final sample in effects) {
+      for (final item in _showEffect(sample, tint, latestHit)) {
+        yield LaunchPiece(depth: double.infinity, child: item);
+      }
+    }
+    yield LaunchPiece(
+      depth: double.infinity,
+      child: Positioned(
+        left: route.socket.dx - 50,
+        top: route.socket.dy - turretHeight / 2 - 14,
+        width: 100,
+        height: 15,
+        child: IgnorePointer(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              game.laneSlowed(lane)
+                  ? '${laneNames[lane]} · 핫픽스'
+                  : laneNames[lane],
+              style: const TextStyle(
+                color: ink,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    yield LaunchPiece(
+      depth: route.socket.dy,
+      shadow: (
+        ground: route.socket,
+        footprint: Size(38 * scale, 18 * scale),
+        height: (defense == null ? 3 : 20) * scale,
+      ),
+      child: Positioned(
+        key: Key('socket-$lane'),
+        left: route.socket.dx - 37 * scale,
+        top: route.socket.dy - turretHeight / 2,
+        width: 74 * scale,
+        height: turretHeight + 23,
+        child: Semantics(
+          label: '${laneNames[lane]} 방어 경로',
+          value: '${defense?.tool.title ?? '포탑 미배치'} · 위협 $count',
+          hint: hotfixTargeting
+              ? '핫픽스 대상'
+              : defense == null
+              ? '포탑 배치'
+              : '포탑 관리',
+          button: true,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: Key('lane-$lane'),
+              borderRadius: BorderRadius.circular(14),
+              splashFactory: NoSplash.splashFactory,
+              hoverColor: Colors.white.withValues(alpha: .10),
+              onTap: canAct ? onTap : null,
+              child: Column(
                 children: [
-                  Positioned.fill(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        key: Key('road-$lane'),
-                        painter: RoutePainter(
-                          lane: lane,
-                          breach:
-                              controller.leaks.any(
-                                (leak) => leak.lane == lane,
-                              ) &&
-                              arrivals.isEmpty,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 10,
-                    top: 6,
-                    child: Text(
-                      slowed ? '${laneNames[lane]} · 핫픽스' : laneNames[lane],
-                      style: const TextStyle(
-                        color: ink,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 8,
-                    top: 7,
-                    child: Text(
-                      count == 0 ? 'CLEAR' : '위협 $count',
-                      style: TextStyle(
-                        color: count == 0 ? muted : red,
-                        fontSize: 9,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: turret.dx - 25,
-                    top: turret.dy - 24,
-                    child: CustomPaint(
-                      key: Key('turret-$lane'),
-                      size: const Size(50, 48),
-                      painter: TurretPainter(
-                        tool: tool,
-                        selected: controller.selected,
-                        aim: targetPoint == null ? null : targetPoint - turret,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: turret.dx - 34,
-                    top: turret.dy + 16,
-                    width: 68,
-                    child: Text(
-                      key: Key('defense-label-$lane'),
-                      controller.game.tactical && turretDefense != null
-                          ? '${turretDefense.tool.title} Lv.${turretDefense.level}'
-                          : tool?.title ?? '배치',
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: tint,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  for (final threat in threats)
-                    _actor(
-                      geometry,
-                      threat.snapshot,
-                      _progress(threat),
-                      health: flying && flight.threatId == threat.id
-                          ? flight.target.health
-                          : threat.health,
-                      hit:
-                          flight?.threatId == threat.id &&
-                          !flying &&
-                          frame < BattlefieldTiming.flashEnd,
-                    ),
-                  if (flying && flight.killed)
-                    _actor(
-                      geometry,
-                      flight.target,
-                      flight.target.progress,
-                      health: flight.target.health,
-                    ),
-                  for (final arrival in arrivals)
-                    _actor(
-                      geometry,
-                      arrival,
-                      _approachGate(arrival),
-                      health: flying && flight.threatId == arrival.id
-                          ? flight.target.health
-                          : arrival.health,
-                    ),
-                  if (flying && targetPoint != null)
-                    Positioned.fill(
-                      child: IgnorePointer(
+                  SizedBox(
+                    height: turretHeight,
+                    child: Center(
+                      child: Transform.scale(
+                        scale: scale,
                         child: CustomPaint(
-                          painter: ProjectilePainter(
-                            origin: geometry.muzzle(targetPoint),
-                            target: targetPoint,
-                            progress: frame / BattlefieldTiming.flightEnd,
-                            tool: flight.tool,
-                            matched: flight.matched,
+                          key: Key('turret-$lane'),
+                          size: const Size(50, 43),
+                          painter: TurretPainter(
+                            tool: defense?.tool,
+                            selected: controller.selected,
+                            level: defense?.level ?? 1,
+                            recoil: flying ? (1 - frame / .22).clamp(0, 1) : 0,
+                            aim: targetPoint == null
+                                ? null
+                                : targetPoint -
+                                      route.socket.translate(0, -9 * scale),
                           ),
                         ),
                       ),
                     ),
-                  if (!flying && flight != null && targetPoint != null)
-                    Positioned(
-                      left: targetPoint.dx - 24,
-                      top: targetPoint.dy - 24,
-                      child: IgnorePointer(
-                        child: CustomPaint(
-                          size: const Size.square(48),
-                          painter: ImpactPainter(
-                            (frame - BattlefieldTiming.flightEnd) /
-                                (1 - BattlefieldTiming.flightEnd),
-                            flight.tool.tint,
-                            killed: flight.killed,
-                          ),
+                  ),
+                  SizedBox(
+                    height: 23,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: focused ? const Color(0xffffdf9b) : panel,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  key: Key('defense-label-$lane'),
+                                  game.tactical && defense != null
+                                      ? '${defense.tool.title} Lv.${defense.level}'
+                                      : defense?.tool.title ?? '배치',
+                                  style: TextStyle(
+                                    color: tint,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  count == 0 ? 'CLEAR' : '위협 $count',
+                                  style: TextStyle(
+                                    color: count == 0 ? muted : red,
+                                    fontSize: 8,
+                                    fontFeatures: tacticalNumbers,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  for (final sample in effects)
-                    ..._showEffect(sample, geometry, tint, latestHit),
+                  ),
                 ],
-              );
-            },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _incoming(int index, int entry, ThreatKind kind) {
+    final point = route.entrances[entry];
+    return Positioned(
+      left: (point.dx - 10).clamp(2.0, map.size.width - 23),
+      top: (point.dy + 12).clamp(0.0, map.size.height - 18),
+      child: IgnorePointer(
+        child: Tooltip(
+          message: '진입 예고 · ${kind.title}',
+          child: TacticalPanel(
+            key: Key(index == 0 ? 'incoming-$lane' : 'incoming-$lane-$entry'),
+            accent: amber,
+            cut: 6,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Icon(Icons.bolt, size: 13, color: kind.tint),
           ),
         ),
       ),
@@ -241,15 +357,19 @@ class ArenaLane extends StatelessWidget {
   double _approachGate(ThreatSnapshot arrival) =>
       lerpDouble(arrival.progress, 1, frame / BattlefieldTiming.gateArrival)!;
 
+  Offset _contact(int entry, double progress) {
+    final ground = route.point(entry, progress);
+    return ground.translate(0, -9 * map.unitScale(ground));
+  }
+
   Iterable<Widget> _showEffect(
     EffectFrame sample,
-    LaneGeometry geometry,
     Color tint,
     BattleEffect? latestHit,
   ) sync* {
     final (:effect, :age) = sample;
     if (effect is DeploymentEffect && effect.lane == lane) {
-      final turret = geometry.turret;
+      final turret = route.socket;
       yield Positioned(
         left: turret.dx - 28,
         top: turret.dy - 28,
@@ -262,7 +382,7 @@ class ArenaLane extends StatelessWidget {
       );
     }
     if (effect is HitEffect && effect.shot.lane == lane) {
-      final contact = geometry.route(effect.roadProgress);
+      final contact = _contact(effect.shot.target.entry, effect.roadProgress);
       if (effect.shot.killed) {
         yield Positioned(
           left: contact.dx - 32,
@@ -283,7 +403,7 @@ class ArenaLane extends StatelessWidget {
         yield Positioned(
           left: (contact.dx - DamagePopup.width / 2).clamp(
             2,
-            math.max(2.0, geometry.size.width - DamagePopup.width - 2),
+            math.max(2.0, map.size.width - DamagePopup.width - 2),
           ),
           top: math.max(18, contact.dy - 18 - 13 * age),
           child: IgnorePointer(
@@ -294,33 +414,47 @@ class ArenaLane extends StatelessWidget {
     }
   }
 
-  Widget _actor(
-    LaneGeometry geometry,
+  LaunchPiece _actor(
     ThreatSnapshot threat,
     double progress, {
     required int health,
     bool hit = false,
   }) {
-    final location = geometry.route(progress);
-    final actorLeft = location.dx - LaneGeometry.actorWidth / 2;
-    const labelInset = 4.0;
-    final labelLeft = actorLeft.clamp(
-      labelInset,
-      math.max(
-        labelInset,
-        geometry.size.width - LaneGeometry.actorWidth - labelInset,
+    final location = route.point(threat.entry, progress);
+    final scale = map.unitScale(location);
+    final width = LaneGeometry.actorWidth;
+    final left = location.dx - width / 2;
+    final behindCapsule =
+        lane == 0 && map.capsuleBounds.contains(location.translate(0, -20));
+    final labelLeft =
+        (behindCapsule ? map.capsuleBounds.left - width - 5 : left).clamp(
+          4.0,
+          math.max(4.0, map.size.width - width - 4),
+        );
+    final facing =
+        route.point(threat.entry, (progress + .012).clamp(0.0, 1.0)) -
+        route.point(threat.entry, (progress - .012).clamp(0.0, 1.0));
+    return LaunchPiece(
+      depth: location.dy,
+      shadow: (
+        ground: location,
+        footprint: Size(26 * scale, 10 * scale),
+        height: 21 * scale,
       ),
-    );
-    return Positioned(
-      key: ValueKey(threat.id),
-      left: actorLeft,
-      top: location.dy - 24,
-      child: EnemyActor(
-        threat: threat,
-        health: health,
-        stride: animate ? progress * 9 : 0,
-        hit: hit,
-        labelShift: labelLeft - actorLeft,
+      child: Positioned(
+        key: ValueKey(threat.id),
+        left: left,
+        top: location.dy - (behindCapsule ? 13 : 0) - (6 + 30 * scale),
+        child: EnemyActor(
+          threat: threat,
+          health: health,
+          stride: animate ? progress * 9 : 0,
+          hit: hit,
+          labelShift: labelLeft - left,
+          labelAbove: behindCapsule,
+          scale: scale,
+          mirror: facing.dx < -.5,
+        ),
       ),
     );
   }

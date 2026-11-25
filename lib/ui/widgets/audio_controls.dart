@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../audio/game_audio.dart';
 import '../theme/guardian_theme.dart';
+import 'tactical_kit.dart';
 
 class AudioControls extends StatelessWidget {
   const AudioControls({super.key, required this.audio});
@@ -11,14 +12,17 @@ class AudioControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: audio,
-    builder: (context, _) => IconButton(
+    builder: (context, _) => TacticalButton(
       key: const Key('audio-settings'),
       tooltip: '소리 설정',
       onPressed: () => showDialog<void>(
         context: context,
         builder: (context) => _AudioDialog(audio: audio),
       ),
-      icon: Icon(audio.mix.muted ? Icons.volume_off : Icons.volume_up_outlined),
+      child: Icon(
+        audio.mix.muted ? Icons.volume_off : Icons.volume_up_outlined,
+        size: 16,
+      ),
     ),
   );
 }
@@ -29,16 +33,13 @@ class _AudioDialog extends StatelessWidget {
   final GameAudio audio;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    title: const Text('소리 설정'),
-    content: AudioSettings(audio: audio),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('닫기'),
-      ),
-    ],
+  Widget build(BuildContext context) => TacticalOverlayModal(
+    title: '소리 설정',
+    footer: TacticalButton(
+      onPressed: () => Navigator.pop(context),
+      child: const Text('닫기'),
+    ),
+    child: AudioSettings(audio: audio),
   );
 }
 
@@ -54,10 +55,9 @@ class AudioSettings extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SwitchListTile(
+        TacticalToggle(
           key: const Key('audio-mute'),
-          contentPadding: EdgeInsets.zero,
-          title: const Text('음소거'),
+          title: '음소거',
           value: audio.mix.muted,
           onChanged: (value) {
             audio.changeMix(muted: value);
@@ -73,7 +73,7 @@ class AudioSettings extends StatelessWidget {
           audio.changeMix(effects: value);
         }),
         if (audio.canRetry)
-          TextButton(
+          TacticalButton(
             onPressed: audio.activate,
             child: const Text('소리 재생 다시 시도'),
           ),
@@ -88,14 +88,10 @@ class AudioSettings extends StatelessWidget {
     String key,
     double value,
     ValueChanged<double> change,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('$title ${(value * 100).round()}%', style: mutedStyle),
-      Semantics(
-        label: title,
-        child: Slider(key: Key(key), value: value, onChanged: change),
-      ),
-    ],
+  ) => TacticalSlider(
+    sliderKey: Key(key),
+    title: title,
+    value: value,
+    onChanged: change,
   );
 }

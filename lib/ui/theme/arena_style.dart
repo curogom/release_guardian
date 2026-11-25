@@ -5,6 +5,16 @@ import 'guardian_theme.dart';
 
 const laneNames = ['A · 빌드', 'B · 검토', 'C · 실행'];
 
+extension StageAppearance on GuardStage {
+  Color get accent => switch (this) {
+    GuardStage.firstRelease => const Color(0xff167b62),
+    GuardStage.changeRush => const Color(0xff986014),
+    GuardStage.trafficSurge => const Color(0xffa44437),
+    GuardStage.securityPatch => const Color(0xffa83165),
+    GuardStage.drill => const Color(0xff216f9c),
+  };
+}
+
 extension ToolAppearance on GuardTool {
   String get title => switch (this) {
     GuardTool.test => '테스트',
@@ -22,9 +32,9 @@ extension ToolAppearance on GuardTool {
     GuardTool.sandbox => Icons.shield_outlined,
   };
   Color get tint => switch (this) {
-    GuardTool.test => mint,
-    GuardTool.review => Color(0xffbad1ff),
-    GuardTool.sandbox => Color(0xffddbdff),
+    GuardTool.test => Color(0xff08705a),
+    GuardTool.review => Color(0xff185ea0),
+    GuardTool.sandbox => Color(0xff783b93),
   };
 }
 
@@ -42,9 +52,14 @@ extension ThreatName on ThreatSnapshot {
 }
 
 extension ThreatAppearance on ThreatKind {
+  String get title => switch (this) {
+    ThreatKind.regression => '회귀 오류',
+    ThreatKind.logic => '판단 오류',
+    ThreatKind.configuration => '환경 오류',
+  };
   Color get tint => switch (this) {
     ThreatKind.regression => red,
     ThreatKind.logic => amber,
-    ThreatKind.configuration => const Color(0xffff86d0),
+    ThreatKind.configuration => const Color(0xff9b357f),
   };
 }

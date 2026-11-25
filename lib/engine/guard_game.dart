@@ -1,7 +1,9 @@
 import 'stage_catalog.dart';
+import 'villain_catalog.dart';
 
 export 'stage_catalog.dart'
     show GuardDifficulty, GuardStage, ThreatKind, WavePlan;
+export 'villain_catalog.dart';
 
 /// A deterministic, widget-independent three-lane game simulation.
 enum GamePhase { ready, playing, won, lost }
@@ -20,6 +22,8 @@ class Threat {
   Threat._(
     this.id,
     this.lane,
+    this.entry,
+    this.villain,
     this.name,
     this._fault,
     this.maxHealth,
@@ -28,6 +32,8 @@ class Threat {
 
   final int id;
   final int lane;
+  final int entry;
+  final Villain villain;
   final String name;
   final int maxHealth;
   final ThreatKind _fault;
@@ -46,6 +52,8 @@ class Threat {
   ThreatSnapshot get snapshot => (
     id: id,
     lane: lane,
+    entry: entry,
+    villain: villain,
     name: name,
     kind: kind,
     health: health,
@@ -78,6 +86,8 @@ class Defense {
 typedef ThreatSnapshot = ({
   int id,
   int lane,
+  int entry,
+  Villain villain,
   String name,
   ThreatKind kind,
   int health,
@@ -178,6 +188,17 @@ class GuardGame {
   String _message = '도구를 배치하고 첫 위협에 대비하세요.';
   final _threats = <Threat>[];
   final _defenses = <int, Defense>{};
+  final _laneSpawns = List<int>.filled(laneCount, 0);
+
+  Iterable<({int entry, ThreatKind kind})> upcomingIn(int lane) sync* {
+    var ordinal = _laneSpawns[lane];
+    if (finished) return;
+    for (final spawn in currentWave.threats.skip(_spawned)) {
+      if (spawn.lane != lane) continue;
+      yield (entry: ordinal % 2, kind: spawn.fault);
+      ordinal++;
+    }
+  }
 
   int get wave => _wave;
   int get credits => _credits;
@@ -295,6 +316,8 @@ class GuardGame {
         Threat._(
           _nextThreatId++,
           entry.lane,
+          _laneSpawns[entry.lane]++ % 2,
+          Villain.roster(stage)[entry.fault.index],
           entry.name,
           entry.fault,
           entry.hp + (hard ? 2 : 0),
@@ -408,6 +431,7 @@ class GuardGame {
     _waveTick = 0;
     _spawned = 0;
     _nextThreatId = 0;
+    _laneSpawns.fillRange(0, laneCount, 0);
     _blocked = 0;
     _spent = 0;
     _report = null;

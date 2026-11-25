@@ -2,97 +2,232 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/guard_game.dart';
+import 'theme/arena_style.dart';
 import 'theme/guardian_theme.dart';
-import 'widgets/board_chrome.dart';
 import 'widgets/campaign_page.dart';
-import 'widgets/mission_brief.dart';
+import 'widgets/tactical_kit.dart';
 
 enum ResultAction { retry, next }
 
 class ResultScreen extends StatelessWidget {
-  const ResultScreen({super.key, required this.game, required this.nextStage});
+  const ResultScreen({
+    super.key,
+    required this.game,
+    required this.nextStage,
+    this.newRecord = false,
+    this.reduceMotion = false,
+  });
 
   final GuardGame game;
   final GuardStage? nextStage;
+  final bool newRecord;
+  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
     final report = game.report!;
     final won = game.phase == GamePhase.won;
-    final color = won ? mint : red;
+    final color = won ? game.stage.accent : red;
+    final reduced = reduceMotion || MediaQuery.disableAnimationsOf(context);
     void retry() => Navigator.pop(context, ResultAction.retry);
     final page = CampaignPage(
       title: '전투 결과',
+      accent: color,
+      center: true,
       child: Align(
-        alignment: Alignment.topCenter,
+        alignment: Alignment.center,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 650),
-          child: PanelFrame(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    won ? Icons.verified : Icons.gpp_bad,
-                    size: 40,
+          constraints: const BoxConstraints(maxWidth: 830),
+          child: TacticalPanel(
+            selected: true,
+            accent: color,
+            padding: const EdgeInsets.all(16),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: reduced ? 1 : 0, end: 1),
+              duration: reduced
+                  ? Duration.zero
+                  : const Duration(milliseconds: 650),
+              curve: Curves.easeOutCubic,
+              builder: (context, progress, _) => LayoutBuilder(
+                builder: (context, bounds) {
+                  final compact = bounds.maxWidth < 550;
+                  final stamp = _ResultStamp(
                     color: color,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    won ? '배포 성공' : '방어선 붕괴',
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text('${game.stage.title} · ${game.difficulty.label}'),
-                  Text(
-                    '웨이브 ${game.wave} / ${game.waveCount} · 코어 ${report.integrity} / ${game.maxIntegrity}',
-                    style: mutedStyle,
-                  ),
-                  const SizedBox(height: 4),
-                  DefenseReportCard(report: report),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    grade: report.grade,
+                    compact: compact,
+                    progress: progress,
+                  );
+                  final headline = Column(
+                    crossAxisAlignment: compact
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      FilledButton.icon(
-                        key: const Key('result-retry'),
-                        onPressed: retry,
-                        icon: const Icon(Icons.restart_alt),
-                        label: const Text('재도전'),
-                      ),
-                      if (nextStage case final next?)
-                        FilledButton.tonal(
-                          key: const Key('result-next'),
-                          onPressed: () =>
-                              Navigator.pop(context, ResultAction.next),
-                          child: Text('다음 · ${next.title}'),
+                      Text(
+                        won ? '배포 성공' : '방어선 붕괴',
+                        textAlign: compact ? TextAlign.center : TextAlign.start,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: compact ? 26 : 39,
+                          fontWeight: FontWeight.w900,
+                          height: 1.14,
                         ),
-                      OutlinedButton(
-                        key: const Key('result-stages'),
-                        onPressed: () {
-                          final navigator = Navigator.of(context);
-                          navigator.pop();
-                          navigator.pop();
-                        },
-                        child: const Text('스테이지 목록'),
                       ),
-                      TextButton(
-                        key: const Key('result-home'),
-                        onPressed: () => Navigator.popUntil(
-                          context,
-                          (route) => route.isFirst,
+                      const SizedBox(height: 6),
+                      Text(
+                        '${game.stage.title} · ${game.difficulty.label}',
+                        style: const TextStyle(
+                          color: ink,
+                          fontWeight: FontWeight.w800,
                         ),
-                        child: const Text('메인'),
+                      ),
+                      Text(
+                        '웨이브 ${game.wave}/${game.waveCount}',
+                        style: const TextStyle(
+                          color: muted,
+                          fontFeatures: tacticalNumbers,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Semantics(
+                        label: '점수 ${report.score}점',
+                        excludeSemantics: true,
+                        child: Text(
+                          '${(report.score * progress).round()}점',
+                          key: const Key('animated-score'),
+                          style: const TextStyle(
+                            color: ink,
+                            fontSize: 28,
+                            fontFeatures: tacticalNumbers,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      if (newRecord)
+                        const TacticalPanel(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          selected: true,
+                          accent: amber,
+                          child: Text(
+                            'NEW RECORD',
+                            style: TextStyle(
+                              color: amber,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (compact)
+                        Column(
+                          children: [
+                            stamp,
+                            const SizedBox(height: 8),
+                            headline,
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            stamp,
+                            const SizedBox(width: 25),
+                            Expanded(child: headline),
+                          ],
+                        ),
+                      const SizedBox(height: 15),
+                      Row(
+                        key: const Key('result-statistics'),
+                        children: [
+                          Expanded(
+                            child: _StatTile(
+                              '차단 위협',
+                              '${report.blocked}',
+                              color,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _StatTile(
+                              '코어 무결성',
+                              '${report.integrity}/${game.maxIntegrity}',
+                              color,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _StatTile(
+                              '소비 크레딧',
+                              '${report.spent}',
+                              color,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (report.finalLeaks.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        TacticalPanel(
+                          accent: red,
+                          padding: const EdgeInsets.all(7),
+                          child: Text(
+                            '마지막 침입 · ${report.finalLeaks.map((leak) => '${laneNames[leak.lane]} / ${leak.name}').join(' · ')}',
+                            style: const TextStyle(color: red, fontSize: 12),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (nextStage case final next?)
+                            TacticalButton(
+                              key: const Key('result-next'),
+                              accent: color,
+                              tone: TacticalTone.primary,
+                              tooltip: next.title,
+                              onPressed: () =>
+                                  Navigator.pop(context, ResultAction.next),
+                              child: const Text('다음 작전'),
+                            ),
+                          TacticalButton(
+                            key: const Key('result-retry'),
+                            accent: color,
+                            tone: nextStage == null
+                                ? TacticalTone.primary
+                                : TacticalTone.tactical,
+                            onPressed: retry,
+                            child: const Text('재도전'),
+                          ),
+                          TacticalButton(
+                            key: const Key('result-stages'),
+                            onPressed: () {
+                              final navigator = Navigator.of(context);
+                              navigator.pop();
+                              navigator.pop();
+                            },
+                            child: const Text('작전 맵'),
+                          ),
+                          TacticalButton(
+                            key: const Key('result-home'),
+                            tone: TacticalTone.ghost,
+                            onPressed: () => Navigator.popUntil(
+                              context,
+                              (route) => route.isFirst,
+                            ),
+                            child: const Text('메인'),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),
@@ -107,4 +242,145 @@ class ResultScreen extends StatelessWidget {
       child: Focus(autofocus: true, child: page),
     );
   }
+}
+
+class _ResultStamp extends StatelessWidget {
+  const _ResultStamp({
+    required this.color,
+    required this.grade,
+    required this.compact,
+    required this.progress,
+  });
+
+  final Color color;
+  final String? grade;
+  final bool compact;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = compact ? 105.0 : 176.0;
+    final rank = grade;
+    return Transform.scale(
+      scale: .78 + .22 * progress,
+      child: Semantics(
+        label: rank == null ? '배포 보류' : '$rank 등급',
+        child: SizedBox.square(
+          dimension: size,
+          child: CustomPaint(
+            painter: _StampPainter(color),
+            child: Center(
+              child: rank != null
+                  ? Text(
+                      rank,
+                      style: TextStyle(
+                        fontSize: compact ? 52 : 89,
+                        color: color,
+                        fontWeight: FontWeight.w900,
+                        height: 1,
+                        shadows: [
+                          Shadow(
+                            color: color.withValues(alpha: .48),
+                            blurRadius: 28,
+                          ),
+                        ],
+                      ),
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.gpp_bad_outlined,
+                          size: size * .34,
+                          color: color,
+                        ),
+                        Text(
+                          'RELEASE HOLD',
+                          style: TextStyle(
+                            color: color,
+                            fontSize: compact ? 7 : 11,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StampPainter extends CustomPainter {
+  const _StampPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [color.withValues(alpha: .22), Colors.transparent],
+      ).createShader(Offset.zero & size);
+    canvas.drawCircle(center, size.width * .5, paint);
+    paint.shader = null;
+    for (final scale in [.43, .36]) {
+      final edge = size.width * scale;
+      final corner = edge * .32;
+      final path = Path()
+        ..moveTo(-corner, -edge)
+        ..lineTo(corner, -edge)
+        ..lineTo(edge, -corner)
+        ..lineTo(edge, corner)
+        ..lineTo(corner, edge)
+        ..lineTo(-corner, edge)
+        ..lineTo(-edge, corner)
+        ..lineTo(-edge, -corner)
+        ..close();
+      canvas.drawPath(
+        path.shift(center),
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = scale > .4 ? 2 : .75
+          ..color = color.withValues(alpha: scale > .4 ? .85 : .4),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StampPainter oldDelegate) => color != oldDelegate.color;
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile(this.label, this.value, this.color);
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => TacticalPanel(
+    accent: color,
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+    child: Column(
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, style: mutedStyle),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              fontFeatures: tacticalNumbers,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

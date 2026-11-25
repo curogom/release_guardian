@@ -94,4 +94,24 @@ void main() {
     expect(restored.reduceMotion, isTrue);
     expect(restored.speed, GameSpeed.doubleTime);
   });
+
+  test('stores encounters and defeats on an existing profile', () async {
+    final store = MemoryPreferences()
+      ..snapshot = '{"tutorialSeen":true,"cleared":["firstRelease"]}';
+    final profile = await PlayerProfile.load(store);
+    addTearDown(profile.dispose);
+    expect(profile.hasEncountered(Villain.stutter), isFalse);
+    profile.recordVillains(
+      encountered: const [Villain.stutter],
+      defeated: const [Villain.loop],
+    );
+    await profile.flush();
+    final restored = await PlayerProfile.load(store);
+    addTearDown(restored.dispose);
+    expect(restored.isUnlocked(GuardStage.changeRush), isTrue);
+    expect(restored.hasEncountered(Villain.stutter), isTrue);
+    expect(restored.hasDefeated(Villain.stutter), isFalse);
+    expect(restored.hasEncountered(Villain.loop), isTrue);
+    expect(restored.hasDefeated(Villain.loop), isTrue);
+  });
 }

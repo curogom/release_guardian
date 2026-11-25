@@ -13,15 +13,15 @@ import '../state/guard_controller.dart';
 import '../state/player_profile.dart';
 import 'battle_effects.dart';
 import 'result_screen.dart';
-import 'theme/guardian_theme.dart';
 import 'widgets/arena_field.dart';
+import 'widgets/audio_controls.dart';
 import 'widgets/battlefield_art.dart';
-import 'widgets/board_chrome.dart';
 import 'widgets/game_board.dart';
 import 'widgets/game_controls.dart';
 import 'widgets/game_hud.dart';
 import 'widgets/mission_controls.dart';
 import 'widgets/player_settings.dart';
+import 'widgets/tactical_kit.dart';
 
 class GameScreen extends StatefulWidget {
   const GameScreen({
@@ -51,9 +51,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     onAction: _playAction,
   );
   final _keyboard = FocusNode(debugLabel: 'Defense keyboard controls');
-  final _scroll = ScrollController();
+  int? _popoverLane;
+  bool _hotfixTargeting = false;
   Timer? _resultTimer;
   bool _presentingResult = false;
+  bool _newRecord = false;
   late final AppLifecycleListener _lifecycle;
   late final _frame = AnimationController(
     vsync: this,
@@ -106,7 +108,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     }
     if (newRun) {
       _resultTimer?.cancel();
-      if (_scroll.hasClients) _scroll.jumpTo(0);
+      _newRecord = false;
+      _popoverLane = null;
+      _hotfixTargeting = false;
     }
     if (!_motionAllowed) _effects.clear();
     if (!_animate) {
@@ -120,7 +124,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _playTick(step);
       final game = controller.game;
       if (widget.profile case final profile? when game.report != null) {
-        profile.recordRun(game.stage, game.difficulty, game.report!);
+        final report = game.report!;
+        final previous = profile.record(game.stage, game.difficulty);
+        _newRecord = report.score > (previous?.score ?? 0);
+        profile.recordRun(game.stage, game.difficulty, report);
         _resultTimer = Timer(const Duration(milliseconds: 510), _openResult);
       }
     }
@@ -144,7 +151,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final action = await Navigator.push<ResultAction>(
       context,
       MaterialPageRoute(
-        builder: (_) => ResultScreen(game: game, nextStage: next),
+        builder: (_) => ResultScreen(
+          game: game,
+          nextStage: next,
+          newRecord: _newRecord,
+          reduceMotion: controller.reduceMotion,
+        ),
       ),
     );
     _presentingResult = false;
@@ -178,6 +190,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       controller.advanceTutorial();
     } else if (controller.canStart) {
       controller.start();
+    } else if (controller.finished) {
+      controller.restart();
     } else {
       controller.togglePause();
     }
@@ -221,6 +235,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         _muteKey,
     const SingleActivator(LogicalKeyboardKey.keyF, includeRepeats: false):
         controller.toggleSpeed,
+    if (_popoverLane != null || _hotfixTargeting)
+      const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false):
+          _dismissTactics,
   };
 
   void _playAction(BattleAction action, int? lane) {
@@ -242,6 +259,16 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   void _playTick(StepResult step) {
+    widget.profile?.recordVillains(
+      encountered: [
+        for (final threat in controller.game.threats) threat.villain,
+        for (final leak in step.leaks) leak.target.villain,
+      ],
+      defeated: [
+        for (final shot in step.shots)
+          if (shot.killed) shot.target.villain,
+      ],
+    );
     _effects.discardUnstarted();
     final terminal = controller.finished || step.nextWave != null;
     for (final shot in step.shots) {
@@ -330,139 +357,190 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _audio.cancelScheduled();
     _resultTimer?.cancel();
     _keyboard.dispose();
-    _scroll.dispose();
     _effects.dispose();
     _frame.dispose();
     super.dispose();
   }
 
+  void _dismissTactics() {
+    if (_popoverLane != null || _hotfixTargeting) {
+      setState(() {
+        _popoverLane = null;
+        _hotfixTargeting = false;
+      });
+    }
+  }
+
+  void _tapLane(int lane, {bool turret = false}) {
+    _withAudio(() {
+      final game = controller.game;
+      if (_hotfixTargeting) {
+        if (game.canHotfix(lane)) {
+          controller.hotfix(lane);
+          _dismissTactics();
+        }
+      } else if (_popoverLane != null && !turret) {
+        _dismissTactics();
+      } else if (game.defenseAt(lane) == null) {
+        _dismissTactics();
+        controller.deploy(lane);
+      } else if (turret) {
+        setState(() => _popoverLane = _popoverLane == lane ? null : lane);
+      } else {
+        _dismissTactics();
+      }
+    });
+  }
+
+  void _chooseHotfix() => setState(() {
+    _popoverLane = null;
+    _hotfixTargeting = !_hotfixTargeting;
+  });
+
+  Widget _settingsControl() {
+    if (widget.profile != null) {
+      return TacticalButton(
+        key: const Key('battle-settings'),
+        tooltip: '설정',
+        onPressed: _settings,
+        child: const Icon(Icons.settings_outlined, size: 16),
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MissionActions(controller: controller),
+        TacticalButton(
+          tooltip: '모션 줄이기',
+          selected: controller.reduceMotion,
+          onPressed: () =>
+              controller.setReducedMotion(!controller.reduceMotion),
+          child: const Icon(Icons.motion_photos_off_outlined, size: 16),
+        ),
+        AudioControls(audio: _audio),
+      ],
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final viewport = MediaQuery.sizeOf(context);
-    final safeWidth = viewport.width - MediaQuery.paddingOf(context).horizontal;
-    // Landscape phones have room beside the board but little space below it.
-    final wide =
-        safeWidth >= 830 || (safeWidth >= 640 && viewport.height < 480);
-    return CallbackShortcuts(
-      bindings: _shortcuts,
-      child: Focus(
-        focusNode: _keyboard,
-        autofocus: true,
-        child: ListenableBuilder(
-          listenable: controller,
-          builder: (context, _) => Scaffold(
-            bottomNavigationBar: !wide
-                ? QuickControls(
-                    controller: controller,
-                    frame: _frame,
-                    audio: _audio,
-                  )
-                : null,
-            body: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xff143443), canvasColor, canvasColor],
-                  stops: [0, .49, 1],
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: _shortcuts,
+    child: Focus(
+      focusNode: _keyboard,
+      autofocus: true,
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => Scaffold(
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              RepaintBoundary(
+                key: const Key('fullscreen-ground'),
+                child: ClipRect(
+                  child: Transform.scale(
+                    scale: 1.22,
+                    child: const Image(
+                      image: AssetImage('assets/art/campus-ground.webp'),
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
                 ),
               ),
-              child: SafeArea(
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0x62fff4cf), Color(0x2770904d)],
+                  ),
+                ),
+              ),
+              SafeArea(
                 child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final padding = constraints.maxWidth >= 1000 ? 28.0 : 14.0;
-                    return SingleChildScrollView(
-                      controller: _scroll,
-                      padding: EdgeInsets.fromLTRB(
-                        padding,
-                        wide ? 26 : 14,
-                        padding,
-                        24,
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1110),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              BoardHeader(
-                                leading: widget.profile == null
+                  builder: (context, bounds) {
+                    final side =
+                        bounds.maxWidth >= 600 && bounds.maxHeight < 480;
+                    final padding = side ? 4.0 : 6.0;
+                    final board = GameBoard(
+                      controller: controller,
+                      frame: _frame,
+                      animate: _animate,
+                      effects: _effects,
+                      onTurret: (lane) => _tapLane(lane, turret: true),
+                      onDismiss: _dismissTactics,
+                      selectedLane: _popoverLane,
+                      hotfixTargeting: _hotfixTargeting,
+                      onResult: widget.profile == null ? null : _openResult,
+                    );
+                    final dock = CommandDock(
+                      controller: controller,
+                      frame: _frame,
+                      onPrimary: _primaryKey,
+                      onHotfix: _chooseHotfix,
+                      onRestart: () => _withAudio(controller.restart),
+                      hotfixTargeting: _hotfixTargeting,
+                      side: side,
+                    );
+                    return Padding(
+                      padding: EdgeInsets.all(padding),
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: side ? 44 : 52,
+                            child: AnimatedBuilder(
+                              animation: _frame,
+                              builder: (context, _) => GameHud(
+                                controller: controller,
+                                integrity: visibleIntegrity(
+                                  controller,
+                                  _frame.value,
+                                ),
+                                audio: _audio,
+                                onMute: widget.profile == null
                                     ? null
-                                    : IconButton(
-                                        tooltip: '스테이지 목록으로',
-                                        onPressed: () =>
-                                            Navigator.maybePop(context),
-                                        icon: const Icon(Icons.arrow_back),
-                                      ),
-                                actions: MissionActions(
-                                  controller: controller,
-                                  compact: !wide,
-                                  onSettings: widget.profile == null
-                                      ? null
-                                      : _settings,
-                                ),
+                                    : _muteKey,
+                                settings: _settingsControl(),
+                                onBack: widget.profile == null
+                                    ? null
+                                    : () => Navigator.maybePop(context),
+                                onPause:
+                                    controller.game.phase ==
+                                            GamePhase.playing &&
+                                        controller.tutorial !=
+                                            TutorialStep.tools
+                                    ? _primaryKey
+                                    : null,
                               ),
-                              SizedBox(height: wide ? 14 : 10),
-                              AnimatedBuilder(
-                                animation: _frame,
-                                builder: (context, _) => GameHud(
-                                  game: controller.game,
-                                  integrity: visibleIntegrity(
-                                    controller,
-                                    _frame.value,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: wide ? 14 : 10),
-                              if (wide)
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(flex: 68, child: _board()),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      flex: 32,
-                                      child: DesktopControls(
-                                        controller: controller,
-                                        audio: _audio,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              else ...[
-                                _board(compact: true),
-                                const SizedBox(height: 42),
-                                Text(
-                                  '장비 선택 → 레인 터치 · 길별 강화와 철거는 전술 관리에서 할 수 있습니다.',
-                                  style: mutedStyle,
-                                ),
-                              ],
-                              const SizedBox(height: 12),
-                              const Text(
-                                '릴리스 훈련용 게임입니다. 실제 저장소, 시스템 또는 배포 서비스에 연결되지 않습니다.',
-                                style: TextStyle(color: muted, fontSize: 11),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                          SizedBox(height: padding),
+                          if (side)
+                            Expanded(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(child: board),
+                                  SizedBox(width: padding),
+                                  SizedBox(width: 176, child: dock),
+                                ],
+                              ),
+                            )
+                          else ...[
+                            Expanded(child: board),
+                            SizedBox(height: padding),
+                            dock,
+                          ],
+                        ],
                       ),
                     );
                   },
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _board({bool compact = false}) => GameBoard(
-    controller: controller,
-    frame: _frame,
-    animate: _animate,
-    effects: _effects,
-    compact: compact,
-    onResult: widget.profile == null ? null : _openResult,
+    ),
   );
 }

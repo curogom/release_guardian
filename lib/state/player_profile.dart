@@ -29,6 +29,8 @@ class PlayerProfile extends ChangeNotifier {
   final SharedPreferencesAsync? _preferences;
   final _records = <_StageKey, StageRecord>{};
   final _cleared = <GuardStage>{};
+  final _encountered = <Villain>{};
+  final _defeated = <Villain>{};
   Future<void> _writes = Future<void>.value();
   bool _saveFailed = false;
 
@@ -70,6 +72,22 @@ class PlayerProfile extends ChangeNotifier {
 
   StageRecord? record(GuardStage stage, GuardDifficulty difficulty) =>
       _records[(stage: stage, difficulty: difficulty)];
+
+  bool hasEncountered(Villain villain) => _encountered.contains(villain);
+
+  bool hasDefeated(Villain villain) => _defeated.contains(villain);
+
+  void recordVillains({
+    required Iterable<Villain> encountered,
+    required Iterable<Villain> defeated,
+  }) {
+    final previousCount = _encountered.length + _defeated.length;
+    _defeated.addAll(defeated);
+    _encountered
+      ..addAll(encountered)
+      ..addAll(_defeated);
+    if (_encountered.length + _defeated.length != previousCount) _changed();
+  }
 
   void recordRun(
     GuardStage stage,
@@ -131,6 +149,10 @@ class PlayerProfile extends ChangeNotifier {
           'muted': audio.muted,
         },
         'cleared': _cleared.map((stage) => stage.name).toList(),
+        'encounteredVillains': _encountered
+            .map((villain) => villain.name)
+            .toList(),
+        'defeatedVillains': _defeated.map((villain) => villain.name).toList(),
         'records': {
           for (final entry in _records.entries)
             '${entry.key.stage.name}.${entry.key.difficulty.name}': {
@@ -171,6 +193,17 @@ class PlayerProfile extends ChangeNotifier {
       _cleared.addAll(
         GuardStage.values.where((stage) => cleared.contains(stage.name)),
       );
+    }
+    if (data['encounteredVillains'] case final List entries) {
+      _encountered.addAll(
+        Villain.values.where((villain) => entries.contains(villain.name)),
+      );
+    }
+    if (data['defeatedVillains'] case final List entries) {
+      _defeated.addAll(
+        Villain.values.where((villain) => entries.contains(villain.name)),
+      );
+      _encountered.addAll(_defeated);
     }
     if (data['records'] case final Map records) {
       for (final stage in GuardStage.values) {

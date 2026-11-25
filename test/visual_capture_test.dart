@@ -7,9 +7,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
+import 'package:release_guardian/ui/widgets/game_board.dart';
+import 'package:release_guardian/ui/widgets/battlefield_art.dart';
+import 'package:release_guardian/ui/widgets/enemy_actor.dart';
 
 void main() {
   testWidgets('capture real game frames', (tester) async {
+    const round = String.fromEnvironment('ROUND', defaultValue: 'review');
+    const ui1 = round == 'ui1';
+    const ui2 = round == 'ui2';
+    const depth = round == 'launch-25d' || round == 'launch-ground';
+    const launch = round == 'launch' || depth;
+    const ui3 = round == 'ui3' || launch;
     const sprint4 = bool.fromEnvironment('SPRINT_4');
     const sprint3 = bool.fromEnvironment('SPRINT_3');
     const sprint2 = bool.fromEnvironment('SPRINT_2') || sprint3;
@@ -44,8 +53,10 @@ void main() {
       RepaintBoundary(
         key: boundaryKey,
         child: const ReleaseGuardianApp(
-          initialStage: sprint4
+          initialStage: sprint4 || ui3
               ? null
+              : ui1 || ui2
+              ? GuardStage.trafficSurge
               : sprint2
               ? GuardStage.firstRelease
               : GuardStage.drill,
@@ -53,6 +64,17 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() async {
+      final context = boundaryKey.currentContext!;
+      for (final asset in [
+        'assets/art/launch-campus.webp',
+        'assets/art/campus-ground.webp',
+        'assets/art/villain-concepts.webp',
+      ]) {
+        await precacheImage(AssetImage(asset), context);
+      }
+    });
+    await tester.pump();
     Future<void> capture(
       String name, {
       Duration elapsed = const Duration(milliseconds: 300),
@@ -70,9 +92,8 @@ void main() {
       await tester.runAsync(() async {
         final image = await boundary.toImage();
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        await File(
-          'docs/visual-evidence/${const String.fromEnvironment('ROUND', defaultValue: 'review')}-$name.png',
-        ).writeAsBytes(bytes!.buffer.asUint8List());
+        await File('docs/visual-evidence/$round-$name.png')
+            .writeAsBytes(bytes!.buffer.asUint8List());
         image.dispose();
       });
     }
@@ -85,16 +106,214 @@ void main() {
       await tester.pump();
     }
 
+    if (ui1) {
+      await capture('desktop-ready');
+      await tap('lane-0');
+      await tap('turret-0');
+      await capture('desktop-popover');
+      await tap('upgrade');
+      await tap('close-turret');
+      await tap('start');
+      await capture(
+        'desktop-combat',
+        elapsed: const Duration(milliseconds: 100),
+      );
+      await tap('pause');
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await tap('turret-0');
+      await capture('mobile-popover');
+      await tap('close-turret');
+      await capture('mobile-paused');
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pump();
+      await tap('turret-0');
+      await capture('landscape-popover');
+      await tap('close-turret');
+      await capture('landscape-paused');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      return;
+    }
+    if (ui2) {
+      await capture('desktop-traffic-telegraph');
+      expect(find.byKey(const Key('incoming-2')), findsOneWidget);
+      await tap('turret-0');
+      await tap('tool-review');
+      await tap('turret-1');
+      await tap('tool-sandbox');
+      await tap('turret-2');
+      await tap('start');
+      await tester.pump(const Duration(milliseconds: 800));
+      await capture(
+        'desktop-three-projectiles',
+        elapsed: const Duration(milliseconds: 100),
+      );
+      final views = tester.widgetList<CustomPaint>(find.byType(CustomPaint));
+      expect(
+        views
+            .map((view) => view.painter)
+            .whereType<ProjectilePainter>()
+            .map((painter) => painter.tool)
+            .toSet(),
+        GuardTool.values.toSet(),
+      );
+      await tester.pump(const Duration(milliseconds: 4800));
+      final controller = tester
+          .widget<GameBoard>(find.byType(GameBoard).first)
+          .controller;
+      while (!controller.game.canHotfix(0) && controller.game.tick < 35) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pump();
+      await tap('hotfix');
+      await tap('lane-0');
+      expect(controller.game.laneSlowed(0), isTrue);
+      await capture(
+        'landscape-hotfix',
+        elapsed: const Duration(milliseconds: 150),
+      );
+      await tester.pump(const Duration(seconds: 12));
+      await tap('pause');
+      await tap('turret-0');
+      await tap('upgrade');
+      await tap('upgrade');
+      await tap('close-turret');
+      await tap('turret-1');
+      await tap('upgrade');
+      await tap('close-turret');
+      expect(controller.game.defenses.map((turret) => turret.level), [3, 2, 1]);
+      await capture('landscape-levels');
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await capture('mobile-levels');
+      await tap('stage-menu');
+      await tester.pumpAndSettle();
+      await tap('stage-select');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('빠른 훈련').last);
+      await tester.pumpAndSettle();
+      await tap('stage-apply');
+      await tester.pumpAndSettle();
+      await tap('turret-0');
+      await tester.tap(find.byTooltip('모션 줄이기'));
+      await tester.pump();
+      await tap('start');
+      await capture(
+        'mobile-drill-reduced-motion',
+        elapsed: const Duration(milliseconds: 120),
+      );
+      final actor = tester.widget<EnemyActor>(find.byType(EnemyActor).first);
+      expect(actor.stride, 0);
+
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      return;
+    }
+    Future<void> routeFrame() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 360));
+      await tester.pump();
+    }
+
+    if (ui3) {
+      await capture('desktop-title');
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await capture('mobile-title');
+      for (final (control, name) in [
+        ('show-codex', 'codex'),
+        ('player-settings', 'settings'),
+      ]) {
+        await tap(control);
+        await routeFrame();
+        await capture('mobile-$name');
+        tester.view.physicalSize = const Size(1280, 900);
+        await tester.pump();
+        await capture('desktop-$name');
+        await tester.tap(find.byTooltip('닫기'));
+        await routeFrame();
+        tester.view.physicalSize = const Size(360, 800);
+        await tester.pump();
+      }
+      await tap('choose-stage');
+      await routeFrame();
+      await tap('stage-node-drill');
+      await capture('mobile-stages');
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pump();
+      await capture('desktop-stages');
+      await tap('open-stage-drill');
+      await routeFrame();
+      await tap('battle-speed');
+      await tap('lane-0');
+      await tap('tool-review');
+      await tap('lane-1');
+      await tap('start');
+      if (launch) {
+        await capture(
+          'desktop-combat',
+          elapsed: const Duration(milliseconds: 130),
+        );
+        tester.view.physicalSize = const Size(360, 800);
+        await tester.pump();
+        await capture('mobile-combat', elapsed: Duration.zero);
+        if (depth) {
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+          tester.view.physicalSize = const Size(844, 390);
+          await tester.pump();
+          await capture('landscape-combat', elapsed: Duration.zero);
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+        }
+        tester.view.physicalSize = const Size(1280, 900);
+        await tester.pump();
+      }
+      await tester.pump(const Duration(seconds: 3));
+      await tap('tool-sandbox');
+      await tap('lane-2');
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 4));
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('NEW RECORD'), findsOneWidget);
+      expect(find.text('2500점'), findsOneWidget);
+      await capture('desktop-win');
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await capture('mobile-win');
+      await tap('result-retry');
+      await routeFrame();
+      await tap('start');
+      await tester.pump(const Duration(seconds: 4));
+      if (find.text('계속').evaluate().isNotEmpty) {
+        await tap('pause');
+        await tester.pump(const Duration(seconds: 5));
+      }
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('방어선 붕괴'), findsOneWidget);
+      await capture('mobile-loss');
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pump();
+      await capture('desktop-loss');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      return;
+    }
     if (sprint4) {
       await capture('desktop-title');
       await tap('choose-stage');
-      await tester.pumpAndSettle();
+      await routeFrame();
       await capture('desktop-stages');
       tester.view.physicalSize = const Size(360, 800);
-      await tester.pumpAndSettle();
+      await routeFrame();
       await capture('mobile-stages');
+      await tap('stage-node-drill');
       await tap('open-stage-drill');
-      await tester.pumpAndSettle();
+      await routeFrame();
       await tap('lane-0');
       await tap('tool-review');
       await tap('lane-1');
@@ -110,13 +329,13 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
       await tap('pause');
       await tester.pump(const Duration(seconds: 8));
-      await tester.pumpAndSettle();
+      await routeFrame();
       await capture('mobile-result');
       tester.view.physicalSize = const Size(1280, 900);
-      await tester.pumpAndSettle();
+      await routeFrame();
       await capture('desktop-result');
       await tap('result-retry');
-      await tester.pumpAndSettle();
+      await routeFrame();
       await capture('desktop-retry');
       await tester.pumpWidget(const SizedBox.shrink());
       return;
@@ -159,16 +378,12 @@ void main() {
       await tap('lane-2');
 
       Future<void> upgradeAll({String? evidence}) async {
-        await tap('tactics');
-        await tester.pumpAndSettle();
-        for (final lane in ['A', 'B', 'C']) {
-          await tester.tap(find.text(lane));
-          await tester.pump();
+        for (var lane = 0; lane < 3; lane++) {
+          await tap('turret-$lane');
           await tap('upgrade');
+          if (lane == 2 && evidence != null) await capture(evidence);
+          await tap('close-turret');
         }
-        if (evidence != null) await capture(evidence);
-        await tester.tap(find.text('닫기'));
-        await tester.pumpAndSettle();
       }
 
       await upgradeAll(evidence: 'mobile-tactics');

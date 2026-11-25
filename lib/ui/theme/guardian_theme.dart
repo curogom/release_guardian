@@ -1,21 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-const ink = Color(0xffeef6fa);
-const muted = Color(0xff9db2c7);
-const canvasColor = Color(0xff09131f);
-const panel = Color(0xff111f2f);
-const edge = Color(0xff263b4e);
-const mint = Color(0xff84ead5);
-const amber = Color(0xffffcc89);
-const red = Color(0xffff9eaa);
+const ink = Color(0xff20382f);
+const muted = Color(0xff516b60);
+const canvasColor = Color(0xfff4f1de);
+const panel = Color(0xfffffcf0);
+const edge = Color(0xffc1ceac);
+const mint = Color(0xff16785f);
+const amber = Color(0xff925515);
+const red = Color(0xffac3947);
 const mutedStyle = TextStyle(color: muted, fontSize: 11);
 
 ThemeData guardianTheme() => ThemeData(
   useMaterial3: true,
-  brightness: Brightness.dark,
+  brightness: Brightness.light,
   colorScheme: ColorScheme.fromSeed(
     seedColor: mint,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
   ),
   scaffoldBackgroundColor: canvasColor,
   fontFamily: 'Guardian KR',

@@ -3,7 +3,7 @@
 - 작성일: 2026-11-23
 - 기준 환경: Flutter `3.50.1` (FVM), Dart `^3.14.0`, `material_ui: ^1.1.0`
 - 대상 저장소: `/Users/curogom/dev/release_guardian`
-- 관련 문서: [CODEX_HANDOFF.md](CODEX_HANDOFF.md) · [SCENARIO.md](SCENARIO.md) · [VISUAL_REVIEW.md](VISUAL_REVIEW.md) · [CODEX_PROMPTS.md](CODEX_PROMPTS.md)
+- 관련 문서: [CODEX_HANDOFF.md](CODEX_HANDOFF.md) · [SCENARIO.md](SCENARIO.md) · [VISUAL_REVIEW.md](VISUAL_REVIEW.md) · [UI_OVERHAUL_SPEC.md](UI_OVERHAUL_SPEC.md) · [CODEX_PROMPTS.md](CODEX_PROMPTS.md)
 
 ---
 
@@ -33,7 +33,7 @@
 
 ---
 
-## 2. 상용 출시 작업 백로그 (Phase 0 ~ Phase 6)
+## 2. 상용 출시 작업 백로그 (Phase 0 ~ Phase 7)
 
 > 상태 표기: `[ ]` 미착수 · `[~]` 진행 중 · `[x]` 완료 (검수 통과)
 
@@ -107,7 +107,33 @@
 - [ ] **T6-1. 실기기·크로스브라우저 수동 QA 및 성능 프로파일링**
   - 범위: Chrome/Safari/Firefox(데스크톱), iOS Safari, Android Chrome, macOS 네이티브 빌드 수동 플레이, 초기 로딩 시간·번들 크기·60fps·오디오 지연·화면 회전 점검
   - 완료 조건: 크리티컬/메이저 버그 0건, 아래 릴리스 게이트 체크리스트 전부 통과
-  - 진행: Chrome, macOS Safari, Playwright의 Firefox 테스트 빌드, iPhone Safari 시뮬레이터에서 전투 결과와 재도전을 확인했다. 정식 Firefox·Android Chrome 플레이, 모바일 실기기 및 macOS 장시간 플레이·성능 검수가 남았다.
+  - 진행: 데스크톱 Chrome·Safari·정식 Firefox, iPhone Safari 시뮬레이터, Android Chrome 에뮬레이터에서 전투 결과와 재도전을 확인했다. 모바일 실기기 검수와 macOS 장시간 플레이·성능 검수가 남았다.
+  - 검수 환경별 재현 단계와 성능 기록 방법은 [출시 검수 체크리스트](RELEASE_CHECKLIST.md)에 정리했다.
+
+### Phase 7. 상용 게임급 UI/UX 전면 개편 (프로토타입 탈피 트랙 · 상세: [UI_OVERHAUL_SPEC.md](UI_OVERHAUL_SPEC.md))
+- [x] **UI-1. 전용 게임 디자인 시스템 & 풀스크린 전투 HUD + 인라인 포탑 조작**
+  - 범위: `tactical_kit.dart` 커스텀 UI 키트(컷-코너 패널/버튼/세그먼트 바/전술 모달/앰비언트 배경), 기본 Material 3 컨트롤 제거, 3단 헤더 폐기 및 무스크롤 풀뷰포트(`1280×900` / `360×800` / `844×390`), `1x/2x` 배속 & 핫픽스 상시 노출, `전술 관리` 팝업 폐기 → 포탑 직접 클릭 인라인 팝오버
+  - 완료 조건: 3개 뷰포트 캡처에서 무스크롤·비겹침·기본 Material 미노출 확인 + 회귀 위젯 테스트 통과
+- [x] **UI-2. 전장 아트 고도화 & 웨이브 예고**
+  - 범위: `TurretPainter` Lv.1~3 외형 진화 + 발사 반동/머즐 플래시, 도구별 3종 고유 투사체, 스테이지별 무드 팔레트, 도로 방향 셰브론 & 핫픽스 냉각 필드, 레인 진입구 위협 예고 배지, 적 언더글로우·HQ 코어 펄스
+  - 완료 조건: Lv.1~3 비교·스테이지 무드·위협 예고 캡처 육안 검수 통과 + 모션 줄이기 호환 검증
+- [x] **UI-3. 타이틀 · 작전 파이프라인 노드맵 · 시네마틱 결과 · 전술 도감/설정**
+  - 범위: 라이브 디오라마 타이틀(`출격/이어하기` CTA), 연결된 작전 파이프라인 노드맵 + 브리핑 패널, 등급 스탬프/점수 카운트업/신기록 결과 화면, 시각 상성 매트릭스 도감 & 전술 설정 모달
+  - 완료 조건: 전 화면 캡처 육안 검수 + Chrome 풀 플레이 검증 통과
+
+### Phase 8. 출시 마감 폴리싱 (2.5D 캠퍼스 결함 수정 · 오디오 톤 매칭 · Git 정리)
+- [ ] **P0-0. 미커밋 작업 안전 커밋 및 `docs/visual-evidence/`(~95MB) 용량 정리**
+  - 완료 조건: `git status` 클린, 대표 비교 이미지 외 임시 캡처 정리
+- [ ] **P0-1. 밝은 전장 위 `DamagePopup`(`-3 약점` / `-1 저항`) 고대비 배지·오프셋 개선**
+  - 완료 조건: 3개 해상도 캡처에서 데미지 수치가 적/HP바와 겹치지 않고 선명히 가독됨
+- [ ] **P0-2. 모바일 세로 소품/라벨 겹침, 가로 티커 잘림 및 튜토리얼 문구 정비**
+  - 완료 조건: `360×800` 포탑-나무/라벨 비중첩, `844×390` 상태 티커 무잘림, 구버전 "왼쪽→오른쪽" 문구 교체 + 회귀 테스트 통과
+- [ ] **P0-3. 인게임 2.5D 캠퍼스 지형·소품 밀도 보강 (나무 다리, 벚꽃/화단, 바위·덤불, 워크숍 디테일)**
+  - 완료 조건: 타이틀 콘셉트 아트와 인게임 전장의 시각적 괴리 축소, 전투 가독성·비중첩 유지
+- [ ] **P0-4. 스테이지 선택·결과 화면 배경 패턴/밀도 보강**
+  - 완료 조건: 데스크톱/모바일 스테이지·결과 화면의 과도한 빈 여백 해소
+- [ ] **P1-1. 밝은 2.5D 캠퍼스 톤 BGM/SFX 리마스터링**
+  - 완료 조건: 경쾌한 24~32초 루프 BGM + 밝은 질감 SFX 반영, 웹/macOS 오디오 테스트 통과
 
 ---
 
@@ -119,6 +145,10 @@
 | **Sprint 2 (게임성·콘텐츠)** | `T2-1`, `T2-2`, `T2-3` | 2~5분 플레이 전략 루프, 다중 스테이지/등급, 4단계 인터랙티브 튜토리얼 |
 | **Sprint 3 (게임 필·아트·사운드)** | `T3-1`, `T3-2`, `T3-3` | 60fps VFX/피격 연출, BGM/SFX/햅틱, 커스텀 벡터 아트, 한글 폰트 번들 |
 | **Sprint 4 (출시 마감·QA)** | `T4-1` ~ `T4-3`, `T5-1` ~ `T5-3`, `T6-1` | 메타 UI, 로컬 저장, 단축키/접근성, 브랜딩/CI/배포, 크로스브라우저·실기기 QA |
+| **UI-Sprint 1** | `UI-1` | 풀뷰포트 전장, 전술 HUD, 인라인 포탑 조작 |
+| **UI-Sprint 2** | `UI-2` | 포탑·투사체 변형, 전장 색상, 위협 예고 |
+| **UI-Sprint 3** | `UI-3` | 출격, 작전 맵, 결과, 상성 도감·설정 |
+| **Polish (출시 마감)** | `P0-0` ~ `P0-4`, `P1-1` | Git 안전 커밋, 데미지 팝업·모바일 겹침/잘림 수정, 2.5D 캠퍼스 밀도 보강, 밝은 톤 사운드 |
 
 ---
 
@@ -151,6 +181,7 @@ fvm flutter build web --release --no-web-resources-cdn
 
 - [데스크톱 전투](visual-evidence/sprint1-desktop-combat.png)와 [일시정지](visual-evidence/sprint1-desktop-paused.png)에서 장비 라벨이 육각 프레임 아래에 놓이고, 사격선이 실제 표적에만 연결됨을 확인했다. 두 번째 행 좌표와 처치 직후 잔상은 회귀 테스트로 검증했다.
 - [360px 다중 위협](visual-evidence/sprint1-mobile-crowded.png), [승리](visual-evidence/sprint1-mobile-win.png), [패배](visual-evidence/sprint1-mobile-loss.png)에서 세 레인, 하단 상태 메시지, 조작 버튼을 확인했다. 모션 줄이기 동작은 위젯 테스트로 검증했다.
+- 완료 커밋 `dcca664`를 별도 작업 트리에서 재현했다. FVM Flutter 3.50.1로 분석 이슈 0건, 테스트 17개 통과와 캡처 전용 1개 스킵, Sprint 1 캡처 10장 및 웹 릴리스 빌드를 확인했다. 새 1280×900·360×800 이미지에서 프레임과 장비명 간격, 일시정지·빈 레인의 사격선 제거, 모바일 상태 메시지 가시성을 확인했다.
 
 Sprint 1 후속 전장 개편은 `battlefield-rework` 브랜치에 기록했다. 세 길을 단일 릴리스 본부에 연결하고, 유형별 몬스터가 걸어오는 동안 길 옆 포탑의 투사체가 날아가도록 했다. 기존 틱, 웨이브, 상성, 크레딧과 승패 규칙을 유지했다. [발사](visual-evidence/battlefield-desktop-combat.png), [명중](visual-evidence/battlefield-desktop-impact.png), [본부 문 접근](visual-evidence/battlefield-mobile-gate-approach.png), [무결성 감소](visual-evidence/battlefield-mobile-breach.png)를 위젯 플레이 프레임으로 검수했다.
 
@@ -187,10 +218,19 @@ Sprint 2 기준점 `a23c08b`의 세 길, 본부, 몬스터 이동, 투사체 타
 ### 출시 전 브라우저 플레이 검수
 
 - **macOS Safari 26.5.2**에서 빠른 훈련을 선택해 포탑 세 개를 배치하고 코어 8/8, S등급 2,500점으로 승리했다. 결과 화면의 재도전으로 웨이브·크레딧·포탑을 초기화한 뒤 다시 포탑을 놓고 발사까지 확인했다. 최종 수정 빌드를 새로고침한 뒤에도 최고 기록이 복원됐다. [승리 결과](visual-evidence/release-qa-safari-result.jpg) · [재도전 전투](visual-evidence/release-qa-safari-retry-combat.jpg)
-- **Playwright Firefox 159.0 테스트 빌드**에서 빠른 훈련을 코어 8/8, S등급 2,500점으로 마치고, 결과에서 재도전해 다시 배치하고 명중까지 확인했다. 정식 Firefox 160.0.1은 첫 실행 약관 동의 단계까지 확인했다. [승리 결과](visual-evidence/release-qa-firefox-result.jpg) · [Playwright 브라우저 문서](https://playwright.dev/docs/browsers)
+- **Playwright Firefox 159.0 테스트 빌드**에서 빠른 훈련을 코어 8/8, S등급 2,500점으로 마치고, 결과에서 재도전해 다시 배치하고 명중까지 확인했다. [승리 결과](visual-evidence/release-qa-firefox-result.jpg) · [Playwright 브라우저 문서](https://playwright.dev/docs/browsers)
+- **macOS 정식 Firefox 160.0.1**에서 빠른 훈련 표준을 선택해 세 포탑을 배치하고 투사체 발사를 확인했다. 3웨이브를 모두 막아 코어 8/8, S등급 2,500점으로 승리했다. 결과의 재도전 버튼을 누르면 1웨이브, 8크레딧, 빈 포탑 슬롯으로 돌아왔다.
 - **iPhone 17 Pro, iOS 26.0 Safari 시뮬레이터**에서 터치로 스테이지 선택, 세 포탑 배치, 3웨이브 승리(코어 8/8, S등급 2,500점)와 재도전을 확인했다. 첫 가로 회전에서 안전 영역을 제외한 폭과 전체 화면 폭이 서로 다른 레이아웃을 골라 전투 버튼이 사라졌다. 두 위치에서 같은 레이아웃 기준을 사용하도록 수정했다. 새로고침 후 최고 기록이 복원됐고 가로 방향에서 포탑 배치와 시작, 저항 명중을 다시 확인했다. [수정 후 가로 전투](visual-evidence/release-qa-ios-landscape-combat.jpg) · [Apple 시뮬레이터 문서](https://developer.apple.com/documentation/safari-developer-tools/installing-xcode-and-simulators)
-- **Android 16, Pixel 8 Pro 에뮬레이터**의 Chrome 133은 첫 실행 약관 동의 단계까지 확인했다. Android Chrome 플레이와 모바일 실기기에서의 화면 회전·성능·햅틱 검수가 남았다.
+- **Android 16, Pixel 8 Pro 에뮬레이터의 Chrome 133.0.6943.137**에서 터치로 빠른 훈련 표준을 선택하고 세 포탑을 배치했다. 적 이동, 투사체, 명중 피해 숫자를 확인했고, 3웨이브를 모두 막아 코어 8/8, S등급 2,500점으로 승리했다. 결과에서 재도전을 누르면 1웨이브, 8크레딧, 빈 포탑 슬롯으로 돌아왔다. 모바일 실기기에서의 화면 회전·성능·햅틱 검수가 남았다.
 - 가로 화면 안전 영역 회귀 테스트가 수정 전 실패하고 수정 후 통과했다. 정적 분석 이슈 0건, 일반 테스트 55개 통과(캡처 전용 1개 기본 스킵), 웹·macOS 릴리스 빌드와 웹 메타데이터 검증을 확인했다.
+
+### UI 개편 검수
+
+- UI-Sprint 1의 `ROUND=ui1` 캡처 7장을 확인했다. 1280×900, 360×800, 844×390에서 HUD, 세 경로, 커맨드 독이 스크롤 없이 표시된다. 포탑 직접 선택, 강화·교체·철거, Esc 닫기, 1.5배 텍스트와 배치를 위젯 테스트로 확인했다. [데스크톱 전투](visual-evidence/ui1-desktop-combat.png) · [모바일 포탑 조작](visual-evidence/ui1-mobile-popover.png) · [가로 포탑 조작](visual-evidence/ui1-landscape-popover.png)
+- UI-Sprint 2의 `ROUND=ui2` 캡처 6장을 확인했다. 포탑 1~3레벨, 3종 투사체, 트래픽 폭주와 빠른 훈련의 전장 색, 진입 예고와 핫픽스 냉각 구간을 비교했다. 모션 줄이기 상태의 도로 셰브론은 정적이다. [3종 투사체](visual-evidence/ui2-desktop-three-projectiles.png) · [포탑 레벨](visual-evidence/ui2-mobile-levels.png) · [가로 핫픽스](visual-evidence/ui2-landscape-hotfix.png) · [빠른 훈련](visual-evidence/ui2-mobile-drill-reduced-motion.png)
+- UI-Sprint 3의 `ROUND=ui3` 캡처 12장을 확인했다. 데스크톱과 모바일의 타이틀, 작전 맵, 상성 도감, 설정, 승리와 패배 화면을 검수했다. 1.5배·2배 텍스트 테스트를 통과했고, 주요 UI에서 기본 Material 버튼, 앱 바, 경고 모달, 진행 막대 사용을 제거했다. [작전 맵](visual-evidence/ui3-desktop-stages.png) · [모바일 상성 도감](visual-evidence/ui3-mobile-codex.png) · [모바일 결과](visual-evidence/ui3-mobile-win.png)
+- Chrome 첫 배포 표준에서 튜토리얼을 마치고 세 포탑을 Lv.3까지 올렸다. 1x·2x 전환과 핫픽스의 냉각 효과를 확인했고 코어 8/8, S등급 10,700점, 차단 95건, 총소비 49크레딧으로 승리했다. 다음 작전과 다시 접속한 뒤 이어하기로 막판 수정 러시에 진입했다. 포탑 미배치 패배에서는 코어 0/8과 마지막 침입 원인이 표시됐고, 재도전에서 1웨이브, 코어 8, 10크레딧, 빈 포탑 슬롯이 복원됐다. [강화](visual-evidence/ui3-chrome-upgrade-panel.jpg) · [핫픽스](visual-evidence/ui3-chrome-hotfix.jpg) · [승리](visual-evidence/ui3-chrome-result.jpg) · [다음 작전](visual-evidence/ui3-chrome-next.jpg) · [이어하기](visual-evidence/ui3-chrome-resume.jpg) · [패배](visual-evidence/ui3-chrome-loss.jpg) · [재도전](visual-evidence/ui3-chrome-retry.jpg)
+- FVM Flutter 3.50.1로 분석 이슈 0건, 일반 테스트 62개 통과와 캡처 전용 1개 스킵, 웹 릴리스 빌드와 메타데이터 검증, macOS 릴리스 빌드와 로컬 코드서명을 확인했다. UI 개편 빌드의 실기기 햅틱·화면 회전과 장시간 성능 측정, 원격 CI·운영 URL은 출시 전 확인할 항목으로 남았다.
 
 ### 출시 직전 최종 결정 사항 (추후 확정 필요)
 - [ ] **출시 타깃 확정**: Web 우선 출시 vs Web + macOS vs iOS/Android 스토어 동시 출시
