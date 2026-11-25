@@ -274,6 +274,7 @@ class _StageScreenState extends State<StageScreen> {
       child: LayoutBuilder(
         builder: (context, bounds) {
           final wide = bounds.maxWidth > 660;
+          final short = MediaQuery.sizeOf(context).height < 520;
           final pipeline = TacticalPanel(
             accent: _stage.accent,
             child: Column(
@@ -309,7 +310,7 @@ class _StageScreenState extends State<StageScreen> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: short ? 5 : 10),
                 for (final (index, stage) in GuardStage.campaign.indexed) ...[
                   if (index > 0)
                     Align(
@@ -320,18 +321,24 @@ class _StageScreenState extends State<StageScreen> {
                           color: _profile.isUnlocked(stage)
                               ? stage.accent
                               : tacticalEdge,
-                          child: const SizedBox(width: 2, height: 8),
+                          child: SizedBox(width: 2, height: short ? 4 : 8),
                         ),
                       ),
                     ),
                   _node(stage, formattedNumber: '0${index + 1}'),
                 ],
-                const SizedBox(height: 12),
+                SizedBox(height: short ? 6 : 12),
                 _node(GuardStage.drill, formattedNumber: 'sim'),
               ],
             ),
           );
-          final briefing = _briefing(showPreview: wide);
+          final briefing = _briefing(
+            previewHeight: wide
+                ? short
+                      ? 88
+                      : 214
+                : 0,
+          );
           return wide
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +399,7 @@ class _StageScreenState extends State<StageScreen> {
     );
   }
 
-  Widget _briefing({required bool showPreview}) {
+  Widget _briefing({required double previewHeight}) {
     final stage = _stage;
     final mode = _mode(stage);
     final allowed = _profile.isUnlocked(stage);
@@ -429,10 +436,10 @@ class _StageScreenState extends State<StageScreen> {
               height: 1.18,
             ),
           ),
-          if (showPreview) ...[
+          if (previewHeight > 0) ...[
             const SizedBox(height: 9),
             SizedBox(
-              height: 214,
+              height: previewHeight,
               child: TacticalPanel(
                 accent: stage.accent,
                 padding: const EdgeInsets.all(2),

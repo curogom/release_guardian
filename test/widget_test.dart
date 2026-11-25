@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
 import 'package:release_guardian/ui/widgets/battlefield_art.dart';
 import 'package:release_guardian/ui/widgets/enemy_actor.dart';
+import 'package:release_guardian/ui/widgets/combat_fx.dart';
 import 'package:release_guardian/ui/widgets/launch_map.dart';
 import 'package:release_guardian/ui/widgets/launch_scenery.dart';
 
@@ -186,15 +188,99 @@ void main() {
     final route =
         tester.widget<CustomPaint>(control('road-0')).painter!
             as LaunchRoadPainter;
+    final map = LaunchMap(tester.getSize(control('road-0')));
     await tester.pump(const Duration(milliseconds: 400));
     expect(
       tester.getTopLeft(traveler).dx,
       closeTo(
-        startX + route.route.point(0, .4).dx - route.route.point(0, .2).dx,
+        startX +
+            map.actorGround(route.route, 0, .4).dx -
+            map.actorGround(route.route, 0, .2).dx,
         .01,
       ),
     );
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'portrait campus props clear the turret controls and route labels',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        const ReleaseGuardianApp(initialStage: GuardStage.drill),
+      );
+      final props = find.byWidgetPredicate(
+        (widget) => switch (widget) {
+          Positioned(key: ValueKey<String>(value: final name)) =>
+            name.startsWith('scenery-'),
+          _ => false,
+        },
+      );
+      expect(props, findsAtLeastNWidgets(7));
+      for (final landmark in [4, 9, 12, 13, 14]) {
+        expect(control('scenery-$landmark'), findsOneWidget);
+      }
+      final sockets = [
+        for (var lane = 0; lane < GuardGame.laneCount; lane++) ...[
+          tester.getRect(control('turret-$lane')),
+          tester.getRect(control('defense-label-$lane')),
+          tester.getRect(control('lane-heading-$lane')),
+        ],
+      ];
+      for (final prop in props.evaluate()) {
+        final bounds = tester.getRect(find.byKey(prop.widget.key!));
+        expect(
+          sockets.any(bounds.overlaps),
+          isFalse,
+          reason: '${prop.widget.key}',
+        );
+      }
+      expect(
+        tester.getRect(control('lane-heading-1')).top,
+        greaterThan(tester.getRect(control('turret-1')).bottom),
+      );
+      await tapControl(tester, 'start');
+      final portal = tester.getRect(control('entrance-0-0'));
+      final arch = Rect.fromLTRB(
+        portal.center.dx - portal.width * .31,
+        portal.top,
+        portal.center.dx + portal.width * .40,
+        portal.center.dy,
+      );
+      expect(tester.getRect(control('enemy-health-0')).overlaps(arch), isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('landscape status shows the complete start message at 1.5x', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(844, 390);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
+    await tapControl(tester, 'start');
+    final status = control('status-text');
+    expect(tester.widget<Text>(status).data, '1단계 시작: 초록불의 함정');
+    expect(
+      tester.renderObject<RenderParagraph>(status).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester
+          .getRect(control('status-message'))
+          .overlaps(tester.getRect(control('tool-ci'))),
+      isFalse,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -376,6 +462,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 175));
     expect(projectiles, findsNothing);
     expect(tester.widget<EnemyActor>(actor).health, 3);
+    expect(find.byType(DamagePopup), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(DamagePopup)).bottom,
+      lessThan(tester.getRect(control('enemy-health-0')).top),
+    );
     final impacts = find.byWidgetPredicate(
       (widget) => widget is CustomPaint && widget.painter is ImpactPainter,
     );

@@ -16,7 +16,8 @@ void main() {
     const round = String.fromEnvironment('ROUND', defaultValue: 'review');
     const ui1 = round == 'ui1';
     const ui2 = round == 'ui2';
-    const depth = round == 'launch-25d' || round == 'launch-ground';
+    const polish = round == 'polish';
+    const depth = round == 'launch-25d' || round == 'launch-ground' || polish;
     const launch = round == 'launch' || depth;
     const ui3 = round == 'ui3' || launch;
     const sprint4 = bool.fromEnvironment('SPRINT_4');
@@ -241,6 +242,11 @@ void main() {
       await routeFrame();
       await tap('stage-node-drill');
       await capture('mobile-stages');
+      if (polish) {
+        tester.view.physicalSize = const Size(844, 390);
+        await tester.pump();
+        await capture('landscape-stages');
+      }
       tester.view.physicalSize = const Size(1280, 900);
       await tester.pump();
       await capture('desktop-stages');
@@ -256,6 +262,7 @@ void main() {
           'desktop-combat',
           elapsed: const Duration(milliseconds: 130),
         );
+        if (polish) expect(find.text('-3 약점'), findsOneWidget);
         tester.view.physicalSize = const Size(360, 800);
         await tester.pump();
         await capture('mobile-combat', elapsed: Duration.zero);
@@ -265,6 +272,11 @@ void main() {
           tester.view.physicalSize = const Size(844, 390);
           await tester.pump();
           await capture('landscape-combat', elapsed: Duration.zero);
+          if (polish) {
+            for (final landmark in [4, 9, 12, 13, 14]) {
+              expect(find.byKey(Key('scenery-$landmark')), findsOneWidget);
+            }
+          }
           tester.platformDispatcher.clearTextScaleFactorTestValue();
         }
         tester.view.physicalSize = const Size(1280, 900);
@@ -281,6 +293,11 @@ void main() {
       expect(find.text('NEW RECORD'), findsOneWidget);
       expect(find.text('2500점'), findsOneWidget);
       await capture('desktop-win');
+      if (polish) {
+        tester.view.physicalSize = const Size(844, 390);
+        await tester.pump();
+        await capture('landscape-win');
+      }
       tester.view.physicalSize = const Size(360, 800);
       await tester.pump();
       await capture('mobile-win');
@@ -299,6 +316,26 @@ void main() {
       tester.view.physicalSize = const Size(1280, 900);
       await tester.pump();
       await capture('desktop-loss');
+      if (polish) {
+        await tap('result-retry');
+        await routeFrame();
+        await tap('tool-review');
+        await tap('lane-0');
+        await tap('start');
+        await capture(
+          'desktop-resist',
+          elapsed: const Duration(milliseconds: 130),
+        );
+        expect(find.text('-1 저항'), findsOneWidget);
+        tester.view.physicalSize = const Size(360, 800);
+        await tester.pump();
+        await capture('mobile-resist', elapsed: Duration.zero);
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        tester.view.physicalSize = const Size(844, 390);
+        await tester.pump();
+        await capture('landscape-resist', elapsed: Duration.zero);
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+      }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       return;

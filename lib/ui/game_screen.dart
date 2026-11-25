@@ -13,9 +13,11 @@ import '../state/guard_controller.dart';
 import '../state/player_profile.dart';
 import 'battle_effects.dart';
 import 'result_screen.dart';
+import 'theme/arena_style.dart';
 import 'widgets/arena_field.dart';
 import 'widgets/audio_controls.dart';
 import 'widgets/battlefield_art.dart';
+import 'widgets/campus_contours.dart';
 import 'widgets/game_board.dart';
 import 'widgets/game_controls.dart';
 import 'widgets/game_hud.dart';
@@ -447,12 +449,29 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ),
-              const DecoratedBox(
+              DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0x62fff4cf), Color(0x2770904d)],
+                    colors: [
+                      const Color(0x62fff4cf),
+                      Color.lerp(
+                        const Color(0xff70904d),
+                        controller.game.stage.accent,
+                        .20,
+                      )!.withValues(alpha: .19),
+                    ],
+                  ),
+                ),
+              ),
+              IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: CampusContoursPainter(
+                      controller.game.stage.accent,
+                      faint: true,
+                    ),
                   ),
                 ),
               ),

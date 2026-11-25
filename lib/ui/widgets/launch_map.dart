@@ -38,6 +38,8 @@ class LaunchMap {
   late final double coreRadius;
   late final List<LaunchRoute> routes;
 
+  double get roadWidth => (size.shortestSide * .074).clamp(20.0, 46.0);
+
   double unitScale(Offset ground) =>
       (size.shortestSide / 410).clamp(1.0, 1.45) *
       lerpDouble(.87, 1.15, camera.depthAt(ground))!;
@@ -50,6 +52,41 @@ class LaunchMap {
   );
 
   Offset _at(double x, double y) => camera.project(x, y);
+
+  Offset laneLabelAnchor(int lane) {
+    final socket = routes[lane].socket;
+    final scale = unitScale(socket);
+    return switch (lane) {
+      1 when size.height < 390 => socket.translate(53 * scale, -23 * scale),
+      1 => socket.translate(0, 21.5 * scale + 25),
+      2 => socket.translate(-48 * scale, 5 * scale),
+      _ => socket.translate(0, -21.5 * scale - 17),
+    };
+  }
+
+  Iterable<Rect> socketAreas(int lane) sync* {
+    final socket = routes[lane].socket;
+    final scale = unitScale(socket);
+    final halfTurret = 21.5 * scale;
+    final halfWidth = 37 * scale;
+    yield Rect.fromLTRB(
+      socket.dx - halfWidth,
+      socket.dy - halfTurret,
+      socket.dx + halfWidth,
+      socket.dy + halfTurret + 23,
+    );
+    final label = laneLabelAnchor(lane);
+    yield Rect.fromLTWH(label.dx - 38, label.dy, 76, 15);
+  }
+
+  /// The portal occupies the first pixels of the path. Render the unit on the
+  /// road just outside it, then converge to the unchanged shared approach.
+  Offset actorGround(LaunchRoute route, int entry, double progress) =>
+      route.point(
+        entry,
+        progress,
+        entranceGap: 48 * unitScale(route.entrances[entry]),
+      );
 }
 
 /// Elevated pieces use a screen-space vertical axis above a shared ground plane.
@@ -110,14 +147,17 @@ class LaunchRoute {
       );
   }
 
-  Offset point(int entry, double progress) {
+  Offset point(int entry, double progress, {double entranceGap = 0}) {
     final beforeJoin = progress < jointProgress;
     final metric = beforeJoin ? _branchMetrics[entry] : _approachMetric;
     final fraction = beforeJoin
         ? progress / jointProgress
         : (progress - jointProgress) / (1 - jointProgress);
+    final start = beforeJoin ? math.min(entranceGap, metric.length * .45) : 0.0;
     return metric
-        .getTangentForOffset(metric.length * fraction.clamp(0.0, 1.0))!
+        .getTangentForOffset(
+          start + (metric.length - start) * fraction.clamp(0.0, 1.0),
+        )!
         .position;
   }
 
@@ -131,6 +171,28 @@ class LaunchRoute {
   }
 }
 
+Path campusStream(LaunchCamera camera) {
+  final p = camera.project;
+  final start = p(-.25, .04);
+  final inlet = p(.24, .10);
+  final firstBend = p(.20, .23);
+  final bend = p(.28, .36);
+  final outerBend = p(.32, .44);
+  final outlet = p(.04, .56);
+  final finish = p(-.24, .62);
+  return Path()
+    ..moveTo(start.dx, start.dy)
+    ..cubicTo(inlet.dx, inlet.dy, firstBend.dx, firstBend.dy, bend.dx, bend.dy)
+    ..cubicTo(
+      outerBend.dx,
+      outerBend.dy,
+      outlet.dx,
+      outlet.dy,
+      finish.dx,
+      finish.dy,
+    );
+}
+
 class LaunchStreamPainter extends CustomPainter {
   const LaunchStreamPainter(this.camera);
 
@@ -138,32 +200,7 @@ class LaunchStreamPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = camera.project;
-    final start = p(-.25, .04);
-    final inlet = p(.24, .10);
-    final firstBend = p(.20, .23);
-    final bend = p(.28, .36);
-    final outerBend = p(.32, .44);
-    final outlet = p(.04, .56);
-    final finish = p(-.24, .62);
-    final water = Path()
-      ..moveTo(start.dx, start.dy)
-      ..cubicTo(
-        inlet.dx,
-        inlet.dy,
-        firstBend.dx,
-        firstBend.dy,
-        bend.dx,
-        bend.dy,
-      )
-      ..cubicTo(
-        outerBend.dx,
-        outerBend.dy,
-        outlet.dx,
-        outlet.dy,
-        finish.dx,
-        finish.dy,
-      );
+    final water = campusStream(camera);
     final bank = Paint()
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;

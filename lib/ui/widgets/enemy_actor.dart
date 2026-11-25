@@ -68,6 +68,7 @@ class EnemyActor extends StatelessWidget {
             children: [
               if (labelAbove) label,
               SizedBox(
+                key: Key('enemy-health-${threat.id}'),
                 width: 25,
                 height: 4,
                 child: DecoratedBox(

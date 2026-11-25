@@ -58,6 +58,7 @@ class CommandDock extends StatelessWidget {
         controller: controller,
         frame: frame,
         compact: true,
+        wrapCompact: side,
       );
       return TacticalPanel(
         key: const Key('quick-controls'),

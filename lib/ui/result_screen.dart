@@ -28,20 +28,22 @@ class ResultScreen extends StatelessWidget {
     final report = game.report!;
     final won = game.phase == GamePhase.won;
     final color = won ? game.stage.accent : red;
+    final short = MediaQuery.sizeOf(context).height < 520;
     final reduced = reduceMotion || MediaQuery.disableAnimationsOf(context);
     void retry() => Navigator.pop(context, ResultAction.retry);
     final page = CampaignPage(
       title: '전투 결과',
       accent: color,
       center: true,
+      debrief: true,
       child: Align(
         alignment: Alignment.center,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 830),
+          constraints: const BoxConstraints(maxWidth: 890),
           child: TacticalPanel(
             selected: true,
             accent: color,
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(short ? 12 : 16),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: reduced ? 1 : 0, end: 1),
               duration: reduced
@@ -55,6 +57,7 @@ class ResultScreen extends StatelessWidget {
                     color: color,
                     grade: report.grade,
                     compact: compact,
+                    short: short,
                     progress: progress,
                   );
                   final headline = Column(
@@ -68,7 +71,7 @@ class ResultScreen extends StatelessWidget {
                         textAlign: compact ? TextAlign.center : TextAlign.start,
                         style: TextStyle(
                           color: color,
-                          fontSize: compact ? 26 : 39,
+                          fontSize: compact || short ? 26 : 39,
                           fontWeight: FontWeight.w900,
                           height: 1.14,
                         ),
@@ -141,7 +144,7 @@ class ResultScreen extends StatelessWidget {
                             Expanded(child: headline),
                           ],
                         ),
-                      const SizedBox(height: 15),
+                      SizedBox(height: short ? 9 : 15),
                       Row(
                         key: const Key('result-statistics'),
                         children: [
@@ -181,7 +184,7 @@ class ResultScreen extends StatelessWidget {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 14),
+                      SizedBox(height: short ? 8 : 14),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -249,17 +252,19 @@ class _ResultStamp extends StatelessWidget {
     required this.color,
     required this.grade,
     required this.compact,
+    required this.short,
     required this.progress,
   });
 
   final Color color;
   final String? grade;
   final bool compact;
+  final bool short;
   final double progress;
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 105.0 : 176.0;
+    final size = compact ? 105.0 : (short ? 132.0 : 176.0);
     final rank = grade;
     return Transform.scale(
       scale: .78 + .22 * progress,
@@ -274,7 +279,7 @@ class _ResultStamp extends StatelessWidget {
                   ? Text(
                       rank,
                       style: TextStyle(
-                        fontSize: compact ? 52 : 89,
+                        fontSize: size * .5,
                         color: color,
                         fontWeight: FontWeight.w900,
                         height: 1,

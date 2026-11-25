@@ -3,14 +3,14 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../battle_effects.dart';
-import '../theme/guardian_theme.dart';
 import 'battlefield_art.dart';
 import 'tactical_kit.dart';
 
 class DamagePopup extends StatelessWidget {
   const DamagePopup({super.key, required this.hit, required this.age});
 
-  static const width = 76.0;
+  static const width = 84.0;
+  static const height = 24.0;
   final HitEffect hit;
   final double age;
 
@@ -18,21 +18,43 @@ class DamagePopup extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
       width: width,
+      height: height,
       child: Opacity(
         opacity: 1 - ((age - .45) / .55).clamp(0, 1),
-        child: Text(
-          '-${hit.shot.damage} ${hit.shot.matched ? '약점' : '저항'}',
-          maxLines: 1,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: hit.shot.matched ? amber : const Color(0xffb5d1fe),
-            fontSize: 12,
-            fontFeatures: tacticalNumbers,
-            fontWeight: FontWeight.w900,
-            shadows: const [
-              Shadow(color: Colors.black, blurRadius: 3, offset: Offset(0, 1)),
-              Shadow(color: Colors.black, blurRadius: 5),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xfffffcf2),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: hit.shot.matched
+                  ? const Color(0xffb47827)
+                  : const Color(0xff53718a),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x37503224),
+                blurRadius: 3,
+                offset: Offset(0, 2),
+              ),
             ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '-${hit.shot.damage} ${hit.shot.matched ? '약점' : '저항'}',
+                maxLines: 1,
+                style: TextStyle(
+                  color: hit.shot.matched
+                      ? const Color(0xff713908)
+                      : const Color(0xff294a63),
+                  fontSize: 13,
+                  fontFeatures: tacticalNumbers,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -193,24 +193,35 @@ class ArenaLane {
         yield LaunchPiece(depth: double.infinity, child: item);
       }
     }
+    final heading = map.laneLabelAnchor(lane);
     yield LaunchPiece(
       depth: double.infinity,
       child: Positioned(
-        left: route.socket.dx - 50,
-        top: route.socket.dy - turretHeight / 2 - 14,
+        left: heading.dx - 50,
+        top: heading.dy,
         width: 100,
         height: 15,
         child: IgnorePointer(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              game.laneSlowed(lane)
-                  ? '${laneNames[lane]} · 핫픽스'
-                  : laneNames[lane],
-              style: const TextStyle(
-                color: ink,
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: panel,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: Text(
+                  game.laneSlowed(lane)
+                      ? '${laneNames[lane]} · 핫픽스'
+                      : laneNames[lane],
+                  key: Key('lane-heading-$lane'),
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
             ),
           ),
@@ -358,9 +369,17 @@ class ArenaLane {
       lerpDouble(arrival.progress, 1, frame / BattlefieldTiming.gateArrival)!;
 
   Offset _contact(int entry, double progress) {
-    final ground = route.point(entry, progress);
+    final ground = map.actorGround(route, entry, progress);
     return ground.translate(0, -9 * map.unitScale(ground));
   }
+
+  bool _behindCapsule(Offset point) =>
+      lane == 0 && map.capsuleBounds.contains(point.translate(0, -20));
+
+  double _actorTop(Offset point) =>
+      point.dy -
+      (_behindCapsule(point) ? 13 : 0) -
+      (6 + 30 * map.unitScale(point));
 
   Iterable<Widget> _showEffect(
     EffectFrame sample,
@@ -400,14 +419,35 @@ class ArenaLane {
         );
       }
       if (identical(effect, latestHit)) {
+        final hitGround = map.actorGround(
+          route,
+          effect.shot.target.entry,
+          effect.roadProgress,
+        );
+        final active = controller.game.threats
+            .where((threat) => threat.id == effect.shot.threatId)
+            .firstOrNull;
+        final visibleGround = active == null
+            ? hitGround
+            : map.actorGround(route, active.entry, _progress(active));
         yield Positioned(
-          left: (contact.dx - DamagePopup.width / 2).clamp(
+          left: (visibleGround.dx - DamagePopup.width / 2).clamp(
             2,
             math.max(2.0, map.size.width - DamagePopup.width - 2),
           ),
-          top: math.max(18, contact.dy - 18 - 13 * age),
+          top: math.max(
+            4.0,
+            math.min(_actorTop(hitGround), _actorTop(visibleGround)) -
+                DamagePopup.height -
+                8 -
+                7 * age,
+          ),
           child: IgnorePointer(
-            child: DamagePopup(hit: effect, age: age),
+            child: DamagePopup(
+              key: Key('damage-${effect.shot.threatId}'),
+              hit: effect,
+              age: age,
+            ),
           ),
         );
       }
@@ -420,12 +460,11 @@ class ArenaLane {
     required int health,
     bool hit = false,
   }) {
-    final location = route.point(threat.entry, progress);
+    final location = map.actorGround(route, threat.entry, progress);
     final scale = map.unitScale(location);
     final width = LaneGeometry.actorWidth;
     final left = location.dx - width / 2;
-    final behindCapsule =
-        lane == 0 && map.capsuleBounds.contains(location.translate(0, -20));
+    final behindCapsule = _behindCapsule(location);
     final labelLeft =
         (behindCapsule ? map.capsuleBounds.left - width - 5 : left).clamp(
           4.0,
@@ -434,8 +473,10 @@ class ArenaLane {
     final facing =
         route.point(threat.entry, (progress + .012).clamp(0.0, 1.0)) -
         route.point(threat.entry, (progress - .012).clamp(0.0, 1.0));
+    final portal = route.entrances[threat.entry];
+    final nearEntrance = (location - portal).distance < 59 * scale;
     return LaunchPiece(
-      depth: location.dy,
+      depth: nearEntrance ? math.max(location.dy, portal.dy + .1) : location.dy,
       shadow: (
         ground: location,
         footprint: Size(26 * scale, 10 * scale),
@@ -444,7 +485,7 @@ class ArenaLane {
       child: Positioned(
         key: ValueKey(threat.id),
         left: left,
-        top: location.dy - (behindCapsule ? 13 : 0) - (6 + 30 * scale),
+        top: _actorTop(location),
         child: EnemyActor(
           threat: threat,
           health: health,

@@ -58,7 +58,7 @@ class ArenaField extends StatelessWidget {
                   key: Key('road-$lane'),
                   painter: LaunchRoadPainter(
                     route,
-                    width: (map.size.shortestSide * .074).clamp(20.0, 46.0),
+                    width: map.roadWidth,
                     highlight:
                         game.laneSlowed(lane) ||
                             (hotfixTargeting && game.canHotfix(lane))
