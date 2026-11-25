@@ -70,7 +70,7 @@ class StatusMessage extends StatelessWidget {
         key: const Key('status-message'),
         width: double.infinity,
         padding: EdgeInsets.symmetric(
-          horizontal: 10,
+          horizontal: wrapCompact ? 6 : 10,
           vertical: compact ? 3 : 8,
         ),
         decoration: BoxDecoration(
@@ -87,7 +87,7 @@ class StatusMessage extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: stateColor ?? muted,
-              fontSize: 11,
+              fontSize: wrapCompact ? 10 : 11,
               fontFeatures: tacticalNumbers,
               height: 1.22,
             ),

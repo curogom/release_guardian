@@ -5,7 +5,10 @@ from array import array
 from math import exp, pi, sin
 from pathlib import Path
 from random import Random
+import shutil
+import subprocess
 from sys import byteorder
+import tempfile
 import wave
 
 RATE = 24000
@@ -116,7 +119,39 @@ def music():
         if index in (3, 7, 11):
             tone(dst, start + 3.65 * beat, .45, hz(chord[-1] + 12),
                  .052, "glass", decay=2.0, wrap=True)
-    wav("uplink", dst, .51)
+    m4a("uplink", dst, .51)
+
+
+def m4a(name, samples, peak):
+    gain = peak / max(.001, max(map(abs, samples)))
+    pcm = array("h", (round(sample * gain * 32767) for sample in samples))
+    if byteorder != "little":
+        pcm.byteswap()
+    target = OUT / f"{name}.m4a"
+    legacy_wav = OUT / f"{name}.wav"
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = Path(tmp) / f"{name}.wav"
+        with wave.open(str(raw), "wb") as output:
+            output.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
+            output.writeframes(pcm.tobytes())
+        if shutil.which("ffmpeg"):
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error", "-i", str(raw),
+                    "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart",
+                    str(target),
+                ],
+                check=True,
+            )
+        elif shutil.which("afconvert"):
+            subprocess.run(
+                ["afconvert", "-f", "m4af", "-d", "aac", str(raw), str(target)],
+                check=True,
+            )
+        else:
+            raise RuntimeError("ffmpeg or afconvert is required to encode uplink.m4a")
+    if legacy_wav.exists():
+        legacy_wav.unlink()
 
 
 def main():

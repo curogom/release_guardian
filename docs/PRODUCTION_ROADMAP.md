@@ -133,9 +133,12 @@
 - [x] **P0-4. 스테이지 선택과 결과 화면 마감**
   - 작전 맵에 등고선을 적용하고 결과 패널 뒤에 흐림 처리한 캠퍼스 배경을 넣었다. 844×390에서 작전 개시와 재도전 버튼을 첫 화면에서 확인했다.
 - [x] **P1-1. 밝은 캠퍼스 톤 오디오 리마스터링**
-  - 30초 루프 1개와 효과음 13개를 합성했다. Chrome 실전에서 Web Audio의 배경음·효과음 동작을 확인했다. macOS 릴리스 번들에 같은 14개 파일이 포함됐고, AVAudioPlayer에서 각 파일의 재생을 확인했다.
+  - 30초 루프 1개(`uplink.m4a`, 64kbps AAC, 255KB — 기존 1.4MB WAV 대비 82% 경량화)와 효과음 WAV 13개를 합성했다. Chrome 실전에서 Web Audio의 배경음·효과음 동작을 확인했고, `uplink.m4a`의 macOS `AVAudioPlayer` 30.0초 로드와 `verify_web_release.py` 자산 검증을 통과했다.
+- [x] **P2-1. 미세 디테일링 마감 (모바일 가로 티커 어절 보정 + BGM 경량화)**
+  - `StatusMessage`(`wrapCompact`) 좌우 패딩(`6px`)·폰트(`10px`) 보정으로 `844×390` 가로 전투 티커의 한국어 어절 중간 끊김(`초록불 / 의 함정`)을 `초록불의 / 함정`으로 개선했다.
+  - `uplink.wav`(1.4MB)를 `uplink.m4a`(255KB)로 전환해 `assets/audio/` 전체 용량을 `1.6MB → 528KB`로 줄였다. 세부 맥락은 [CODEX_HANDOFF.md](CODEX_HANDOFF.md)에 기록했다.
 
-Flutter 3.50.1(FVM)에서 정적 분석, 전체 테스트 67개, 별도 `polish` 캡처 테스트, 웹 릴리스 빌드가 통과했다. 1280×900·360×800·844×390 화면을 직접 검수했다. [해상도별 캡처](visual-evidence/README.md)
+Flutter 3.50.1(FVM)에서 정적 분석, 전체 테스트 67개, 별도 `polish` 캡처 테스트, 웹 릴리스 빌드 및 `verify_web_release.py`가 모두 통과했다. 1280×900·360×800·844×390 화면을 직접 검수했다. [해상도별 캡처](visual-evidence/README.md)
 
 ---
 

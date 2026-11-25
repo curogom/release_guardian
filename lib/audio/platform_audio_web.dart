@@ -68,8 +68,8 @@ class _WebAudioOutput implements AudioOutput {
     await setMix(mix);
     if (_music != null) return;
 
-    Future<_Buffer> decode(String name) async {
-      final data = await rootBundle.load('assets/audio/$name.wav');
+    Future<_Buffer> decode(String name, {String ext = 'wav'}) async {
+      final data = await rootBundle.load('assets/audio/$name.$ext');
       return context
           .decodeAudioData(
             Uint8List.fromList(
@@ -80,7 +80,7 @@ class _WebAudioOutput implements AudioOutput {
     }
 
     final clips = await Future.wait([
-      decode('uplink'),
+      decode('uplink', ext: 'm4a'),
       for (final sound in GameSound.values) decode(sound.name),
     ]);
     if (_disposed) return;

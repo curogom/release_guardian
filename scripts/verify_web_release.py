@@ -56,7 +56,7 @@ def verify(build, base_path, site_url):
             raise ValueError(f"Wrong dimensions for {icon['src']}")
     if png_size(build / "favicon.png") != (64, 64):
         raise ValueError("Wrong favicon dimensions")
-    for path in ("flutter_bootstrap.js", "main.dart.js", "version.json", "assets/assets/audio/uplink.wav"):
+    for path in ("flutter_bootstrap.js", "main.dart.js", "version.json", "assets/assets/audio/uplink.m4a"):
         if not (build / path).is_file():
             raise ValueError(f"Missing web asset: {path}")
 

@@ -38,8 +38,8 @@ private final class GuardianAudio {
     }
   }
 
-  private func player(_ name: String) throws -> AVAudioPlayer {
-    let asset = "assets/audio/\(name).wav"
+  private func player(_ name: String, ext: String = "wav") throws -> AVAudioPlayer {
+    let asset = "assets/audio/\(name).\(ext)"
     let key = registrar.lookupKey(forAsset: asset)
     let bundled = Bundle.main.bundleURL
       .appendingPathComponent("Contents/Frameworks/App.framework/Resources/flutter_assets")
@@ -62,7 +62,7 @@ private final class GuardianAudio {
       switch call.method {
       case "start":
         if music == nil {
-          music = try player("uplink")
+          music = try player("uplink", ext: "m4a")
           music?.numberOfLoops = -1
           mix(values)
           guard music?.play() == true else {
