@@ -48,17 +48,9 @@ fvm flutter build web --release --no-web-resources-cdn
 
 ## 비주얼 검토
 
-- [반복 개선과 최종 기준 판정](docs/VISUAL_REVIEW.md)
-- [이전/이후 이미지 검토 페이지](docs/visual-review.html)
-- [새 전장의 투사체](docs/visual-evidence/battlefield-desktop-combat.png) · [360px 명중 장면](docs/visual-evidence/battlefield-mobile-impact.png)
-- [Sprint 2 혼합 웨이브](docs/visual-evidence/sprint2-desktop-mixed-wave.png) · [360px 전술 관리](docs/visual-evidence/sprint2-mobile-tactics.png) · [결과](docs/visual-evidence/sprint2-mobile-win.png)
-- [Sprint 3 저항 표시](docs/visual-evidence/sprint3-desktop-resist.png) · [360px 파괴](docs/visual-evidence/sprint3-mobile-destroy.png) · [본부 누출](docs/visual-evidence/sprint3-mobile-breach-vfx.png)
-- [Sprint 4 타이틀](docs/visual-evidence/sprint4-desktop-title.png) · [스테이지 목록](docs/visual-evidence/sprint4-mobile-stages.png) · [전투 결과](docs/visual-evidence/sprint4-desktop-result.png)
-- 360px 고정 하단 조작과 모션 감소를 지원한다. 실제 Flutter 프레임 캡처는 `fvm flutter test test/visual_capture_test.dart --dart-define=CAPTURE=true --dart-define=ROUND=review`로 재현한다(macOS).
-- `docs/visual-evidence/`에는 인계 당시 이미지와 스프린트 검수에 쓴 캡처를 보존한다. 로컬 재검토용 `review-*.png`는 Git에서 제외한다. 새 검수 기록에는 별도의 `ROUND` 이름을 사용한다.
-- Sprint 2 작전의 캡처는 같은 테스트에 `--dart-define=SPRINT_2=true`를 추가해 재현한다.
-- Sprint 3 캡처는 같은 테스트에 `--dart-define=SPRINT_3=true --dart-define=ROUND=sprint3`를 사용한다. [아트·사운드·폰트 출처](docs/ASSET_LICENSES.md)
-- Sprint 4 캡처는 `--dart-define=SPRINT_4=true --dart-define=ROUND=sprint4`를 사용한다.
+- [캠퍼스 기준 전투](docs/visual-evidence/launch-ground-desktop-combat.png) · [모바일 세로](docs/visual-evidence/launch-ground-mobile-combat.png) · [모바일 가로](docs/visual-evidence/launch-ground-landscape-combat.png)
+- [대표 캡처·이전 기록 복구 방법](docs/visual-evidence/README.md) · [이전 라운드 검수 기록](docs/VISUAL_REVIEW.md)
+- 실제 Flutter 프레임은 `fvm flutter test test/visual_capture_test.dart --dart-define=CAPTURE=true --dart-define=ROUND=review`로 재현한다.
 
 ## Git 작업 방식
 

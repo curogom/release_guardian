@@ -11,4 +11,12 @@
 build/
 coverage/
 macos/Flutter/ephemeral/
-/docs/visual-evidence/review-*.png
+
+# Visual test output is local. Keep the comparison baseline and selected QA frames.
+/docs/visual-evidence/*.png
+/docs/visual-evidence/*.jpg
+!/docs/visual-evidence/launch-ground-*-combat.png
+!/docs/visual-evidence/polish-*-combat.png
+!/docs/visual-evidence/polish-*-resist.png
+!/docs/visual-evidence/polish-*-stages.png
+!/docs/visual-evidence/polish-*-win.png

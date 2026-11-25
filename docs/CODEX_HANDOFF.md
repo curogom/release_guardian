@@ -12,7 +12,7 @@
 
 - [루프별 검토와 판정](VISUAL_REVIEW.md)
 - [전후 이미지 비교](visual-review.html)
-- [최종 360px 다중 위협 화면](visual-evidence/final-mobile-crowded.png)
+- 최종 360px 다중 위협 화면 (`final-mobile-crowded.png`)
 
 플레이는 `fvm flutter run -d chrome`으로 시작한다. macOS에서 캡처를 재현하려면 `fvm flutter test test/visual_capture_test.dart --dart-define=CAPTURE=true --dart-define=ROUND=review`를 실행한다.
 

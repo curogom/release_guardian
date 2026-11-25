@@ -2,7 +2,7 @@
 
 2026-11-23 · 기존 `/Users/curogom/dev/release_guardian`에서 작업. Flutter 3.50.1 / Dart 3.14.0, material_ui 유지.
 
-[이미지 비교 페이지](visual-review.html) · [최종 모바일 첫 화면](visual-evidence/final-mobile-ready.png) · [최종 데스크톱 전투](visual-evidence/final-desktop-combat.png)
+[이미지 비교 페이지](visual-review.html) · 최종 모바일 첫 화면 (`final-mobile-ready.png`) · 최종 데스크톱 전투 (`final-desktop-combat.png`)
 
 ## 아트 방향
 

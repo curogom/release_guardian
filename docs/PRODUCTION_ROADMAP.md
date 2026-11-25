@@ -179,11 +179,11 @@ fvm flutter build web --release --no-web-resources-cdn
 
 2026-11-23 Sprint 1 검수. 초기 인덱스는 `cab9292`, 인계 작업 트리는 `768ea61`에 보존했다. FVM Flutter 3.50.1에서 분석 이슈 0건, 일반 테스트 17개 통과(캡처 전용 1개 기본 스킵), `ROUND=sprint1` 캡처 테스트 1개 통과 및 PNG 10장 생성, 웹 릴리스 빌드 성공. Chrome에서 장비 배치와 웨이브 사이 재배치를 진행해 무결성 8의 승리를 확인했다.
 
-- [데스크톱 전투](visual-evidence/sprint1-desktop-combat.png)와 [일시정지](visual-evidence/sprint1-desktop-paused.png)에서 장비 라벨이 육각 프레임 아래에 놓이고, 사격선이 실제 표적에만 연결됨을 확인했다. 두 번째 행 좌표와 처치 직후 잔상은 회귀 테스트로 검증했다.
-- [360px 다중 위협](visual-evidence/sprint1-mobile-crowded.png), [승리](visual-evidence/sprint1-mobile-win.png), [패배](visual-evidence/sprint1-mobile-loss.png)에서 세 레인, 하단 상태 메시지, 조작 버튼을 확인했다. 모션 줄이기 동작은 위젯 테스트로 검증했다.
+- 데스크톱 전투 (`sprint1-desktop-combat.png`)와 일시정지 (`sprint1-desktop-paused.png`)에서 장비 라벨이 육각 프레임 아래에 놓이고, 사격선이 실제 표적에만 연결됨을 확인했다. 두 번째 행 좌표와 처치 직후 잔상은 회귀 테스트로 검증했다.
+- 360px 다중 위협 (`sprint1-mobile-crowded.png`), 승리 (`sprint1-mobile-win.png`), 패배 (`sprint1-mobile-loss.png`)에서 세 레인, 하단 상태 메시지, 조작 버튼을 확인했다. 모션 줄이기 동작은 위젯 테스트로 검증했다.
 - 완료 커밋 `dcca664`를 별도 작업 트리에서 재현했다. FVM Flutter 3.50.1로 분석 이슈 0건, 테스트 17개 통과와 캡처 전용 1개 스킵, Sprint 1 캡처 10장 및 웹 릴리스 빌드를 확인했다. 새 1280×900·360×800 이미지에서 프레임과 장비명 간격, 일시정지·빈 레인의 사격선 제거, 모바일 상태 메시지 가시성을 확인했다.
 
-Sprint 1 후속 전장 개편은 `battlefield-rework` 브랜치에 기록했다. 세 길을 단일 릴리스 본부에 연결하고, 유형별 몬스터가 걸어오는 동안 길 옆 포탑의 투사체가 날아가도록 했다. 기존 틱, 웨이브, 상성, 크레딧과 승패 규칙을 유지했다. [발사](visual-evidence/battlefield-desktop-combat.png), [명중](visual-evidence/battlefield-desktop-impact.png), [본부 문 접근](visual-evidence/battlefield-mobile-gate-approach.png), [무결성 감소](visual-evidence/battlefield-mobile-breach.png)를 위젯 플레이 프레임으로 검수했다.
+Sprint 1 후속 전장 개편은 `battlefield-rework` 브랜치에 기록했다. 세 길을 단일 릴리스 본부에 연결하고, 유형별 몬스터가 걸어오는 동안 길 옆 포탑의 투사체가 날아가도록 했다. 기존 틱, 웨이브, 상성, 크레딧과 승패 규칙을 유지했다. 발사 (`battlefield-desktop-combat.png`), 명중 (`battlefield-desktop-impact.png`), 본부 문 접근 (`battlefield-mobile-gate-approach.png`), 무결성 감소 (`battlefield-mobile-breach.png`)를 위젯 플레이 프레임으로 검수했다.
 
 개편 브랜치에서 FVM Flutter 3.50.1로 분석 이슈 0건, 일반 테스트 18개 통과(캡처 전용 1개 기본 스킵), `ROUND=battlefield` 캡처 테스트 1개 통과 및 PNG 14장 생성, 웹 릴리스 빌드 성공을 확인했다. 전장 개편과 후속 명중·이름표 수정 모두 Chrome에서 승패까지 직접 확인했다.
 
@@ -194,7 +194,7 @@ Sprint 1 후속 전장 개편은 `battlefield-rework` 브랜치에 기록했다.
 - 네 작전의 두 난이도 모두에서 대응 배치로 승리하고 무방어로 패배하는 것을 자동 검증했다. 승리한 작전의 전투 시간은 대기와 일시정지를 빼고 2분 03초~2분 36초였다. 초기 Lv.1 고정 배치는 표준의 네 작전에서 모두 패배했다.
 - 첫 배포는 경로 확인, 테스트 배치, 첫 웨이브, 상성 안내 순서로 진행한다. 스테이지 선택에서 튜토리얼 다시 보기를 제공한다. 결과 점수는 차단 수 × 100 + 남은 무결성 × 150이며, 소비 크레딧은 설치·교체·강화·핫픽스에 사용한 총액이다. 패배 결과에는 결정적인 침입의 경로와 오류명을 표시한다.
 - FVM Flutter 3.50.1에서 분석 이슈 0건, 일반 테스트 45개 통과(기본 캡처 전용 1개 스킵), 웹 릴리스 빌드에 성공했다. `--dart-define=SPRINT_2=true --dart-define=ROUND=sprint2` 캡처 테스트로 PNG 11장을 생성했다.
-- [1280px 후반 혼합 웨이브](visual-evidence/sprint2-desktop-mixed-wave.png), [360px 명중 장면](visual-evidence/sprint2-mobile-impact.png), [전술 관리](visual-evidence/sprint2-mobile-tactics.png), [승리 리포트](visual-evidence/sprint2-mobile-win.png), [패배 원인](visual-evidence/sprint2-mobile-loss.png)에서 전장 및 조작과 결과 배치를 확인했다.
+- 1280px 후반 혼합 웨이브 (`sprint2-desktop-mixed-wave.png`), 360px 명중 장면 (`sprint2-mobile-impact.png`), 전술 관리 (`sprint2-mobile-tactics.png`), 승리 리포트 (`sprint2-mobile-win.png`), 패배 원인 (`sprint2-mobile-loss.png`)에서 전장 및 조작과 결과 배치를 확인했다.
 - Chrome에서 첫 배포 표준의 튜토리얼을 마치고 포탑 강화와 핫픽스를 직접 사용했다. 무결성 8/8, S등급 10,700점, 차단 95건, 소비 49크레딧으로 완주했다. 긴급 보안 패치 하드코어를 선택해 무방어로 진행했을 때 무결성 0/6과 마지막 침입 원인을 확인했다.
 
 ### Sprint 3 검수
@@ -204,7 +204,7 @@ Sprint 2 기준점 `a23c08b`의 세 길, 본부, 몬스터 이동, 투사체 타
 - MacBook의 Chrome에서 빠른 훈련을 직접 플레이해 상성 배치로 코어 8/8 승리, 리뷰 포탑 한 개로 코어 0/8 패배를 확인했다. 약점·저항 숫자, 파괴 파편, 본부 누출의 붉은 효과, 음소거와 두 음량 슬라이더를 확인했다.
 - 로컬 검수 스크립트로 Chrome이 실제 믹싱한 오디오를 기록했다. 재생 중인 AudioContext에서 루프 BGM, 발사음, 일반·약점 타격음, 파괴음, 누출 경보와 승패음을 확인했다. 승리 플레이에서 화면을 그린 995개 프레임의 브라우저 프레임 콜백 간격은 중앙값 8.3ms, 95백분위 9.8ms였다. 수치는 이 맥북의 Chrome 세션에서 측정했다.
 - 분석 이슈 0건, 일반 테스트 50개 통과(캡처 전용 1개 기본 스킵), 웹 릴리스와 macOS 디버그 빌드 성공. macOS 앱의 Flutter 엔진 시작과 번들 WAV 14개의 별도 AVAudioPlayer 로드, BGM 루프와 정지를 확인했다.
-- `--dart-define=CAPTURE=true --dart-define=SPRINT_3=true --dart-define=ROUND=sprint3`로 PNG 16장을 생성했다. [1280px 저항 피해](visual-evidence/sprint3-desktop-resist.png), [360px 명중](visual-evidence/sprint3-mobile-impact.png), [파괴](visual-evidence/sprint3-mobile-destroy.png), [누출](visual-evidence/sprint3-mobile-breach-vfx.png), [소리 설정](visual-evidence/sprint3-mobile-audio-settings.png)
+- `--dart-define=CAPTURE=true --dart-define=SPRINT_3=true --dart-define=ROUND=sprint3`로 PNG 16장을 생성했다. 1280px 저항 피해 (`sprint3-desktop-resist.png`), 360px 명중 (`sprint3-mobile-impact.png`), 파괴 (`sprint3-mobile-destroy.png`), 누출 (`sprint3-mobile-breach-vfx.png`), 소리 설정 (`sprint3-mobile-audio-settings.png`)
 - 같은 Flutter SDK로 CDN 리소스를 끈 웹 빌드의 전체 파일 크기는 Sprint 2의 42,106,182바이트에서 43,971,978바이트로 늘었다. 증가량은 1,865,796바이트이며, 그중 에셋 디렉터리의 증가량은 1,806,916바이트다.
 
 ### Sprint 4 검수
@@ -212,24 +212,24 @@ Sprint 2 기준점 `a23c08b`의 세 길, 본부, 몬스터 이동, 투사체 타
 - Chrome에서 타이틀부터 첫 배포 표준을 플레이해 코어 8/8, S등급 10,700점, 차단 95건, 소비 43크레딧으로 승리했다. 결과에서 해금된 막판 수정 러시에 입장해 무방어 패배 원인과 코어 0/8을 확인하고, 재도전으로 동일 스테이지의 초기 상태에서 포탑을 다시 배치하고 전투를 시작했다.
 - Chrome 새로고침 후 첫 배포 최고 기록과 막판 수정 러시 해금, 튜토리얼 완료, 배경음 20%, 모션 줄이기 및 2배속이 복원됐다. Chrome 뒤로가기로 전장에서 스테이지 목록으로 이동했고, 설정에서 버전과 라이선스 목록을 확인했다. 설정과 진행은 브라우저 또는 macOS 로컬 저장소를 사용한다. [SharedPreferencesAsync](https://pub.dev/documentation/shared_preferences/latest/shared_preferences/SharedPreferencesAsync-class.html)
 - Sprint 3 기준점 `21e2c4d`의 엔진과 아트, 오디오 에셋을 유지했다. Chrome 전투에서 투사체, 피격 숫자와 파괴 파편을 확인했다. 로컬 계측으로 배경음 루프와 타격·파괴음의 실제 오디오 출력을 확인했으며, 2배속에서 첫 발사음과 명중음 간격은 118~121ms였다. 두 번째 웨이브 녹음 중 화면을 그린 3,125개 프레임의 브라우저 프레임 콜백 간격은 중앙값 8.3ms, 95백분위 9.8ms였다. 측정 범위는 이 맥북의 Chrome 세션이다.
-- 정적 분석 이슈 0건, 일반 테스트 54개 통과(캡처 전용 1개 기본 스킵). 360px에서 1.5배·2배 텍스트와 키보드 전용 완주·재도전을 위젯 테스트로 검증했다. `SPRINT_4=true` 캡처 7장을 생성했다. [타이틀](visual-evidence/sprint4-desktop-title.png) · [스테이지 목록](visual-evidence/sprint4-mobile-stages.png) · [전투](visual-evidence/sprint4-mobile-combat.png) · [결과](visual-evidence/sprint4-desktop-result.png) · [재도전](visual-evidence/sprint4-desktop-retry.png)
+- 정적 분석 이슈 0건, 일반 테스트 54개 통과(캡처 전용 1개 기본 스킵). 360px에서 1.5배·2배 텍스트와 키보드 전용 완주·재도전을 위젯 테스트로 검증했다. `SPRINT_4=true` 캡처 7장을 생성했다. 타이틀 (`sprint4-desktop-title.png`) · 스테이지 목록 (`sprint4-mobile-stages.png`) · 전투 (`sprint4-mobile-combat.png`) · 결과 (`sprint4-desktop-result.png`) · 재도전 (`sprint4-desktop-retry.png`)
 - 웹 릴리스 44,414,423바이트. `/`와 `/release_guardian/` 빌드, 아이콘·매니페스트·OG 메타데이터, 하위 경로의 정적 리소스 HTTP 응답을 확인했다. macOS 릴리스 v0.2.0+2의 번들 ID `dev.curogom.releaseguardian`, 로컬 코드서명 검증 및 Flutter 렌더러 시작을 확인했다. GitHub Actions는 `actionlint`를 통과했다. [배포 및 서명 절차](RELEASE.md)
 
 ### 출시 전 브라우저 플레이 검수
 
-- **macOS Safari 26.5.2**에서 빠른 훈련을 선택해 포탑 세 개를 배치하고 코어 8/8, S등급 2,500점으로 승리했다. 결과 화면의 재도전으로 웨이브·크레딧·포탑을 초기화한 뒤 다시 포탑을 놓고 발사까지 확인했다. 최종 수정 빌드를 새로고침한 뒤에도 최고 기록이 복원됐다. [승리 결과](visual-evidence/release-qa-safari-result.jpg) · [재도전 전투](visual-evidence/release-qa-safari-retry-combat.jpg)
-- **Playwright Firefox 159.0 테스트 빌드**에서 빠른 훈련을 코어 8/8, S등급 2,500점으로 마치고, 결과에서 재도전해 다시 배치하고 명중까지 확인했다. [승리 결과](visual-evidence/release-qa-firefox-result.jpg) · [Playwright 브라우저 문서](https://playwright.dev/docs/browsers)
+- **macOS Safari 26.5.2**에서 빠른 훈련을 선택해 포탑 세 개를 배치하고 코어 8/8, S등급 2,500점으로 승리했다. 결과 화면의 재도전으로 웨이브·크레딧·포탑을 초기화한 뒤 다시 포탑을 놓고 발사까지 확인했다. 최종 수정 빌드를 새로고침한 뒤에도 최고 기록이 복원됐다. 승리 결과 (`release-qa-safari-result.jpg`) · 재도전 전투 (`release-qa-safari-retry-combat.jpg`)
+- **Playwright Firefox 159.0 테스트 빌드**에서 빠른 훈련을 코어 8/8, S등급 2,500점으로 마치고, 결과에서 재도전해 다시 배치하고 명중까지 확인했다. 승리 결과 (`release-qa-firefox-result.jpg`) · [Playwright 브라우저 문서](https://playwright.dev/docs/browsers)
 - **macOS 정식 Firefox 160.0.1**에서 빠른 훈련 표준을 선택해 세 포탑을 배치하고 투사체 발사를 확인했다. 3웨이브를 모두 막아 코어 8/8, S등급 2,500점으로 승리했다. 결과의 재도전 버튼을 누르면 1웨이브, 8크레딧, 빈 포탑 슬롯으로 돌아왔다.
-- **iPhone 17 Pro, iOS 26.0 Safari 시뮬레이터**에서 터치로 스테이지 선택, 세 포탑 배치, 3웨이브 승리(코어 8/8, S등급 2,500점)와 재도전을 확인했다. 첫 가로 회전에서 안전 영역을 제외한 폭과 전체 화면 폭이 서로 다른 레이아웃을 골라 전투 버튼이 사라졌다. 두 위치에서 같은 레이아웃 기준을 사용하도록 수정했다. 새로고침 후 최고 기록이 복원됐고 가로 방향에서 포탑 배치와 시작, 저항 명중을 다시 확인했다. [수정 후 가로 전투](visual-evidence/release-qa-ios-landscape-combat.jpg) · [Apple 시뮬레이터 문서](https://developer.apple.com/documentation/safari-developer-tools/installing-xcode-and-simulators)
+- **iPhone 17 Pro, iOS 26.0 Safari 시뮬레이터**에서 터치로 스테이지 선택, 세 포탑 배치, 3웨이브 승리(코어 8/8, S등급 2,500점)와 재도전을 확인했다. 첫 가로 회전에서 안전 영역을 제외한 폭과 전체 화면 폭이 서로 다른 레이아웃을 골라 전투 버튼이 사라졌다. 두 위치에서 같은 레이아웃 기준을 사용하도록 수정했다. 새로고침 후 최고 기록이 복원됐고 가로 방향에서 포탑 배치와 시작, 저항 명중을 다시 확인했다. 수정 후 가로 전투 (`release-qa-ios-landscape-combat.jpg`) · [Apple 시뮬레이터 문서](https://developer.apple.com/documentation/safari-developer-tools/installing-xcode-and-simulators)
 - **Android 16, Pixel 8 Pro 에뮬레이터의 Chrome 133.0.6943.137**에서 터치로 빠른 훈련 표준을 선택하고 세 포탑을 배치했다. 적 이동, 투사체, 명중 피해 숫자를 확인했고, 3웨이브를 모두 막아 코어 8/8, S등급 2,500점으로 승리했다. 결과에서 재도전을 누르면 1웨이브, 8크레딧, 빈 포탑 슬롯으로 돌아왔다. 모바일 실기기에서의 화면 회전·성능·햅틱 검수가 남았다.
 - 가로 화면 안전 영역 회귀 테스트가 수정 전 실패하고 수정 후 통과했다. 정적 분석 이슈 0건, 일반 테스트 55개 통과(캡처 전용 1개 기본 스킵), 웹·macOS 릴리스 빌드와 웹 메타데이터 검증을 확인했다.
 
 ### UI 개편 검수
 
-- UI-Sprint 1의 `ROUND=ui1` 캡처 7장을 확인했다. 1280×900, 360×800, 844×390에서 HUD, 세 경로, 커맨드 독이 스크롤 없이 표시된다. 포탑 직접 선택, 강화·교체·철거, Esc 닫기, 1.5배 텍스트와 배치를 위젯 테스트로 확인했다. [데스크톱 전투](visual-evidence/ui1-desktop-combat.png) · [모바일 포탑 조작](visual-evidence/ui1-mobile-popover.png) · [가로 포탑 조작](visual-evidence/ui1-landscape-popover.png)
-- UI-Sprint 2의 `ROUND=ui2` 캡처 6장을 확인했다. 포탑 1~3레벨, 3종 투사체, 트래픽 폭주와 빠른 훈련의 전장 색, 진입 예고와 핫픽스 냉각 구간을 비교했다. 모션 줄이기 상태의 도로 셰브론은 정적이다. [3종 투사체](visual-evidence/ui2-desktop-three-projectiles.png) · [포탑 레벨](visual-evidence/ui2-mobile-levels.png) · [가로 핫픽스](visual-evidence/ui2-landscape-hotfix.png) · [빠른 훈련](visual-evidence/ui2-mobile-drill-reduced-motion.png)
-- UI-Sprint 3의 `ROUND=ui3` 캡처 12장을 확인했다. 데스크톱과 모바일의 타이틀, 작전 맵, 상성 도감, 설정, 승리와 패배 화면을 검수했다. 1.5배·2배 텍스트 테스트를 통과했고, 주요 UI에서 기본 Material 버튼, 앱 바, 경고 모달, 진행 막대 사용을 제거했다. [작전 맵](visual-evidence/ui3-desktop-stages.png) · [모바일 상성 도감](visual-evidence/ui3-mobile-codex.png) · [모바일 결과](visual-evidence/ui3-mobile-win.png)
-- Chrome 첫 배포 표준에서 튜토리얼을 마치고 세 포탑을 Lv.3까지 올렸다. 1x·2x 전환과 핫픽스의 냉각 효과를 확인했고 코어 8/8, S등급 10,700점, 차단 95건, 총소비 49크레딧으로 승리했다. 다음 작전과 다시 접속한 뒤 이어하기로 막판 수정 러시에 진입했다. 포탑 미배치 패배에서는 코어 0/8과 마지막 침입 원인이 표시됐고, 재도전에서 1웨이브, 코어 8, 10크레딧, 빈 포탑 슬롯이 복원됐다. [강화](visual-evidence/ui3-chrome-upgrade-panel.jpg) · [핫픽스](visual-evidence/ui3-chrome-hotfix.jpg) · [승리](visual-evidence/ui3-chrome-result.jpg) · [다음 작전](visual-evidence/ui3-chrome-next.jpg) · [이어하기](visual-evidence/ui3-chrome-resume.jpg) · [패배](visual-evidence/ui3-chrome-loss.jpg) · [재도전](visual-evidence/ui3-chrome-retry.jpg)
+- UI-Sprint 1의 `ROUND=ui1` 캡처 7장을 확인했다. 1280×900, 360×800, 844×390에서 HUD, 세 경로, 커맨드 독이 스크롤 없이 표시된다. 포탑 직접 선택, 강화·교체·철거, Esc 닫기, 1.5배 텍스트와 배치를 위젯 테스트로 확인했다. 데스크톱 전투 (`ui1-desktop-combat.png`) · 모바일 포탑 조작 (`ui1-mobile-popover.png`) · 가로 포탑 조작 (`ui1-landscape-popover.png`)
+- UI-Sprint 2의 `ROUND=ui2` 캡처 6장을 확인했다. 포탑 1~3레벨, 3종 투사체, 트래픽 폭주와 빠른 훈련의 전장 색, 진입 예고와 핫픽스 냉각 구간을 비교했다. 모션 줄이기 상태의 도로 셰브론은 정적이다. 3종 투사체 (`ui2-desktop-three-projectiles.png`) · 포탑 레벨 (`ui2-mobile-levels.png`) · 가로 핫픽스 (`ui2-landscape-hotfix.png`) · 빠른 훈련 (`ui2-mobile-drill-reduced-motion.png`)
+- UI-Sprint 3의 `ROUND=ui3` 캡처 12장을 확인했다. 데스크톱과 모바일의 타이틀, 작전 맵, 상성 도감, 설정, 승리와 패배 화면을 검수했다. 1.5배·2배 텍스트 테스트를 통과했고, 주요 UI에서 기본 Material 버튼, 앱 바, 경고 모달, 진행 막대 사용을 제거했다. 작전 맵 (`ui3-desktop-stages.png`) · 모바일 상성 도감 (`ui3-mobile-codex.png`) · 모바일 결과 (`ui3-mobile-win.png`)
+- Chrome 첫 배포 표준에서 튜토리얼을 마치고 세 포탑을 Lv.3까지 올렸다. 1x·2x 전환과 핫픽스의 냉각 효과를 확인했고 코어 8/8, S등급 10,700점, 차단 95건, 총소비 49크레딧으로 승리했다. 다음 작전과 다시 접속한 뒤 이어하기로 막판 수정 러시에 진입했다. 포탑 미배치 패배에서는 코어 0/8과 마지막 침입 원인이 표시됐고, 재도전에서 1웨이브, 코어 8, 10크레딧, 빈 포탑 슬롯이 복원됐다. 강화 (`ui3-chrome-upgrade-panel.jpg`) · 핫픽스 (`ui3-chrome-hotfix.jpg`) · 승리 (`ui3-chrome-result.jpg`) · 다음 작전 (`ui3-chrome-next.jpg`) · 이어하기 (`ui3-chrome-resume.jpg`) · 패배 (`ui3-chrome-loss.jpg`) · 재도전 (`ui3-chrome-retry.jpg`)
 - FVM Flutter 3.50.1로 분석 이슈 0건, 일반 테스트 62개 통과와 캡처 전용 1개 스킵, 웹 릴리스 빌드와 메타데이터 검증, macOS 릴리스 빌드와 로컬 코드서명을 확인했다. UI 개편 빌드의 실기기 햅틱·화면 회전과 장시간 성능 측정, 원격 CI·운영 URL은 출시 전 확인할 항목으로 남았다.
 
 ### 출시 직전 최종 결정 사항 (추후 확정 필요)
