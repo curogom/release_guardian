@@ -204,7 +204,7 @@ void main() {
   });
 
   testWidgets(
-    'portrait campus props clear the turret controls and route labels',
+    'portrait painted battlefield keeps turret controls and route labels clear',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(360, 800);
@@ -213,31 +213,14 @@ void main() {
       await tester.pumpWidget(
         const ReleaseGuardianApp(initialStage: GuardStage.drill),
       );
-      final props = find.byWidgetPredicate(
-        (widget) => switch (widget) {
-          Positioned(key: ValueKey<String>(value: final name)) =>
-            name.startsWith('scenery-'),
-          _ => false,
-        },
-      );
-      expect(props, findsAtLeastNWidgets(7));
-      for (final landmark in [4, 9, 12, 13, 14]) {
-        expect(control('scenery-$landmark'), findsOneWidget);
-      }
-      final sockets = [
-        for (var lane = 0; lane < GuardGame.laneCount; lane++) ...[
-          tester.getRect(control('turret-$lane')),
-          tester.getRect(control('defense-label-$lane')),
-          tester.getRect(control('lane-heading-$lane')),
-        ],
-      ];
-      for (final prop in props.evaluate()) {
-        final bounds = tester.getRect(find.byKey(prop.widget.key!));
-        expect(
-          sockets.any(bounds.overlaps),
-          isFalse,
-          reason: '${prop.widget.key}',
-        );
+      expect(control('battlefield-map'), findsOneWidget);
+      final capsule = tester.getRect(control('release-headquarters'));
+      for (var lane = 0; lane < GuardGame.laneCount; lane++) {
+        final turret = tester.getRect(control('turret-$lane'));
+        final label = tester.getRect(control('defense-label-$lane'));
+        final heading = tester.getRect(control('lane-heading-$lane'));
+        expect(turret.overlaps(capsule), isFalse, reason: 'turret-$lane');
+        expect(label.overlaps(heading), isFalse, reason: 'label-$lane');
       }
       expect(
         tester.getRect(control('lane-heading-1')).top,
@@ -354,10 +337,10 @@ void main() {
             lessThan(.01),
           );
           origins.add(tester.getCenter(entrance));
+          final arrival = route.point(entry, 1) + tester.getTopLeft(road);
           expect(
-            (route.point(entry, LaunchRoute.jointProgress) - route.junction)
-                .distance,
-            lessThan(.01),
+            tester.getRect(control('release-headquarters')).contains(arrival),
+            isTrue,
           );
         }
         final gate = route.point(0, 1) + tester.getTopLeft(road);
@@ -378,13 +361,13 @@ void main() {
       final capsule = depthOrder.indexOf(const Key('capsule-position'));
       expect(depthOrder.indexOf(const Key('portal-0-0')), lessThan(capsule));
       expect(depthOrder.indexOf(const Key('portal-2-1')), greaterThan(capsule));
-      expect(depthOrder.indexOf(const Key('scenery-1')), lessThan(capsule));
-      expect(depthOrder.indexOf(const Key('scenery-9')), greaterThan(capsule));
+      expect(depthOrder.indexOf(const Key('socket-0')), lessThan(capsule));
+      expect(depthOrder.indexOf(const Key('socket-2')), greaterThan(capsule));
       expect(
         (tester.widget<CustomPaint>(control('ground-shadows')).painter!
                 as GroundShadowPainter)
             .shadows,
-        hasLength(greaterThan(10)),
+        hasLength(greaterThanOrEqualTo(4)),
       );
 
       void expectLabel(int lane, String name) {

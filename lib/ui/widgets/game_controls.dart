@@ -4,7 +4,7 @@ import '../../engine/guard_game.dart';
 import '../../state/guard_controller.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
-import 'battlefield_art.dart';
+import 'guardian_sprites.dart';
 import 'status_message.dart';
 import 'tactical_kit.dart';
 
@@ -179,12 +179,13 @@ class _ToolCard extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(
-                width: large ? 54 : 25,
+                width: large ? 54 : 30,
                 height: large ? 50 : 32,
-                child: FittedBox(
-                  child: CustomPaint(
-                    size: const Size(50, 48),
-                    painter: TurretPainter(tool: tool, selected: tool),
+                child: Center(
+                  child: TurretSprite(
+                    tool: tool,
+                    selected: tool,
+                    size: large ? 48 : 30,
                   ),
                 ),
               ),

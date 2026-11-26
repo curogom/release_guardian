@@ -11,6 +11,7 @@ import '../theme/guardian_theme.dart';
 import 'battlefield_art.dart';
 import 'combat_fx.dart';
 import 'enemy_actor.dart';
+import 'guardian_sprites.dart';
 import 'launch_map.dart';
 import 'launch_scenery.dart';
 import 'tactical_kit.dart';
@@ -89,14 +90,9 @@ class ArenaLane {
     final turretHeight = 43 * scale;
 
     for (final (entry, point) in route.entrances.indexed) {
-      final size = 53 * map.unitScale(point);
+      final size = 50 * map.unitScale(point);
       yield LaunchPiece(
         depth: point.dy,
-        shadow: (
-          ground: point,
-          footprint: Size(size * .72, size * .33),
-          height: size * .48,
-        ),
         child: Positioned(
           key: Key('portal-$lane-$entry'),
           left: point.dx - size / 2,
@@ -263,22 +259,17 @@ class ArenaLane {
                   SizedBox(
                     height: turretHeight,
                     child: Center(
-                      child: Transform.scale(
-                        scale: scale,
-                        child: CustomPaint(
-                          key: Key('turret-$lane'),
-                          size: const Size(50, 43),
-                          painter: TurretPainter(
-                            tool: defense?.tool,
-                            selected: controller.selected,
-                            level: defense?.level ?? 1,
-                            recoil: flying ? (1 - frame / .22).clamp(0, 1) : 0,
-                            aim: targetPoint == null
-                                ? null
-                                : targetPoint -
-                                      route.socket.translate(0, -9 * scale),
-                          ),
-                        ),
+                      child: TurretSprite(
+                        key: Key('turret-$lane'),
+                        tool: defense?.tool,
+                        selected: controller.selected,
+                        size: 52 * scale,
+                        level: defense?.level ?? 1,
+                        recoil: flying ? (1 - frame / .22).clamp(0, 1) : 0,
+                        aim: targetPoint == null
+                            ? null
+                            : targetPoint -
+                                  route.socket.translate(0, -9 * scale),
                       ),
                     ),
                   ),
@@ -379,7 +370,7 @@ class ArenaLane {
   double _actorTop(Offset point) =>
       point.dy -
       (_behindCapsule(point) ? 13 : 0) -
-      (6 + 30 * map.unitScale(point));
+      (4 + 28 * map.unitScale(point));
 
   Iterable<Widget> _showEffect(
     EffectFrame sample,
@@ -436,11 +427,11 @@ class ArenaLane {
             math.max(2.0, map.size.width - DamagePopup.width - 2),
           ),
           top: math.max(
-            4.0,
+            2.0,
             math.min(_actorTop(hitGround), _actorTop(visibleGround)) -
                 DamagePopup.height -
-                8 -
-                7 * age,
+                5 -
+                6 * age,
           ),
           child: IgnorePointer(
             child: DamagePopup(

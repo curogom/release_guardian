@@ -3,71 +3,229 @@ import 'dart:ui' show PathMetric, lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Six entrances share three approaches, each with its own defense socket.
+import 'guardian_sprites.dart';
+
+/// Six entrances share three approaches, each calibrated 1:1 to the painted
+/// 2.5D campus base maps (`battlefield-map-wide.webp` and `battlefield-map-portrait.webp`).
 class LaunchMap {
   LaunchMap(this.size) {
     camera = LaunchCamera(size);
-    final compact = size.width < 440;
-    coreRadius = (size.shortestSide * .125).clamp(27.0, 70.0);
-    center = camera.project(.5, .56);
-    routes = [
-      LaunchRoute(
-        entrances: [_at(.15, .17), _at(.85, .17)],
-        junction: _at(.50, compact ? .32 : .34),
-        gate: center.translate(0, -coreRadius * .51),
-        socket: _at(compact ? .72 : .66, .37),
-      ),
-      LaunchRoute(
-        entrances: [_at(.075, .45), _at(.15, .89)],
-        junction: _at(.26, .68),
-        gate: center.translate(-coreRadius * .85, coreRadius * .31),
-        socket: _at(.25, .49),
-      ),
-      LaunchRoute(
-        entrances: [_at(.925, .45), _at(.85, .89)],
-        junction: _at(.74, .68),
-        gate: center.translate(coreRadius * .85, coreRadius * .31),
-        socket: _at(.75, .82),
-      ),
-    ];
+    portrait = size.width < size.height;
+    final assetSize = portrait ? const Size(768, 1376) : const Size(1376, 832);
+    final scale = math.max(
+      size.width / assetSize.width,
+      size.height / assetSize.height,
+    );
+    _imageRect = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: assetSize.width * scale,
+      height: assetSize.height * scale,
+    );
+
+    if (portrait) {
+      center = _img(.500, .502);
+      coreRadius = (_imageRect.width * .165).clamp(32.0, 74.0);
+      routes = [
+        // Route A (top Y-road)
+        LaunchRoute.waypoints(
+          entrances: [_img(.280, .085), _img(.770, .085)],
+          junction: _img(.500, .175),
+          gate: _img(.500, .430),
+          socket: _img(.735, .193),
+          entryPaths: [
+            [
+              _img(.280, .085),
+              _img(.390, .125),
+              _img(.492, .165),
+              _img(.500, .205),
+              _img(.500, .430),
+            ],
+            [
+              _img(.770, .085),
+              _img(.630, .125),
+              _img(.510, .165),
+              _img(.500, .205),
+              _img(.500, .430),
+            ],
+          ],
+        ),
+        // Route B (mid-left and bottom-left roads flanking Socket B)
+        LaunchRoute.waypoints(
+          entrances: [_img(.095, .392), _img(.115, .752)],
+          junction: _img(.330, .510),
+          gate: _img(.365, .510),
+          socket: _img(.145, .502),
+          entryPaths: [
+            [
+              _img(.095, .392),
+              _img(.195, .410),
+              _img(.290, .448),
+              _img(.355, .475),
+            ],
+            [
+              _img(.115, .752),
+              _img(.245, .722),
+              _img(.305, .670),
+              _img(.288, .615),
+              _img(.372, .560),
+            ],
+          ],
+        ),
+        // Route C (right Y-road)
+        LaunchRoute.waypoints(
+          entrances: [_img(.905, .562), _img(.885, .752)],
+          junction: _img(.715, .635),
+          gate: _img(.625, .562),
+          socket: _img(.842, .652),
+          entryPaths: [
+            [
+              _img(.905, .562),
+              _img(.795, .590),
+              _img(.715, .635),
+              _img(.670, .595),
+              _img(.625, .562),
+            ],
+            [
+              _img(.885, .752),
+              _img(.745, .712),
+              _img(.685, .668),
+              _img(.715, .635),
+              _img(.625, .562),
+            ],
+          ],
+        ),
+      ];
+    } else {
+      center = _img(.495, .505);
+      coreRadius = (_imageRect.height * .096).clamp(28.0, 72.0);
+      routes = [
+        // Route A (top Y-road)
+        LaunchRoute.waypoints(
+          entrances: [_img(.195, .092), _img(.805, .092)],
+          junction: _img(.495, .225),
+          gate: _img(.495, .415),
+          socket: _img(.630, .258),
+          entryPaths: [
+            [
+              _img(.195, .092),
+              _img(.295, .110),
+              _img(.395, .165),
+              _img(.495, .225),
+              _img(.495, .415),
+            ],
+            [
+              _img(.805, .092),
+              _img(.705, .110),
+              _img(.605, .165),
+              _img(.495, .225),
+              _img(.495, .415),
+            ],
+          ],
+        ),
+        // Route B (lower-left Y-road)
+        LaunchRoute.waypoints(
+          entrances: [_img(.048, .562), _img(.055, .865)],
+          junction: _img(.225, .705),
+          gate: _img(.445, .555),
+          socket: _img(.300, .605),
+          entryPaths: [
+            [
+              _img(.048, .562),
+              _img(.135, .595),
+              _img(.205, .675),
+              _img(.225, .705),
+              _img(.445, .555),
+            ],
+            [
+              _img(.055, .865),
+              _img(.145, .815),
+              _img(.210, .725),
+              _img(.225, .705),
+              _img(.445, .555),
+            ],
+          ],
+        ),
+        // Route C (lower-right Y-road)
+        LaunchRoute.waypoints(
+          entrances: [_img(.952, .562), _img(.945, .865)],
+          junction: _img(.768, .705),
+          gate: _img(.545, .555),
+          socket: _img(.715, .605),
+          entryPaths: [
+            [
+              _img(.952, .562),
+              _img(.860, .595),
+              _img(.790, .675),
+              _img(.768, .705),
+              _img(.545, .555),
+            ],
+            [
+              _img(.945, .865),
+              _img(.850, .815),
+              _img(.785, .725),
+              _img(.768, .705),
+              _img(.545, .555),
+            ],
+          ],
+        ),
+      ];
+    }
   }
 
   final Size size;
   late final LaunchCamera camera;
+  late final bool portrait;
+  late final Rect _imageRect;
   late final Offset center;
   late final double coreRadius;
   late final List<LaunchRoute> routes;
 
-  double get roadWidth => (size.shortestSide * .074).clamp(20.0, 46.0);
+  String get mapAsset =>
+      portrait ? portraitBattlefieldAsset : wideBattlefieldAsset;
+
+  double get roadWidth => (size.shortestSide * .068).clamp(18.0, 44.0);
 
   double unitScale(Offset ground) =>
-      (size.shortestSide / 410).clamp(1.0, 1.45) *
-      lerpDouble(.87, 1.15, camera.depthAt(ground))!;
+      (size.shortestSide / 430).clamp(.90, 1.38) *
+      lerpDouble(.90, 1.12, camera.depthAt(ground))!;
 
   Rect get capsuleBounds => Rect.fromLTRB(
-    center.dx - coreRadius * 1.24,
-    center.dy - coreRadius * 1.53,
-    center.dx + coreRadius * 1.24,
-    center.dy + coreRadius * .73,
+    center.dx - coreRadius * 1.12,
+    center.dy - coreRadius * 1.48,
+    center.dx + coreRadius * 1.12,
+    center.dy + coreRadius * .78,
   );
 
-  Offset _at(double x, double y) => camera.project(x, y);
+  Offset _img(double nx, double ny) {
+    final mappedY = portrait ? ny : (64.0 + ny * 768.0) / 832.0;
+    return Offset(
+      _imageRect.left + nx * _imageRect.width,
+      _imageRect.top + mappedY * _imageRect.height,
+    );
+  }
 
   Offset laneLabelAnchor(int lane) {
     final socket = routes[lane].socket;
     final scale = unitScale(socket);
+    if (portrait) {
+      return switch (lane) {
+        1 => socket.translate(0, 22 * scale + 25),
+        2 => socket.translate(-42 * scale, -22 * scale - 12),
+        _ => socket.translate(0, -22 * scale - 16),
+      };
+    }
     return switch (lane) {
-      1 when size.height < 390 => socket.translate(53 * scale, -23 * scale),
-      1 => socket.translate(0, 21.5 * scale + 25),
-      2 => socket.translate(-48 * scale, 5 * scale),
-      _ => socket.translate(0, -21.5 * scale - 17),
+      1 when size.height < 390 => socket.translate(0, -22 * scale - 16),
+      1 => socket.translate(0, 22 * scale + 25),
+      2 => socket.translate(0, -22 * scale - 16),
+      _ => socket.translate(0, -22 * scale - 16),
     };
   }
 
   Iterable<Rect> socketAreas(int lane) sync* {
     final socket = routes[lane].socket;
     final scale = unitScale(socket);
-    final halfTurret = 21.5 * scale;
+    final halfTurret = 22 * scale;
     final halfWidth = 37 * scale;
     yield Rect.fromLTRB(
       socket.dx - halfWidth,
@@ -79,17 +237,16 @@ class LaunchMap {
     yield Rect.fromLTWH(label.dx - 38, label.dy, 76, 15);
   }
 
-  /// The portal occupies the first pixels of the path. Render the unit on the
-  /// road just outside it, then converge to the unchanged shared approach.
+  /// Start units just clear of the painted portal arch so their HP bar is always legible.
   Offset actorGround(LaunchRoute route, int entry, double progress) =>
       route.point(
         entry,
         progress,
-        entranceGap: 48 * unitScale(route.entrances[entry]),
+        entranceGap: (portrait ? 50 : 48) * unitScale(route.entrances[entry]),
       );
 }
 
-/// Elevated pieces use a screen-space vertical axis above a shared ground plane.
+/// Depth projection helper for scaling and shadow sorting.
 class LaunchCamera {
   const LaunchCamera(this.size);
 
@@ -101,25 +258,22 @@ class LaunchCamera {
   );
 
   double depthAt(Offset point) =>
-      ((point.dy / size.height - .09) / .84).clamp(0.0, 1.0);
+      ((point.dy / math.max(1, size.height) - .06) / .88).clamp(0.0, 1.0);
 }
 
 class LaunchRoute {
-  LaunchRoute({
+  LaunchRoute.waypoints({
     required this.entrances,
     required this.junction,
     required this.gate,
     required this.socket,
+    required List<List<Offset>> entryPaths,
   }) {
-    branches = [
-      for (final entrance in entrances)
-        _curve(entrance, junction, junction - gate),
-    ];
-    approach = _curve(junction, gate, junction - gate);
-    _branchMetrics = branches
-        .map((branch) => branch.computeMetrics().single)
+    branches = [for (final pts in entryPaths) _smoothPath(pts)];
+    approach = _smoothPath([junction, gate]);
+    _entryMetrics = branches
+        .map((path) => path.computeMetrics().single)
         .toList(growable: false);
-    _approachMetric = approach.computeMetrics().single;
   }
 
   static const jointProgress = .68;
@@ -129,102 +283,42 @@ class LaunchRoute {
   final Offset socket;
   late final List<Path> branches;
   late final Path approach;
-  late final List<PathMetric> _branchMetrics;
-  late final PathMetric _approachMetric;
+  late final List<PathMetric> _entryMetrics;
 
-  static Path _curve(Offset from, Offset to, Offset direction) {
-    final bend = Offset.lerp(from, to, .55)!;
-    final control = Offset.lerp(to, to + direction, .24)!;
-    return Path()
-      ..moveTo(from.dx, from.dy)
-      ..cubicTo(
-        bend.dx,
-        bend.dy * .44 + from.dy * .56,
-        control.dx,
-        control.dy,
-        to.dx,
-        to.dy,
-      );
+  static Path _smoothPath(List<Offset> pts) {
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    if (pts.length == 2) {
+      path.lineTo(pts.last.dx, pts.last.dy);
+      return path;
+    }
+    for (var i = 1; i < pts.length - 1; i++) {
+      final mid = Offset.lerp(pts[i], pts[i + 1], .5)!;
+      path.quadraticBezierTo(pts[i].dx, pts[i].dy, mid.dx, mid.dy);
+    }
+    path.lineTo(pts.last.dx, pts.last.dy);
+    return path;
   }
 
   Offset point(int entry, double progress, {double entranceGap = 0}) {
-    final beforeJoin = progress < jointProgress;
-    final metric = beforeJoin ? _branchMetrics[entry] : _approachMetric;
-    final fraction = beforeJoin
-        ? progress / jointProgress
-        : (progress - jointProgress) / (1 - jointProgress);
-    final start = beforeJoin ? math.min(entranceGap, metric.length * .45) : 0.0;
-    return metric
-        .getTangentForOffset(
-          start + (metric.length - start) * fraction.clamp(0.0, 1.0),
-        )!
-        .position;
+    final metric = _entryMetrics[entry.clamp(0, _entryMetrics.length - 1)];
+    final start = math.min(entranceGap, metric.length * .24);
+    final distance =
+        start + (metric.length - start) * progress.clamp(0.0, 1.0);
+    return metric.getTangentForOffset(distance)!.position;
   }
 
   Offset muzzle(Offset target, {required double scale}) {
-    final pivot = socket.translate(0, -9 * scale);
+    final pivot = socket.translate(0, -10 * scale);
     final vector = target - pivot;
     final distance = vector.distance;
     return distance < 1
         ? pivot
-        : pivot + vector * (math.min(16 * scale, distance) / distance);
+        : pivot + vector * (math.min(18 * scale, distance) / distance);
   }
 }
 
-Path campusStream(LaunchCamera camera) {
-  final p = camera.project;
-  final start = p(-.25, .04);
-  final inlet = p(.24, .10);
-  final firstBend = p(.20, .23);
-  final bend = p(.28, .36);
-  final outerBend = p(.32, .44);
-  final outlet = p(.04, .56);
-  final finish = p(-.24, .62);
-  return Path()
-    ..moveTo(start.dx, start.dy)
-    ..cubicTo(inlet.dx, inlet.dy, firstBend.dx, firstBend.dy, bend.dx, bend.dy)
-    ..cubicTo(
-      outerBend.dx,
-      outerBend.dy,
-      outlet.dx,
-      outlet.dy,
-      finish.dx,
-      finish.dy,
-    );
-}
-
-class LaunchStreamPainter extends CustomPainter {
-  const LaunchStreamPainter(this.camera);
-
-  final LaunchCamera camera;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final water = campusStream(camera);
-    final bank = Paint()
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    for (final (width, color, offset) in [
-      (23.0, const Color(0xff77a379), const Offset(2, 2)),
-      (19.0, const Color(0xffc8dc9f), Offset.zero),
-      (15.0, const Color(0xff6bb9b5), const Offset(0, -1)),
-      (9.0, const Color(0xff97d8ca), const Offset(0, -1)),
-      (1.2, const Color(0x94dcfff0), const Offset(2, -2)),
-    ]) {
-      canvas.drawPath(
-        water.shift(offset),
-        bank
-          ..strokeWidth = width
-          ..color = color,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(LaunchStreamPainter oldDelegate) =>
-      oldDelegate.camera.size != camera.size;
-}
-
+/// Draws ONLY a translucent glowing ribbon over the painted 3D roads when a lane
+/// is slowed by Hotfix or highlighted for Hotfix targeting.
 class LaunchRoadPainter extends CustomPainter {
   const LaunchRoadPainter(this.route, {required this.width, this.highlight});
 
@@ -234,84 +328,23 @@ class LaunchRoadPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final camera = LaunchCamera(size);
-    final meshes = [...route.branches, route.approach];
-    Path road(double border) {
-      var surface = Path();
-      for (final strip in meshes) {
-        final metric = strip.computeMetrics().single;
-        final sides = [<Offset>[], <Offset>[]];
-        final samples = (metric.length / 8).ceil().clamp(6, 90);
-        for (var index = 0; index <= samples; index++) {
-          final step = metric.getTangentForOffset(
-            metric.length * index / samples,
-          )!;
-          final radius =
-              (width + border) * (.37 + .20 * camera.depthAt(step.position));
-          final normal = Offset(-step.vector.dy, step.vector.dx * .66) * radius;
-          sides[0].add(step.position + normal);
-          sides[1].add(step.position - normal);
-        }
-        surface = Path.combine(
-          PathOperation.union,
-          surface,
-          Path()..addPolygon([...sides[0], ...sides[1].reversed], true),
-        );
-      }
-      for (final joint in [...route.entrances, route.junction, route.gate]) {
-        final radius = (width + border) * (.37 + .20 * camera.depthAt(joint));
-        surface = Path.combine(
-          PathOperation.union,
-          surface,
-          Path()..addOval(
-            Rect.fromCenter(
-              center: joint,
-              width: radius * 2,
-              height: radius * 1.32,
-            ),
-          ),
-        );
-      }
-      return surface;
-    }
-
-    final edge = road(3);
-    final top = road(-1);
-    final face = Paint();
-    canvas.drawPath(
-      edge.shift(const Offset(1, 3)),
-      face..color = const Color(0x3d7b713a),
-    );
-    canvas.drawPath(
-      edge.shift(const Offset(0, 2)),
-      face..color = const Color(0xffb08d5e),
-    );
-    canvas.drawPath(edge, face..color = highlight ?? const Color(0xffdbb78a));
-    canvas.drawPath(
-      top,
-      face
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xfffff2d1), Color(0xfff0cf97), Color(0xfff9e0b4)],
-        ).createShader(Offset.zero & size),
-    );
-    final arrows = Paint()
-      ..color = const Color(0xffba975c)
-      ..strokeWidth = 1.3
-      ..strokeCap = StrokeCap.round;
-    for (var entry = 0; entry < 2; entry++) {
-      for (final progress in [.28, .52, if (entry == 0) .84]) {
-        final p = route.point(entry, progress);
-        final d = route.point(entry, progress + .015) - p;
-        final rotation = math.atan2(d.dy, d.dx);
-        canvas.save();
-        canvas.translate(p.dx, p.dy);
-        canvas.rotate(rotation);
-        canvas.drawLine(const Offset(-3, -3), const Offset(1, 0), arrows);
-        canvas.drawLine(const Offset(1, 0), const Offset(-3, 3), arrows);
-        canvas.restore();
-      }
+    final color = highlight;
+    if (color == null) return;
+    final glow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = width * .82
+      ..color = color.withValues(alpha: .32);
+    final core = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = width * .26
+      ..color = const Color(0xd0eafffa);
+    for (final path in route.branches) {
+      canvas.drawPath(path, glow);
+      canvas.drawPath(path, core);
     }
   }
 
@@ -325,6 +358,7 @@ class LaunchRoadPainter extends CustomPainter {
       oldDelegate.highlight != highlight;
 }
 
+/// Subtle energy glow over the painted 3D portal when threats are queued on it.
 class LaunchPortalPainter extends CustomPainter {
   const LaunchPortalPainter({required this.active, required this.accent});
 
@@ -333,62 +367,17 @@ class LaunchPortalPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.save();
+    if (!active) return;
     final center = size.center(Offset.zero);
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(size.width / 48);
-    final fill = Paint();
-    canvas.drawOval(
-      const Rect.fromLTWH(-18, -9, 36, 18),
-      fill..color = const Color(0xffb5925e),
-    );
-    canvas.drawOval(
-      const Rect.fromLTWH(-18, -12, 36, 17),
-      fill..color = const Color(0xfff5e6bd),
-    );
-    Path arch(double radius, double height) => Path()
-      ..moveTo(-radius, 0)
-      ..lineTo(-radius, -height + radius)
-      ..quadraticBezierTo(-radius, -height, 0, -height)
-      ..quadraticBezierTo(radius, -height, radius, -height + radius)
-      ..lineTo(radius, 0)
-      ..close();
-    final shell = arch(15, 25);
-    canvas.drawPath(
-      shell.shift(const Offset(4, -2)),
-      fill..color = const Color(0xffb38755),
-    );
-    canvas.drawPath(shell, fill..color = const Color(0xfffcdfac));
-    final interior = arch(9.7, 18).shift(const Offset(0, -1));
-    canvas.drawPath(
-      interior,
-      fill
-        ..shader = RadialGradient(
-          colors: [
-            active
-                ? Color.lerp(accent, const Color(0xffc9fff1), .85)!
-                : const Color(0xff84a398),
-            active ? const Color(0xff218a91) : const Color(0xff405b58),
-          ],
-        ).createShader(const Rect.fromLTWH(-10, -19, 20, 20)),
-    );
-    fill.shader = null;
-    canvas.drawOval(
-      const Rect.fromLTWH(-6, -11, 12, 8),
-      Paint()
-        ..color = active ? const Color(0xffb7fff4) : const Color(0xff77918b)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3,
-    );
-    canvas.drawLine(
-      const Offset(-11, -19),
-      const Offset(-4, -22),
-      Paint()
-        ..color = const Color(0xfffff5dd)
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.restore();
+    final radius = size.width * .38;
+    final halo = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Color.lerp(accent, const Color(0xffb8fff7), .70)!.withValues(alpha: .55),
+          accent.withValues(alpha: .0),
+        ],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, halo);
   }
 
   @override
@@ -396,6 +385,7 @@ class LaunchPortalPainter extends CustomPainter {
       oldDelegate.active != active || oldDelegate.accent != accent;
 }
 
+/// Compact glowing integrity segment strip anchored to the front of the Release Core pedestal.
 class LaunchCapsulePainter extends CustomPainter {
   const LaunchCapsulePainter({
     required this.integrity,
@@ -407,118 +397,43 @@ class LaunchCapsulePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final radius = size.width / 2.48;
-    final c = Offset(size.width / 2, radius * 1.53);
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.scale(radius);
-    final fill = Paint();
-
-    void ellipse(double x, double y, double width, double height, Color color) {
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, y), width: width, height: height),
-        fill..color = color,
+    final barW = size.width * .62;
+    final barH = (size.height * .085).clamp(6.0, 11.0);
+    final rect = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height - barH * .65),
+      width: barW,
+      height: barH,
+    );
+    final paint = Paint();
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(4)),
+      paint..color = const Color(0xe0253a34),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(4)),
+      paint
+        ..color = const Color(0x99f5e6bd)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+    paint.style = PaintingStyle.fill;
+    final pad = 3.0;
+    final step = (barW - pad * 2) / math.max(1, maxIntegrity);
+    final activeColor = integrity <= 2
+        ? const Color(0xffff756b)
+        : const Color(0xff7ef2b8);
+    for (var i = 0; i < maxIntegrity; i++) {
+      final seg = Rect.fromLTWH(
+        rect.left + pad + i * step + .6,
+        rect.top + 2.0,
+        math.max(1.5, step - 1.4),
+        barH - 4.0,
       );
-    }
-
-    void box(Rect rect, double corner, Color color) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(corner)),
-        fill..color = color,
+        RRect.fromRectAndRadius(seg, const Radius.circular(1.5)),
+        paint..color = i < integrity ? activeColor : const Color(0xff4a5b54),
       );
     }
-
-    ellipse(0, .15, 2.02, 1.12, const Color(0xffac8054));
-    ellipse(0, .02, 2.02, 1.13, const Color(0xffd8aa78));
-    ellipse(0, -.08, 2.02, 1.09, const Color(0xfff7dfb5));
-    ellipse(0, -.14, 1.68, .91, const Color(0xff638077));
-    ellipse(0, -.10, 1.49, .77, const Color(0xff77988a));
-    ellipse(0, -.12, 1.18, .56, const Color(0xff486f65));
-    ellipse(0, -.22, 1.13, .50, const Color(0xff83a99a));
-    for (final sign in [-1.0, 1.0]) {
-      final rib = Path()
-        ..moveTo(.53 * sign, -.22)
-        ..quadraticBezierTo(.67 * sign, -.23, .73 * sign, .07)
-        ..lineTo(.92 * sign, .02)
-        ..lineTo(.86 * sign, -.25)
-        ..lineTo(.65 * sign, -.39)
-        ..close();
-      canvas.drawPath(
-        rib.shift(const Offset(0, .08)),
-        fill..color = const Color(0xffa97c51),
-      );
-      canvas.drawPath(rib, fill..color = const Color(0xfff9e7c4));
-    }
-
-    final glass = RRect.fromLTRBR(
-      -.42,
-      -1.24,
-      .42,
-      -.26,
-      const Radius.circular(.35),
-    );
-    canvas.drawRRect(
-      glass.inflate(.055).shift(const Offset(.04, .025)),
-      fill..color = const Color(0xffae8a5a),
-    );
-    canvas.drawRRect(
-      glass.inflate(.037),
-      fill..color = const Color(0xfff9dfb6),
-    );
-    final glassColors = integrity <= 2
-        ? const [Color(0xffffc098), Color(0xffe18068), Color(0xff944943)]
-        : const [Color(0xffa8eed8), Color(0xff52bbae), Color(0xff18747c)];
-    canvas.drawRRect(
-      glass,
-      fill
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: glassColors,
-        ).createShader(glass.outerRect),
-    );
-    fill.shader = null;
-    ellipse(-.22, -.83, .105, .43, const Color(0x96ecfff1));
-    ellipse(
-      .02,
-      -.66,
-      .29,
-      .41,
-      integrity <= 2 ? const Color(0xfff6b451) : const Color(0xffd7ffaa),
-    );
-    ellipse(.02, -.81, .29, .14, const Color(0xfffbffce));
-    ellipse(0, -1.21, .77, .31, const Color(0xffffedce));
-    ellipse(0, -1.33, .40, .22, const Color(0xffce8044));
-    ellipse(0, -1.37, .34, .16, const Color(0xfff5ac58));
-    ellipse(0, -.27, .83, .31, const Color(0xff527e78));
-    ellipse(0, -.33, .84, .25, const Color(0xff9ab3a3));
-    box(
-      const Rect.fromLTRB(-.12, -.38, .12, -.20),
-      .038,
-      const Color(0xffbf6737),
-    );
-    box(
-      const Rect.fromLTRB(-.10, -.40, .10, -.24),
-      .030,
-      const Color(0xffffad58),
-    );
-
-    box(
-      const Rect.fromLTRB(-.34, .36, .34, .49),
-      .055,
-      const Color(0xff95744d),
-    );
-    final gap = .53 / maxIntegrity;
-    for (var index = 0; index < maxIntegrity; index++) {
-      ellipse(
-        (index - (maxIntegrity - 1) / 2) * gap,
-        .425,
-        gap * .70,
-        .056,
-        index < integrity ? const Color(0xff9ee694) : const Color(0xff6a5745),
-      );
-    }
-    canvas.restore();
   }
 
   @override

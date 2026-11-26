@@ -6,10 +6,9 @@ import '../state/player_profile.dart';
 import 'game_screen.dart';
 import 'theme/arena_style.dart';
 import 'theme/guardian_theme.dart';
-import 'widgets/battlefield_art.dart';
 import 'widgets/campaign_page.dart';
+import 'widgets/guardian_sprites.dart';
 import 'widgets/villain_codex.dart';
-import 'widgets/enemy_actor.dart';
 import 'widgets/player_settings.dart';
 import 'widgets/tactical_kit.dart';
 
@@ -463,15 +462,11 @@ class _StageScreenState extends State<StageScreen> {
                   children: [
                     SizedBox(
                       width: 30,
-                      height: 25,
-                      child: FittedBox(
-                        child: CustomPaint(
-                          size: const Size(40, 36),
-                          painter: EnemyPainter(
-                            kind: kind,
-                            stride: 0,
-                            hit: false,
-                          ),
+                      height: 26,
+                      child: Center(
+                        child: VillainSprite(
+                          villain: Villain.values[kind.index],
+                          size: 26,
                         ),
                       ),
                     ),
@@ -541,12 +536,9 @@ Widget buildToolGuide() => Column(
             children: [
               SizedBox(
                 width: 38,
-                height: 34,
-                child: FittedBox(
-                  child: CustomPaint(
-                    size: const Size(50, 48),
-                    painter: TurretPainter(tool: tool, selected: tool),
-                  ),
+                height: 36,
+                child: Center(
+                  child: TurretSprite(tool: tool, selected: tool, size: 36),
                 ),
               ),
               const SizedBox(width: 3),
@@ -561,16 +553,12 @@ Widget buildToolGuide() => Column(
               ),
               const Icon(Icons.arrow_forward, color: muted, size: 15),
               SizedBox(
-                width: 33,
-                height: 31,
-                child: FittedBox(
-                  child: CustomPaint(
-                    size: const Size(40, 36),
-                    painter: EnemyPainter(
-                      kind: ThreatKind.values[index],
-                      stride: 0,
-                      hit: false,
-                    ),
+                width: 34,
+                height: 32,
+                child: Center(
+                  child: VillainSprite(
+                    villain: Villain.values[index],
+                    size: 32,
                   ),
                 ),
               ),

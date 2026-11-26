@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../engine/guard_game.dart';
 import '../../state/player_profile.dart';
 import '../theme/guardian_theme.dart';
-import 'enemy_actor.dart';
+import 'guardian_sprites.dart';
 import 'tactical_kit.dart';
 
 Future<void> showCodex(
@@ -102,14 +102,10 @@ class _VillainCodexState extends State<_VillainCodex> {
     final seen = widget.profile.hasEncountered(villain);
     final defeated = widget.profile.hasDefeated(villain);
     final expanded = _selected == villain;
-    final portrait = CustomPaint(
-      size: const Size(40, 36),
-      painter: EnemyPainter(
-        kind: ThreatKind.regression,
-        villain: villain,
-        stride: 0,
-        hit: false,
-      ),
+    final portrait = VillainSprite(
+      villain: villain,
+      size: 38,
+      silhouette: !seen,
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -126,16 +122,7 @@ class _VillainCodexState extends State<_VillainCodex> {
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               child: Row(
                 children: [
-                  if (seen)
-                    portrait
-                  else
-                    ColorFiltered(
-                      colorFilter: const ColorFilter.mode(
-                        muted,
-                        BlendMode.srcIn,
-                      ),
-                      child: portrait,
-                    ),
+                  portrait,
                   const SizedBox(width: 7),
                   Expanded(child: Text(seen ? villain.title : '미조우')),
                   Icon(

@@ -10,6 +10,7 @@ import 'package:release_guardian/main.dart';
 import 'package:release_guardian/ui/widgets/game_board.dart';
 import 'package:release_guardian/ui/widgets/battlefield_art.dart';
 import 'package:release_guardian/ui/widgets/enemy_actor.dart';
+import 'package:release_guardian/ui/widgets/guardian_sprites.dart';
 
 void main() {
   testWidgets('capture real game frames', (tester) async {
@@ -67,11 +68,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.runAsync(() async {
       final context = boundaryKey.currentContext!;
-      for (final asset in [
-        'assets/art/launch-campus.webp',
-        'assets/art/campus-ground.webp',
-        'assets/art/villain-concepts.webp',
-      ]) {
+      for (final asset in allGuardianArtAssets) {
         await precacheImage(AssetImage(asset), context);
       }
     });
@@ -273,9 +270,7 @@ void main() {
           await tester.pump();
           await capture('landscape-combat', elapsed: Duration.zero);
           if (polish) {
-            for (final landmark in [4, 9, 12, 13, 14]) {
-              expect(find.byKey(Key('scenery-$landmark')), findsOneWidget);
-            }
+            expect(find.byKey(const Key('battlefield-map')), findsOneWidget);
           }
           tester.platformDispatcher.clearTextScaleFactorTestValue();
         }

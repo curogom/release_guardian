@@ -6,6 +6,7 @@ import '../../engine/guard_game.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
 import 'battlefield_art.dart';
+import 'guardian_sprites.dart';
 
 class EnemyActor extends StatelessWidget {
   const EnemyActor({
@@ -89,12 +90,11 @@ class EnemyActor extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              CustomPaint(
-                size: Size(40 * scale, 36 * scale),
-                painter: EnemyPainter(
-                  kind: threat.kind,
+              Transform.translate(
+                offset: Offset(0, -math.sin(stride * math.pi * 2).abs() * 3.0),
+                child: VillainSprite(
                   villain: threat.villain,
-                  stride: stride,
+                  size: 40 * scale,
                   hit: hit,
                   mirror: mirror,
                 ),

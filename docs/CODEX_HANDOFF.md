@@ -1,10 +1,24 @@
 # 릴리스 가디언 로컬 Codex 인계
 
-## 2026-11-26 미세 디테일링 인계 (Antigravity → Codex)
+## 2026-11-26 방안 A (풀 2.5D 페인티드 맵 + 3D 토이 스프라이트) 및 미세 디테일링 인계 (Antigravity → Codex)
 
-브랜치: `codex/sprint-4-release` (직전 Codex 마감 커밋 `bf461a9` 이후 작업)
+브랜치: `codex/sprint-4-release`
 
-### 직접 처리한 변경 사항
+### 1) 방안 A — 키 아트와 실제 인게임 화면 간극 완전 해소
+- **전장 베이스 맵 2종 제작**: `launch-campus.webp`와 동일한 3D 토이 디오라마 화풍으로 버그·포탑·중앙 로켓만 제거한 전용 베이스 맵 2종 생성 및 WebP 경량화
+  - [assets/art/battlefield-map-wide.webp](../assets/art/battlefield-map-wide.webp) (`1376×832`, 116KB — 데스크톱 `1280×900` 및 모바일 가로 `844×390`용)
+  - [assets/art/battlefield-map-portrait.webp](../assets/art/battlefield-map-portrait.webp) (`768×1376`, 112KB — 모바일 세로 `360×800` 전용 구도)
+- **3D 토이 스프라이트 16종 추출 (`assets/art/sprites/`, 총 ~140KB)**:
+  - 포탑 3종(`turret-test.webp`, `turret-review.webp`, `turret-sandbox.webp`) + 중앙 릴리스 코어(`core-capsule.webp`)
+  - 12종 Flutter 버그 빌런 전원(`villain-stutter.webp` ~ `villain-fold.webp`) 투명 RGBA WebP 추출
+- **Flutter 정밀 좌표·위젯 통합**:
+  - [lib/ui/widgets/guardian_sprites.dart](../lib/ui/widgets/guardian_sprites.dart): `TurretSprite`(빈 소켓 `+` 링 / 설치 시 3D 스프라이트 + 조준 플립 + 발사 반동 + Lv.2~3 업그레이드 링·별 뱃지), `VillainSprite`(12종 3D 스프라이트 + 피격 플래시 + 도감 미조우 실루엣), `CoreCapsuleSprite`(3D 로켓 코어 + 손상 틴트 + 하단 세그먼트 무결성 바), `allGuardianArtAssets` 프리캐시 목록 신설.
+  - [lib/ui/widgets/launch_map.dart](../lib/ui/widgets/launch_map.dart): `BoxFit.cover` 기반 `_imageRect`와 정규화 월드 좌표 `_img(nx, ny)`로 와이드/세로 베이스 맵의 6개 포털·도로 곡선·3개 포탑 소켓·중앙 코어를 1:1 매핑. `LaunchRoadPainter`는 핫픽스 하이라이트 리본만, `LaunchPortalPainter`는 활성 포털 글로우만, `LaunchCapsulePainter`는 받침대 무결성 게이지만 그리도록 정리.
+  - [lib/ui/widgets/arena_field.dart](../lib/ui/widgets/arena_field.dart), [arena_lane.dart](../lib/ui/widgets/arena_lane.dart), [enemy_actor.dart](../lib/ui/widgets/enemy_actor.dart), [game_controls.dart](../lib/ui/widgets/game_controls.dart), [villain_codex.dart](../lib/ui/widgets/villain_codex.dart), [campaign_screens.dart](../lib/ui/campaign_screens.dart): 전장·커맨드 독·작전 브리핑·상성 가이드·버그 도감 전체를 동일 3D 토이 스프라이트로 통일.
+  - [lib/ui/widgets/launch_scenery.dart](../lib/ui/widgets/launch_scenery.dart): 베이스 맵으로 대체된 구버전 프로시저럴 소품 제거, 그림자/깊이 정렬 모델(`LaunchPiece`, `GroundShadowPainter`)만 유지.
+  - [test/widget_test.dart](../test/widget_test.dart), [test/visual_capture_test.dart](../test/visual_capture_test.dart): 구버전 `scenery-*` 검증을 `battlefield-map`·깊이 정렬·비중첩 검증 및 `allGuardianArtAssets` 프리캐시로 갱신.
+
+### 2) 미세 디테일링 (커밋 `9193134`)
 
 1. **모바일 가로(`844×390`) 상태 티커 한국어 어절 줄바꿈 보정**
    - 파일: [lib/ui/widgets/status_message.dart](../lib/ui/widgets/status_message.dart)
