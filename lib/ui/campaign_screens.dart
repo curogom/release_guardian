@@ -8,6 +8,7 @@ import 'game_screen.dart';
 import 'theme/arena_style.dart';
 import 'theme/guardian_theme.dart';
 import 'widgets/campaign_page.dart';
+import 'widgets/foldable_layout.dart';
 import 'widgets/guardian_sprites.dart';
 import 'widgets/player_settings.dart';
 import 'widgets/tactical_kit.dart';
@@ -56,7 +57,16 @@ class TitleScreen extends StatelessWidget {
         center: true,
         child: LayoutBuilder(
           builder: (context, bounds) {
-            final wide = bounds.maxWidth >= 710;
+            final viewport = MediaQuery.sizeOf(context);
+            final foldable = FoldableMetrics.resolve(
+              context,
+              safeSize: viewport,
+            );
+            final shortLandscape = viewport.height < 460 && bounds.maxWidth >= 520;
+            final wide =
+                foldable.isDualScreen ||
+                bounds.maxWidth >= 600 ||
+                shortLandscape;
             final scale = MediaQuery.textScalerOf(context);
             final nextLocale = profile.locale == AppLocale.ko
                 ? AppLocale.en
@@ -67,9 +77,9 @@ class TitleScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.shield_outlined,
-                      size: 29,
+                      size: shortLandscape ? 22 : 29,
                       color: tacticalAccent,
                     ),
                     const SizedBox(width: 9),
@@ -86,29 +96,38 @@ class TitleScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: shortLandscape ? 6 : 12),
                 Text(
                   strings.appTitle,
                   style: TextStyle(
                     color: ink,
-                    fontSize: wide ? 56 : 37,
+                    fontSize: shortLandscape
+                        ? 34
+                        : wide
+                        ? 52
+                        : 37,
                     height: 1.10,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: shortLandscape ? 6 : 12),
                 Text(
                   strings.titleSubtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: muted,
-                    fontSize: 14,
-                    height: 1.4,
+                    fontSize: shortLandscape ? 12 : 14,
+                    height: 1.35,
                   ),
                 ),
-                const SizedBox(height: 15),
+                SizedBox(height: shortLandscape ? 8 : 15),
                 TacticalPanel(
                   accent: tacticalAccent,
-                  padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    shortLandscape ? 5 : 7,
+                    12,
+                    shortLandscape ? 5 : 7,
+                  ),
                   child: Text(
                     strings.titleProgress(
                       cleared,
@@ -123,7 +142,7 @@ class TitleScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 17),
+                SizedBox(height: shortLandscape ? 10 : 17),
                 SizedBox(
                   width: wide ? 267 : double.infinity,
                   child: TacticalButton(
@@ -131,9 +150,9 @@ class TitleScreen extends StatelessWidget {
                     tone: TacticalTone.primary,
                     tooltip: strings.stageTitle(unlocked),
                     onPressed: () => _map(context, stage: unlocked),
-                    padding: const EdgeInsets.symmetric(
+                    padding: EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 12,
+                      vertical: shortLandscape ? 8 : 12,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -202,13 +221,21 @@ class TitleScreen extends StatelessWidget {
               selected: true,
               child: const _LaunchArtwork(),
             );
+            final hingeSpacer = foldable.isDualScreen
+                ? foldable.hingeGap + 24
+                : shortLandscape
+                ? 14.0
+                : 24.0;
             return wide
                 ? Row(
                     children: [
-                      Expanded(flex: 5, child: intro),
-                      const SizedBox(width: 24),
                       Expanded(
-                        flex: 6,
+                        flex: foldable.isDualScreen ? 1 : 5,
+                        child: intro,
+                      ),
+                      SizedBox(width: hingeSpacer),
+                      Expanded(
+                        flex: foldable.isDualScreen ? 1 : 6,
                         child: AspectRatio(aspectRatio: 1.43, child: scene),
                       ),
                     ],
@@ -308,8 +335,13 @@ class _StageScreenState extends State<StageScreen> {
         accent: _stage.accent,
         child: LayoutBuilder(
           builder: (context, bounds) {
-            final wide = bounds.maxWidth > 660;
-            final short = MediaQuery.sizeOf(context).height < 520;
+            final viewport = MediaQuery.sizeOf(context);
+            final foldable = FoldableMetrics.resolve(
+              context,
+              safeSize: viewport,
+            );
+            final wide = foldable.isDualScreen || bounds.maxWidth > 560;
+            final short = viewport.height < 520;
             final pipeline = TacticalPanel(
               accent: _stage.accent,
               child: Column(
@@ -379,9 +411,19 @@ class _StageScreenState extends State<StageScreen> {
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(flex: 6, child: pipeline),
-                      const SizedBox(width: 14),
-                      Expanded(flex: 5, child: briefing),
+                      Expanded(
+                        flex: foldable.isDualScreen ? 1 : 6,
+                        child: pipeline,
+                      ),
+                      SizedBox(
+                        width: foldable.isDualScreen
+                            ? foldable.hingeGap + 20
+                            : 14,
+                      ),
+                      Expanded(
+                        flex: foldable.isDualScreen ? 1 : 5,
+                        child: briefing,
+                      ),
                     ],
                   )
                 : Column(

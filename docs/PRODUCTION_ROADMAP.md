@@ -144,7 +144,12 @@
   - 포털 하단 3D 버그 예고 배지(`VillainSprite`), 선택 포탑 기준 황금빛 `추천 ✓`/`MATCH ✓` 소켓 강조, 2단계 `↓ 여기에 테스트 배치!` 콜아웃과 4단계 시각 상성 띠로 진입 장벽을 해소했다.
   - `lib/l10n/app_strings.dart` 기반 한/영 전체 다국어 지원과 타이틀·설정 즉시 전환 및 로컬 저장을 구현했다.
 
-Flutter 3.50.1(FVM)에서 정적 분석, 전체 테스트 71개, 별도 `polish` 캡처 테스트(`1920×1080`·영문 타이틀·튜토리얼 포함), 웹 릴리스 빌드 및 `verify_web_release.py`가 모두 통과했다. [해상도별 캡처](visual-evidence/README.md)
+- [x] **P2-4. iOS·Android 기기별 UI QA 및 폴더블/듀얼스크린(Galaxy Z Fold · iPhone Duo) 레이아웃 대응**
+  - iOS 6종(iPhone 16e/17 Pro/Pro Max, iPad mini/Pro + 실 iOS 26.0 시뮬레이터 Safari), Android 3종(Galaxy S24, Pixel 9 Pro 세로/가로), 폴더블/듀얼스크린 4종(Galaxy Z Fold 커버·펼침·Flex 테이블탑, iPhone Duo 수직 힌지) 전수 UI QA를 자동화([test/device_qa_capture_test.dart](../test/device_qa_capture_test.dart))하고 육안 검수를 마쳤다.
+  - iPhone 17 Pro 가로 타이틀 화면 SafeArea 버튼 잘림, 세로 우상단 포털 배지 근접, 상단 포털 아치 크롭을 수정했다.
+  - `lib/ui/widgets/foldable_layout.dart` 기반 `DisplayFeature` 힌지 회피 2-Pane(iPhone Duo 수직 분할) 및 테이블탑(Galaxy Z Fold Flex 수평 분할) 전용 전술 UI를 실제 구현·검증했다.
+
+Flutter 3.50.1(FVM)에서 정적 분석, 전체 테스트 84개, `polish` 및 13개 기기 `device-qa` 캡처 테스트, 웹 릴리스 빌드 및 `verify_web_release.py`가 모두 통과했다. [해상도별 캡처](visual-evidence/README.md)
 
 ---
 

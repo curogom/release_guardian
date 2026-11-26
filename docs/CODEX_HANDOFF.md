@@ -1,5 +1,24 @@
 # 릴리스 가디언 로컬 Codex 인계
 
+## 2026-11-26 iOS·Android 기기별 UI QA 및 폴더블/듀얼스크린(Galaxy Z Fold · iPhone Duo) 대응 인계 (Antigravity → Codex)
+
+브랜치: `codex/sprint-4-release`
+
+### 1) iOS · Android · 폴더블/듀얼스크린 13개 기기 UI QA & 결함 수정
+- **대상 매트릭스** ([test/device_qa_capture_test.dart](../test/device_qa_capture_test.dart)):
+  - **iOS (6종)**: iPhone 16e(`390×844`), iPhone 17 Pro 세로(`402×874`)·가로(`874×402`, 좌우 SafeArea `62px`), iPhone 17 Pro Max(`440×956`), iPad mini(`744×1133`), iPad Pro 11"(`1194×834`) + **실제 iOS 26.0 시뮬레이터 iPhone 17 Pro Safari** 라이브 렌더링 확인
+  - **Android (3종)**: Galaxy S24(`360×780`), Pixel 9 Pro 세로(`412×915`)·가로(`915×412`) *(로컬 `Pixel_9_Pro_API_36` AVD는 `config.ini` 누락/`arm` QEMU2 패닉으로 부팅 불가해 Flutter 기기 프로파일 매트릭스로 전수 검증)*
+  - **폴더블 / 듀얼스크린 (4종)**: Galaxy Z Fold 커버(`344×882` 초슬림 23:9), Galaxy Z Fold 평면 펼침(`768×860` 정사각형), Galaxy Z Fold Flex 테이블탑(`860×768` + 수평 반접힘 폴드), iPhone Duo 듀얼스크린(`1080×780` + 중앙 수직 힌지 `28px`)
+- **발견·수정 결함**:
+  1. **iPhone 17 Pro 가로 타이틀 화면 버튼 유실 수정** ([lib/ui/campaign_screens.dart](../lib/ui/campaign_screens.dart)): 양쪽 Dynamic Island SafeArea(`62px×2`) 차감 후 가용 폭(`694px`)이 기존 `710px` 분기 미만이라 세로 1단으로 떨어지며 `출격하기` 버튼이 화면 밖으로 밀리던 결함을 수정(`wide` 분기 `600px` + `shortLandscape` 컴팩트 모드, `StageScreen` `560px`).
+  2. **세로 모드 우상단 포털 배지 겹침 및 상단 아치 크롭 수정** ([lib/ui/widgets/arena_lane.dart](../lib/ui/widgets/arena_lane.dart), [launch_map.dart](../lib/ui/widgets/launch_map.dart), [arena_field.dart](../lib/ui/widgets/arena_field.dart)): `portrait`에서 `entrance-0-1` 예고 배지를 포털 좌측 도로 안쪽으로 배치해 `A · 빌드`와 완전 분리, 세로 `safeMaxScale` 높이 계수를 `.97`로 보정하고 정사각형/태블릿 상·하 여백에도 소프트 블러 페더를 추가.
+  3. **폴더블/듀얼스크린 전용 `DisplayFeature` 힌지 회피 레이아웃 구현** ([lib/ui/widgets/foldable_layout.dart](../lib/ui/widgets/foldable_layout.dart), [game_screen.dart](../lib/ui/game_screen.dart), [game_controls.dart](../lib/ui/widgets/game_controls.dart)):
+     - 수직 힌지(**iPhone Duo / Dual-Screen**): 좌측 스크린에 전장 전체 배치(로켓 코어·포털 힌지 침범 `0px`), 우측 스크린에 HUD + 상태 티커 + **3D 상성 요약 바(`_FoldableCounterStrip`)** + 대형 포탑 카드 + 핫픽스/일시정지 컨트롤 배치. 타이틀/스테이지 선택도 힌지 좌우 2-Pane 분리.
+     - 수평 반접힘 폴드(**Galaxy Z Fold Flex 테이블탑**): `SafeArea` 바깥 `safeOffset`을 전달해 힌지 위쪽에 HUD+전장, 아래쪽에 전술 컨트롤 데크를 오차 `0px`로 배치.
+- **검증**: `fvm flutter analyze` 0 이슈 · `fvm flutter test` **84개 전체 통과** · `fvm flutter test test/device_qa_capture_test.dart --dart-define=DEVICE_QA=true` 14개(13기기+캡처) 통과 · `build web --release` & `verify_web_release.py` 통과.
+
+---
+
 ## 2026-11-26 웹 정합성 보정 · 친절한 튜토리얼 · 배치 추천 가이드 · 한/영 다국어 지원 인계 (Antigravity → Codex)
 
 브랜치: `codex/sprint-4-release`

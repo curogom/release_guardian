@@ -485,9 +485,18 @@ class ArenaLane {
     final spriteSize = (24.0 * badgeScale).clamp(16.0, 26.0);
     final pillW = spriteSize + 10;
     final pillH = spriteSize + 6;
+    final dxShift = map.portrait && lane == 0 && entry == 1
+        ? -map.portalSize * .34
+        : 0.0;
+    final dyShift = map.portrait && lane == 0 && entry == 1
+        ? map.portalSize * .06
+        : map.portalSize * .24;
     return Positioned(
-      left: (point.dx - pillW / 2).clamp(2.0, math.max(2.0, map.size.width - pillW - 2)),
-      top: (point.dy + map.portalSize * .24).clamp(
+      left: (point.dx + dxShift - pillW / 2).clamp(
+        2.0,
+        math.max(2.0, map.size.width - pillW - 2),
+      ),
+      top: (point.dy + dyShift).clamp(
         0.0,
         math.max(0.0, map.size.height - pillH - 2),
       ),

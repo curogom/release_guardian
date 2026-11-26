@@ -124,6 +124,51 @@ class ArenaField extends StatelessWidget {
                     ),
                   ),
                 ],
+                // Soft horizontal edge feathers on near-square Fold unfolded & tablet viewports.
+                if (map.imageRect.top > 1.0) ...[
+                  Positioned(
+                    top: map.imageRect.top - 14,
+                    left: 0,
+                    right: 0,
+                    height: 28,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              const Color(0xff74ac48).withValues(alpha: 0),
+                              const Color(0xff74ac48).withValues(alpha: .55),
+                              const Color(0xff74ac48).withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: map.imageRect.bottom - 14,
+                    left: 0,
+                    right: 0,
+                    height: 28,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              const Color(0xff74ac48).withValues(alpha: 0),
+                              const Color(0xff74ac48).withValues(alpha: .55),
+                              const Color(0xff74ac48).withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 // Subtle stage mood wash so each campaign stage keeps its own lighting tone.
                 IgnorePointer(
                   child: DecoratedBox(

@@ -19,6 +19,7 @@ import 'widgets/arena_field.dart';
 import 'widgets/audio_controls.dart';
 import 'widgets/battlefield_art.dart';
 import 'widgets/campus_contours.dart';
+import 'widgets/foldable_layout.dart';
 import 'widgets/game_board.dart';
 import 'widgets/game_controls.dart';
 import 'widgets/game_hud.dart';
@@ -476,12 +477,45 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ),
-              SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, bounds) {
+              Builder(
+                builder: (outerContext) {
+                  final safeOffset = MediaQuery.paddingOf(outerContext);
+                  return SafeArea(
+                    child: LayoutBuilder(
+                      builder: (context, bounds) {
+                        final foldable = FoldableMetrics.resolve(
+                          outerContext,
+                          safeSize: bounds.biggest,
+                          safeOffset: safeOffset,
+                        );
                     final side =
-                        bounds.maxWidth >= 600 && bounds.maxHeight < 480;
+                        !foldable.isSplit &&
+                        bounds.maxWidth >= 600 &&
+                        bounds.maxHeight < 480;
                     final padding = side ? 4.0 : 6.0;
+                    final hud = SizedBox(
+                      height: side ? 44 : 52,
+                      child: AnimatedBuilder(
+                        animation: _frame,
+                        builder: (context, _) => GameHud(
+                          controller: controller,
+                          integrity: visibleIntegrity(controller, _frame.value),
+                          audio: _audio,
+                          onMute: widget.profile == null ? null : _muteKey,
+                          settings: _settingsControl(
+                            GuardianLocale.of(context),
+                          ),
+                          onBack: widget.profile == null
+                              ? null
+                              : () => Navigator.maybePop(context),
+                          onPause:
+                              controller.game.phase == GamePhase.playing &&
+                                  controller.tutorial != TutorialStep.tools
+                              ? _primaryKey
+                              : null,
+                        ),
+                      ),
+                    );
                     final board = GameBoard(
                       controller: controller,
                       frame: _frame,
@@ -501,41 +535,69 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       onRestart: () => _withAudio(controller.restart),
                       hotfixTargeting: _hotfixTargeting,
                       side: side,
+                      dualPane: foldable.isDualScreen,
+                      tabletop: foldable.isTabletop,
                     );
+                    if (foldable.isDualScreen) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            width: foldable.firstExtent,
+                            child: Padding(
+                              padding: EdgeInsets.all(padding),
+                              child: board,
+                            ),
+                          ),
+                          SizedBox(width: foldable.hingeGap),
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.all(padding),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  hud,
+                                  SizedBox(height: padding),
+                                  Expanded(child: dock),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    if (foldable.isTabletop) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            height: foldable.firstExtent,
+                            child: Padding(
+                              padding: EdgeInsets.all(padding),
+                              child: Column(
+                                children: [
+                                  hud,
+                                  SizedBox(height: padding),
+                                  Expanded(child: board),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: foldable.hingeGap),
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.all(padding),
+                              child: dock,
+                            ),
+                          ),
+                        ],
+                      );
+                    }
                     return Padding(
                       padding: EdgeInsets.all(padding),
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: side ? 44 : 52,
-                            child: AnimatedBuilder(
-                              animation: _frame,
-                              builder: (context, _) => GameHud(
-                                controller: controller,
-                                integrity: visibleIntegrity(
-                                  controller,
-                                  _frame.value,
-                                ),
-                                audio: _audio,
-                                onMute: widget.profile == null
-                                    ? null
-                                    : _muteKey,
-                                settings: _settingsControl(
-                                  GuardianLocale.of(context),
-                                ),
-                                onBack: widget.profile == null
-                                    ? null
-                                    : () => Navigator.maybePop(context),
-                                onPause:
-                                    controller.game.phase ==
-                                            GamePhase.playing &&
-                                        controller.tutorial !=
-                                            TutorialStep.tools
-                                    ? _primaryKey
-                                    : null,
-                              ),
-                            ),
-                          ),
+                          hud,
                           SizedBox(height: padding),
                           if (side)
                             Expanded(
@@ -558,6 +620,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     );
                   },
                 ),
+                  );
+                },
               ),
             ],
           ),

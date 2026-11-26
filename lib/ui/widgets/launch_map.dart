@@ -23,7 +23,7 @@ class LaunchMap {
     );
     final safeMaxScale = math.min(
       size.width / (assetSize.width * (portrait ? .92 : .97)),
-      size.height / (assetSize.height * (portrait ? .86 : .91)),
+      size.height / (assetSize.height * (portrait ? .97 : .92)),
     );
     mapScale = math.min(coverScale, safeMaxScale);
     imageRect = Rect.fromCenter(

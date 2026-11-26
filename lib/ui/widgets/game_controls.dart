@@ -19,6 +19,8 @@ class CommandDock extends StatelessWidget {
     required this.onRestart,
     required this.hotfixTargeting,
     required this.side,
+    this.dualPane = false,
+    this.tabletop = false,
   });
 
   final GuardController controller;
@@ -28,18 +30,21 @@ class CommandDock extends StatelessWidget {
   final VoidCallback onRestart;
   final bool hotfixTargeting;
   final bool side;
+  final bool dualPane;
+  final bool tabletop;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final wide = bounds.maxWidth >= 760;
+      final largeCard = wide || dualPane || (tabletop && bounds.maxHeight >= 220);
       final tools = [
         for (final (index, tool) in GuardTool.values.indexed)
           _ToolCard(
             controller: controller,
             tool: tool,
-            shortcut: wide ? index + 1 : null,
-            large: wide,
+            shortcut: wide || dualPane ? index + 1 : null,
+            large: largeCard,
           ),
       ];
       final primary = _PrimaryAction(controller: controller, action: onPrimary);
@@ -58,9 +63,75 @@ class CommandDock extends StatelessWidget {
       final status = StatusMessage(
         controller: controller,
         frame: frame,
-        compact: true,
-        wrapCompact: side,
+        compact: !dualPane && !tabletop,
+        wrapCompact: side || dualPane || tabletop,
       );
+      if (dualPane) {
+        return TacticalPanel(
+          key: const Key('quick-controls'),
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              status,
+              const SizedBox(height: 8),
+              _FoldableCounterStrip(stage: controller.game.stage),
+              const SizedBox(height: 8),
+              for (final tool in tools)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: tool,
+                ),
+              const Spacer(),
+              hotfix,
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(child: primary),
+                  const SizedBox(width: 6),
+                  restart,
+                ],
+              ),
+            ],
+          ),
+        );
+      }
+      if (tabletop) {
+        return TacticalPanel(
+          key: const Key('quick-controls'),
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              status,
+              const SizedBox(height: 8),
+              _FoldableCounterStrip(stage: controller.game.stage),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final tool in tools)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: tool,
+                      ),
+                    ),
+                ],
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  Expanded(child: hotfix),
+                  const SizedBox(width: 8),
+                  Expanded(flex: 2, child: primary),
+                  const SizedBox(width: 6),
+                  restart,
+                ],
+              ),
+            ],
+          ),
+        );
+      }
       return TacticalPanel(
         key: const Key('quick-controls'),
         padding: const EdgeInsets.all(6),
@@ -362,6 +433,63 @@ class _PrimaryAction extends StatelessWidget {
           children: [Icon(icon), const SizedBox(width: 3), Text(label)],
         ),
       ),
+    );
+  }
+}
+
+class _FoldableCounterStrip extends StatelessWidget {
+  const _FoldableCounterStrip({required this.stage});
+
+  final GuardStage stage;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = GuardianLocale.of(context);
+    final roster = Villain.roster(stage);
+    return Row(
+      children: [
+        for (final (index, tool) in GuardTool.values.indexed)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: tool.tint.withValues(alpha: .09),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: tool.tint.withValues(alpha: .35)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 4,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TurretSprite(tool: tool, selected: tool, size: 22),
+                        const SizedBox(width: 3),
+                        const Icon(Icons.arrow_forward, size: 11, color: muted),
+                        const SizedBox(width: 3),
+                        VillainSprite(villain: roster[index], size: 22),
+                        const SizedBox(width: 3),
+                        Text(
+                          strings.threatTitle(ThreatKind.values[index]),
+                          style: const TextStyle(
+                            color: ink,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
