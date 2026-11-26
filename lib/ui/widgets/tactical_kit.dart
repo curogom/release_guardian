@@ -3,6 +3,7 @@ import 'dart:ui' show FontFeature, ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
 import '../theme/guardian_theme.dart';
 
 const tacticalNumbers = [FontFeature.tabularFigures()];
@@ -180,6 +181,11 @@ class _TacticalButtonState extends State<TacticalButton> {
                         fontWeight: FontWeight.w800,
                         fontFeatures: tacticalNumbers,
                         fontFamily: 'Guardian KR',
+                        fontFamilyFallback: const [
+                          'Apple SD Gothic Neo',
+                          'Noto Sans KR',
+                          'sans-serif',
+                        ],
                       ),
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
@@ -283,7 +289,7 @@ class TacticalOverlayModal extends StatelessWidget {
                     ),
                   ),
                   TacticalButton(
-                    tooltip: '닫기',
+                    tooltip: GuardianLocale.of(context).closeLabel,
                     onPressed: () => Navigator.pop(context),
                     tone: TacticalTone.ghost,
                     child: const Icon(Icons.close),

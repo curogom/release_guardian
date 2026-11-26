@@ -7,6 +7,7 @@ import 'audio/audio_output.dart';
 import 'audio/game_audio.dart';
 import 'audio/platform_audio.dart';
 import 'engine/guard_game.dart';
+import 'l10n/app_strings.dart';
 import 'state/player_profile.dart';
 import 'ui/campaign_screens.dart';
 import 'ui/game_screen.dart';
@@ -92,16 +93,25 @@ class _ReleaseGuardianAppState extends State<ReleaseGuardianApp> {
   @override
   Widget build(BuildContext context) => Listener(
     onPointerDown: (_) => _audio.activate(),
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('ko'),
-      supportedLocales: const [Locale('ko'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      title: '릴리스 가디언',
-      theme: guardianTheme(),
-      home: switch (widget.initialStage) {
-        final stage? => GameScreen(initialStage: stage, audio: _audio),
-        null => TitleScreen(profile: _profile, audio: _audio),
+    child: ListenableBuilder(
+      listenable: _profile,
+      builder: (context, _) {
+        final strings = AppStrings(_profile.locale);
+        return GuardianLocale(
+          strings: strings,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            locale: Locale(_profile.locale.code),
+            supportedLocales: const [Locale('ko'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            title: strings.appTitle,
+            theme: guardianTheme(),
+            home: switch (widget.initialStage) {
+              final stage? => GameScreen(initialStage: stage, audio: _audio),
+              null => TitleScreen(profile: _profile, audio: _audio),
+            },
+          ),
+        );
       },
     ),
   );

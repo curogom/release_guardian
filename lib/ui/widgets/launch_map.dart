@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric, lerpDouble;
+import 'dart:ui' show PathMetric;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -7,31 +7,41 @@ import 'guardian_sprites.dart';
 
 /// Six entrances share three approaches, each calibrated 1:1 to the painted
 /// 2.5D campus base maps (`battlefield-map-wide.webp` and `battlefield-map-portrait.webp`).
+///
+/// Every sprite size and anchor derives directly from [imageRect] and [mapScale]
+/// so sprites stay locked onto the painted stone sockets, roads, and central
+/// pedestal at any browser resolution (360px mobile to 4K widescreen).
 class LaunchMap {
   LaunchMap(this.size) {
     camera = LaunchCamera(size);
     portrait = size.width < size.height;
     final assetSize = portrait ? const Size(768, 1376) : const Size(1376, 832);
-    final scale = math.max(
+    // Cover the viewport unless extreme aspect ratios would clip portals/sockets.
+    final coverScale = math.max(
       size.width / assetSize.width,
       size.height / assetSize.height,
     );
-    _imageRect = Rect.fromCenter(
+    final safeMaxScale = math.min(
+      size.width / (assetSize.width * (portrait ? .92 : .97)),
+      size.height / (assetSize.height * (portrait ? .86 : .91)),
+    );
+    mapScale = math.min(coverScale, safeMaxScale);
+    imageRect = Rect.fromCenter(
       center: size.center(Offset.zero),
-      width: assetSize.width * scale,
-      height: assetSize.height * scale,
+      width: assetSize.width * mapScale,
+      height: assetSize.height * mapScale,
     );
 
     if (portrait) {
       center = _img(.500, .502);
-      coreRadius = (_imageRect.width * .165).clamp(32.0, 74.0);
+      coreRadius = 114.0 * mapScale;
       routes = [
         // Route A (top Y-road)
         LaunchRoute.waypoints(
           entrances: [_img(.280, .085), _img(.770, .085)],
           junction: _img(.500, .175),
           gate: _img(.500, .430),
-          socket: _img(.735, .193),
+          socket: _img(.736, .193),
           entryPaths: [
             [
               _img(.280, .085),
@@ -54,7 +64,7 @@ class LaunchMap {
           entrances: [_img(.095, .392), _img(.115, .752)],
           junction: _img(.330, .510),
           gate: _img(.365, .510),
-          socket: _img(.145, .502),
+          socket: _img(.144, .503),
           entryPaths: [
             [
               _img(.095, .392),
@@ -76,7 +86,7 @@ class LaunchMap {
           entrances: [_img(.905, .562), _img(.885, .752)],
           junction: _img(.715, .635),
           gate: _img(.625, .562),
-          socket: _img(.842, .652),
+          socket: _img(.844, .652),
           entryPaths: [
             [
               _img(.905, .562),
@@ -97,24 +107,24 @@ class LaunchMap {
       ];
     } else {
       center = _img(.495, .505);
-      coreRadius = (_imageRect.height * .096).clamp(28.0, 72.0);
+      coreRadius = 82.0 * mapScale;
       routes = [
         // Route A (top Y-road)
         LaunchRoute.waypoints(
-          entrances: [_img(.195, .092), _img(.805, .092)],
+          entrances: [_img(.188, .088), _img(.812, .088)],
           junction: _img(.495, .225),
           gate: _img(.495, .415),
-          socket: _img(.630, .258),
+          socket: _img(.631, .256),
           entryPaths: [
             [
-              _img(.195, .092),
+              _img(.188, .088),
               _img(.295, .110),
               _img(.395, .165),
               _img(.495, .225),
               _img(.495, .415),
             ],
             [
-              _img(.805, .092),
+              _img(.812, .088),
               _img(.705, .110),
               _img(.605, .165),
               _img(.495, .225),
@@ -127,7 +137,7 @@ class LaunchMap {
           entrances: [_img(.048, .562), _img(.055, .865)],
           junction: _img(.225, .705),
           gate: _img(.445, .555),
-          socket: _img(.300, .605),
+          socket: _img(.300, .602),
           entryPaths: [
             [
               _img(.048, .562),
@@ -150,7 +160,7 @@ class LaunchMap {
           entrances: [_img(.952, .562), _img(.945, .865)],
           junction: _img(.768, .705),
           gate: _img(.545, .555),
-          socket: _img(.715, .605),
+          socket: _img(.715, .602),
           entryPaths: [
             [
               _img(.952, .562),
@@ -175,7 +185,8 @@ class LaunchMap {
   final Size size;
   late final LaunchCamera camera;
   late final bool portrait;
-  late final Rect _imageRect;
+  late final double mapScale;
+  late final Rect imageRect;
   late final Offset center;
   late final double coreRadius;
   late final List<LaunchRoute> routes;
@@ -183,55 +194,62 @@ class LaunchMap {
   String get mapAsset =>
       portrait ? portraitBattlefieldAsset : wideBattlefieldAsset;
 
-  double get roadWidth => (size.shortestSide * .068).clamp(18.0, 44.0);
+  /// Exact pixel size of a 3D turret sprite matched 1:1 to the painted stone socket.
+  double get turretSize => (portrait ? 96.0 : 84.0) * mapScale;
 
+  /// Exact pixel size of a portal glow/tooltip hit region matched to the painted arch.
+  double get portalSize => (portrait ? 100.0 : 90.0) * mapScale;
+
+  double get roadWidth => (portrait ? 54.0 : 46.0) * mapScale;
+
+  /// Scale factor locked directly to the painted map scale (no arbitrary cap on large screens).
   double unitScale(Offset ground) =>
-      (size.shortestSide / 430).clamp(.90, 1.38) *
-      lerpDouble(.90, 1.12, camera.depthAt(ground))!;
+      (portrait ? 1.80 : 1.18) * mapScale * (.94 + .12 * camera.depthAt(ground));
 
+  /// Positions the 3D glass capsule so its stepped stone base sits dead-center
+  /// on the painted circular launch pedestal.
   Rect get capsuleBounds => Rect.fromLTRB(
-    center.dx - coreRadius * 1.12,
-    center.dy - coreRadius * 1.48,
-    center.dx + coreRadius * 1.12,
-    center.dy + coreRadius * .78,
+    center.dx - coreRadius * 1.18,
+    center.dy - coreRadius * 1.56,
+    center.dx + coreRadius * 1.18,
+    center.dy + coreRadius * .76,
   );
 
   Offset _img(double nx, double ny) {
     final mappedY = portrait ? ny : (64.0 + ny * 768.0) / 832.0;
     return Offset(
-      _imageRect.left + nx * _imageRect.width,
-      _imageRect.top + mappedY * _imageRect.height,
+      imageRect.left + nx * imageRect.width,
+      imageRect.top + mappedY * imageRect.height,
     );
   }
 
   Offset laneLabelAnchor(int lane) {
     final socket = routes[lane].socket;
-    final scale = unitScale(socket);
+    final top = socket.dy - turretSize * .66;
+    final bottom = socket.dy + turretSize * .34 + 24;
     if (portrait) {
       return switch (lane) {
-        1 => socket.translate(0, 22 * scale + 25),
-        2 => socket.translate(-42 * scale, -22 * scale - 12),
-        _ => socket.translate(0, -22 * scale - 16),
+        1 => Offset(socket.dx, bottom + 2),
+        2 => Offset(socket.dx - turretSize * .52, top - 16),
+        _ => Offset(socket.dx, top - 17),
       };
     }
     return switch (lane) {
-      1 when size.height < 390 => socket.translate(0, -22 * scale - 16),
-      1 => socket.translate(0, 22 * scale + 25),
-      2 => socket.translate(0, -22 * scale - 16),
-      _ => socket.translate(0, -22 * scale - 16),
+      1 when size.height < 390 => Offset(socket.dx, top - 17),
+      1 => Offset(socket.dx, bottom + 2),
+      2 => Offset(socket.dx, top - 17),
+      _ => Offset(socket.dx, top - 17),
     };
   }
 
   Iterable<Rect> socketAreas(int lane) sync* {
     final socket = routes[lane].socket;
-    final scale = unitScale(socket);
-    final halfTurret = 22 * scale;
-    final halfWidth = 37 * scale;
+    final halfW = math.max(38.0, turretSize * .58);
     yield Rect.fromLTRB(
-      socket.dx - halfWidth,
-      socket.dy - halfTurret,
-      socket.dx + halfWidth,
-      socket.dy + halfTurret + 23,
+      socket.dx - halfW,
+      socket.dy - turretSize * .66,
+      socket.dx + halfW,
+      socket.dy + turretSize * .34 + 24,
     );
     final label = laneLabelAnchor(lane);
     yield Rect.fromLTWH(label.dx - 38, label.dy, 76, 15);
@@ -242,7 +260,7 @@ class LaunchMap {
       route.point(
         entry,
         progress,
-        entranceGap: (portrait ? 50 : 48) * unitScale(route.entrances[entry]),
+        entranceGap: (portrait ? 54 : 50) * unitScale(route.entrances[entry]),
       );
 }
 
@@ -308,12 +326,12 @@ class LaunchRoute {
   }
 
   Offset muzzle(Offset target, {required double scale}) {
-    final pivot = socket.translate(0, -10 * scale);
+    final pivot = socket.translate(0, -18 * scale);
     final vector = target - pivot;
     final distance = vector.distance;
     return distance < 1
         ? pivot
-        : pivot + vector * (math.min(18 * scale, distance) / distance);
+        : pivot + vector * (math.min(20 * scale, distance) / distance);
   }
 }
 
@@ -335,7 +353,7 @@ class LaunchRoadPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = width * .82
-      ..color = color.withValues(alpha: .32);
+      ..color = color.withValues(alpha: .34);
     final core = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -369,11 +387,15 @@ class LaunchPortalPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (!active) return;
     final center = size.center(Offset.zero);
-    final radius = size.width * .38;
+    final radius = size.width * .36;
     final halo = Paint()
       ..shader = RadialGradient(
         colors: [
-          Color.lerp(accent, const Color(0xffb8fff7), .70)!.withValues(alpha: .55),
+          Color.lerp(
+            accent,
+            const Color(0xffb8fff7),
+            .70,
+          )!.withValues(alpha: .52),
           accent.withValues(alpha: .0),
         ],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
@@ -397,8 +419,8 @@ class LaunchCapsulePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final barW = size.width * .62;
-    final barH = (size.height * .085).clamp(6.0, 11.0);
+    final barW = size.width * .58;
+    final barH = (size.height * .082).clamp(6.5, 12.0);
     final rect = Rect.fromCenter(
       center: Offset(size.width / 2, size.height - barH * .65),
       width: barW,

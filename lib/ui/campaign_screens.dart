@@ -2,15 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../audio/game_audio.dart';
 import '../engine/guard_game.dart';
+import '../l10n/app_strings.dart';
 import '../state/player_profile.dart';
 import 'game_screen.dart';
 import 'theme/arena_style.dart';
 import 'theme/guardian_theme.dart';
 import 'widgets/campaign_page.dart';
 import 'widgets/guardian_sprites.dart';
-import 'widgets/villain_codex.dart';
 import 'widgets/player_settings.dart';
 import 'widgets/tactical_kit.dart';
+import 'widgets/villain_codex.dart';
 
 class TitleScreen extends StatelessWidget {
   const TitleScreen({super.key, required this.profile, required this.audio});
@@ -38,6 +39,7 @@ class TitleScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: profile,
     builder: (context, _) {
+      final strings = GuardianLocale.of(context);
       final unlocked = GuardStage.campaign.where(profile.isUnlocked).last;
       final gradesByStage = [
         for (final stage in GuardStage.campaign)
@@ -56,22 +58,25 @@ class TitleScreen extends StatelessWidget {
           builder: (context, bounds) {
             final wide = bounds.maxWidth >= 710;
             final scale = MediaQuery.textScalerOf(context);
+            final nextLocale = profile.locale == AppLocale.ko
+                ? AppLocale.en
+                : AppLocale.ko;
             final intro = Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.shield_outlined,
                       size: 29,
                       color: tacticalAccent,
                     ),
-                    SizedBox(width: 9),
+                    const SizedBox(width: 9),
                     Flexible(
                       child: Text(
-                        'Flutter로 만든 타워 디펜스',
-                        style: TextStyle(
+                        strings.titleTagline,
+                        style: const TextStyle(
                           color: tacticalAccent,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
@@ -83,7 +88,7 @@ class TitleScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '릴리스 가디언',
+                  strings.appTitle,
                   style: TextStyle(
                     color: ink,
                     fontSize: wide ? 56 : 37,
@@ -92,16 +97,24 @@ class TitleScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  '여섯 진입구에서 몰려오는 버그를 막고 배포를 지켜요.',
-                  style: TextStyle(color: muted, fontSize: 14, height: 1.4),
+                Text(
+                  strings.titleSubtitle,
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
                 ),
                 const SizedBox(height: 15),
                 TacticalPanel(
                   accent: tacticalAccent,
                   padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
                   child: Text(
-                    '작전 완료 $cleared/4 · S등급 $ranked',
+                    strings.titleProgress(
+                      cleared,
+                      GuardStage.campaign.length,
+                      ranked,
+                    ),
                     style: const TextStyle(
                       color: tacticalAccent,
                       fontSize: 12,
@@ -116,7 +129,7 @@ class TitleScreen extends StatelessWidget {
                   child: TacticalButton(
                     key: const Key('quick-sortie'),
                     tone: TacticalTone.primary,
-                    tooltip: unlocked.title,
+                    tooltip: strings.stageTitle(unlocked),
                     onPressed: () => _map(context, stage: unlocked),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -130,8 +143,8 @@ class TitleScreen extends StatelessWidget {
                         Flexible(
                           child: Text(
                             cleared == 0 && unlocked == GuardStage.firstRelease
-                                ? '출격하기'
-                                : '이어하기',
+                                ? strings.sortieStart
+                                : (strings.en ? 'Continue' : '이어하기'),
                             style: const TextStyle(fontSize: 16),
                           ),
                         ),
@@ -147,7 +160,7 @@ class TitleScreen extends StatelessWidget {
                     TacticalButton(
                       key: const Key('choose-stage'),
                       onPressed: () => _map(context),
-                      child: const Text('작전 맵'),
+                      child: Text(strings.stageMap),
                     ),
                     TacticalButton(
                       key: const Key('show-codex'),
@@ -156,13 +169,29 @@ class TitleScreen extends StatelessWidget {
                         profile,
                         toolGuide: buildToolGuide,
                       ),
-                      child: const Text('버그 도감'),
+                      child: Text(strings.bugCodex),
                     ),
                     TacticalButton(
                       key: const Key('player-settings'),
                       onPressed: () =>
                           showPlayerSettings(context, profile, audio),
-                      child: const Text('설정'),
+                      child: Text(strings.settings),
+                    ),
+                    TacticalButton(
+                      key: const Key('title-locale'),
+                      tone: TacticalTone.ghost,
+                      tooltip: strings.language,
+                      onPressed: () => profile.setLocale(nextLocale),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.language, size: 15),
+                          const SizedBox(width: 4),
+                          Text(
+                            profile.locale == AppLocale.ko ? 'EN' : '한국어',
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -226,16 +255,21 @@ class _LaunchArtwork extends StatelessWidget {
   const _LaunchArtwork();
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(13),
-    child: Image.asset(
-      'assets/art/launch-campus.webp',
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
-      semanticLabel: '여섯 진입로가 중앙의 릴리스 캡슐로 이어지는 출시 기지',
-    ),
-  );
+  Widget build(BuildContext context) {
+    final strings = GuardianLocale.of(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(13),
+      child: Image.asset(
+        'assets/art/launch-campus.webp',
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        semanticLabel: strings.en
+            ? 'Release base with six approach paths leading to the central release core'
+            : '여섯 진입로가 중앙의 릴리스 캡슐로 이어지는 출시 기지',
+      ),
+    );
+  }
 }
 
 class StageScreen extends StatefulWidget {
@@ -264,99 +298,107 @@ class _StageScreenState extends State<StageScreen> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _profile,
-    builder: (context, _) => CampaignPage(
-      title: '스테이지 선택',
-      center:
-          MediaQuery.sizeOf(context).width >= 750 &&
-          MediaQuery.sizeOf(context).height >= 650,
-      accent: _stage.accent,
-      child: LayoutBuilder(
-        builder: (context, bounds) {
-          final wide = bounds.maxWidth > 660;
-          final short = MediaQuery.sizeOf(context).height < 520;
-          final pipeline = TacticalPanel(
-            accent: _stage.accent,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        '작전 파이프라인',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: ink,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    for (final difficulty in GuardDifficulty.values)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: TacticalButton(
-                          key: ValueKey('difficulty-${difficulty.name}'),
-                          selected: _difficulty == difficulty,
-                          onPressed: () =>
-                              setState(() => _difficulty = difficulty),
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          child: Text(
-                            difficulty.label,
-                            style: const TextStyle(fontSize: 11),
+    builder: (context, _) {
+      final strings = GuardianLocale.of(context);
+      return CampaignPage(
+        title: strings.stageSelectTitle,
+        center:
+            MediaQuery.sizeOf(context).width >= 750 &&
+            MediaQuery.sizeOf(context).height >= 650,
+        accent: _stage.accent,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final wide = bounds.maxWidth > 660;
+            final short = MediaQuery.sizeOf(context).height < 520;
+            final pipeline = TacticalPanel(
+              accent: _stage.accent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          strings.campaignPipeline,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: ink,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ),
-                  ],
-                ),
-                SizedBox(height: short ? 5 : 10),
-                for (final (index, stage) in GuardStage.campaign.indexed) ...[
-                  if (index > 0)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 25),
-                        child: ColoredBox(
-                          color: _profile.isUnlocked(stage)
-                              ? stage.accent
-                              : tacticalEdge,
-                          child: SizedBox(width: 2, height: short ? 4 : 8),
+                      const SizedBox(width: 4),
+                      for (final difficulty in GuardDifficulty.values)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: TacticalButton(
+                            key: ValueKey('difficulty-${difficulty.name}'),
+                            selected: _difficulty == difficulty,
+                            onPressed: () =>
+                                setState(() => _difficulty = difficulty),
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            child: Text(
+                              strings.difficultyLabel(difficulty),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: short ? 5 : 10),
+                  for (final (index, stage) in GuardStage.campaign.indexed) ...[
+                    if (index > 0)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 25),
+                          child: ColoredBox(
+                            color: _profile.isUnlocked(stage)
+                                ? stage.accent
+                                : tacticalEdge,
+                            child: SizedBox(width: 2, height: short ? 4 : 8),
+                          ),
                         ),
                       ),
-                    ),
-                  _node(stage, formattedNumber: '0${index + 1}'),
-                ],
-                SizedBox(height: short ? 6 : 12),
-                _node(GuardStage.drill, formattedNumber: 'sim'),
-              ],
-            ),
-          );
-          final briefing = _briefing(
-            previewHeight: wide
-                ? short
-                      ? 88
-                      : 214
-                : 0,
-          );
-          return wide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 6, child: pipeline),
-                    const SizedBox(width: 14),
-                    Expanded(flex: 5, child: briefing),
+                    _node(strings, stage, formattedNumber: '0${index + 1}'),
                   ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [pipeline, const SizedBox(height: 9), briefing],
-                );
-        },
-      ),
-    ),
+                  SizedBox(height: short ? 6 : 12),
+                  _node(strings, GuardStage.drill, formattedNumber: 'sim'),
+                ],
+              ),
+            );
+            final briefing = _briefing(
+              strings,
+              previewHeight: wide
+                  ? short
+                        ? 88
+                        : 214
+                  : 0,
+            );
+            return wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 6, child: pipeline),
+                      const SizedBox(width: 14),
+                      Expanded(flex: 5, child: briefing),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [pipeline, const SizedBox(height: 9), briefing],
+                  );
+          },
+        ),
+      );
+    },
   );
 
-  Widget _node(GuardStage stage, {required String formattedNumber}) {
+  Widget _node(
+    AppStrings strings,
+    GuardStage stage, {
+    required String formattedNumber,
+  }) {
     final allowed = _profile.isUnlocked(stage);
     final grade = _profile.record(stage, _mode(stage))?.grade;
     final selected = _stage == stage;
@@ -380,11 +422,11 @@ class _StageScreenState extends State<StageScreen> {
             ),
           ),
           const SizedBox(width: 4),
-          Expanded(child: Text(stage.title)),
+          Expanded(child: Text(strings.stageTitle(stage))),
           const SizedBox(width: 4),
           if (grade != null)
             Text(
-              '$grade 등급',
+              strings.gradeBadge(grade),
               style: TextStyle(color: stage.accent, fontSize: 10),
             )
           else
@@ -398,7 +440,7 @@ class _StageScreenState extends State<StageScreen> {
     );
   }
 
-  Widget _briefing({required double previewHeight}) {
+  Widget _briefing(AppStrings strings, {required double previewHeight}) {
     final stage = _stage;
     final mode = _mode(stage);
     final allowed = _profile.isUnlocked(stage);
@@ -409,6 +451,7 @@ class _StageScreenState extends State<StageScreen> {
     final enemies = stage.waves
         .expand((wave) => wave.threats.map((spawn) => spawn.fault))
         .toSet();
+    final roster = Villain.roster(stage);
     return TacticalPanel(
       key: const Key('operation-briefing'),
       accent: stage.accent,
@@ -418,7 +461,7 @@ class _StageScreenState extends State<StageScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '작전 브리핑 · ${mode.label}',
+            strings.briefingHeader(strings.difficultyLabel(mode)),
             style: TextStyle(
               color: stage.accent,
               fontSize: 11,
@@ -427,7 +470,7 @@ class _StageScreenState extends State<StageScreen> {
           ),
           const SizedBox(height: 3),
           Text(
-            stage.title,
+            strings.stageTitle(stage),
             style: const TextStyle(
               color: ink,
               fontSize: 25,
@@ -448,7 +491,7 @@ class _StageScreenState extends State<StageScreen> {
           ],
           const SizedBox(height: 6),
           Text(
-            stage.description,
+            strings.stageDescription(stage),
             style: const TextStyle(color: muted, height: 1.4, fontSize: 12),
           ),
           const SizedBox(height: 7),
@@ -465,19 +508,22 @@ class _StageScreenState extends State<StageScreen> {
                       height: 26,
                       child: Center(
                         child: VillainSprite(
-                          villain: Villain.values[kind.index],
+                          villain: roster[kind.index],
                           size: 26,
                         ),
                       ),
                     ),
-                    Text(kind.title, style: mutedStyle),
+                    Text(strings.threatTitle(kind), style: mutedStyle),
                   ],
                 ),
             ],
           ),
           const SizedBox(height: 7),
           Text(
-            '웨이브 ${stage.waves.length} · 코어 ${mode == GuardDifficulty.hardcore ? 6 : 8}',
+            strings.waveInfo(
+              stage.waves.length,
+              mode == GuardDifficulty.hardcore ? 6 : 8,
+            ),
             style: const TextStyle(
               color: ink,
               fontSize: 12,
@@ -486,10 +532,10 @@ class _StageScreenState extends State<StageScreen> {
           ),
           Text(
             previous != null
-                ? '${previous.title} 성공 후 해금'
+                ? strings.unlockRequirement(strings.stageTitle(previous))
                 : record == null
-                ? '기록 없음'
-                : '최고 ${record.score}점${record.grade == null ? '' : ' · ${record.grade}'}',
+                ? strings.noRecord
+                : strings.bestRecord(record.score, record.grade),
             style: TextStyle(
               color: record == null ? muted : stage.accent,
               fontSize: 12,
@@ -514,7 +560,9 @@ class _StageScreenState extends State<StageScreen> {
                       widget.audio,
                     )
                   : null,
-              child: Text(allowed ? '작전 개시' : '잠긴 작전'),
+              child: Text(
+                allowed ? strings.startMission : strings.lockedMission,
+              ),
             ),
           ),
         ],
@@ -523,88 +571,94 @@ class _StageScreenState extends State<StageScreen> {
   }
 }
 
-Widget buildToolGuide() => Column(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  children: [
-    for (final (index, tool) in GuardTool.values.indexed)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 5),
-        child: TacticalPanel(
-          accent: tool.tint,
-          padding: const EdgeInsets.all(6),
+Widget buildToolGuide(BuildContext context) {
+  final strings = GuardianLocale.of(context);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (index, tool) in GuardTool.values.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: TacticalPanel(
+            accent: tool.tint,
+            padding: const EdgeInsets.all(6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 38,
+                  height: 36,
+                  child: Center(
+                    child: TurretSprite(tool: tool, selected: tool, size: 36),
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Expanded(
+                  child: Text(
+                    strings.toolTitle(tool),
+                    style: TextStyle(
+                      color: tool.tint,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.arrow_forward, color: muted, size: 15),
+                SizedBox(
+                  width: 34,
+                  height: 32,
+                  child: Center(
+                    child: VillainSprite(
+                      villain: Villain.values[index],
+                      size: 32,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    strings.threatTitle(ThreatKind.values[index]),
+                    style: mutedStyle,
+                  ),
+                ),
+                Text(
+                  strings.damageAmount(tool == GuardTool.sandbox ? 4 : 3),
+                  style: const TextStyle(
+                    color: ink,
+                    fontWeight: FontWeight.w900,
+                    fontFeatures: tacticalNumbers,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      Text(strings.nonMatchNote, style: mutedStyle),
+      const SizedBox(height: 14),
+      Text(
+        strings.keyboardControlsTitle,
+        style: const TextStyle(color: ink, fontWeight: FontWeight.w900),
+      ),
+      const SizedBox(height: 5),
+      ...[
+        ('1 · 2 · 3', strings.keySelectTurret),
+        ('Q/W/E · A/S/D', strings.keyDeployLane),
+        ('Space', strings.keyStartPause),
+        ('R', strings.keyRestart),
+        ('M', strings.keyMute),
+        ('F', strings.keySpeed),
+      ].map(
+        (entry) => Padding(
+          padding: const EdgeInsets.only(bottom: 4),
           child: Row(
             children: [
-              SizedBox(
-                width: 38,
-                height: 36,
-                child: Center(
-                  child: TurretSprite(tool: tool, selected: tool, size: 36),
-                ),
+              TacticalPanel(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                child: Text('[${entry.$1}]', style: mutedStyle),
               ),
-              const SizedBox(width: 3),
-              Expanded(
-                child: Text(
-                  tool.title,
-                  style: TextStyle(
-                    color: tool.tint,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const Icon(Icons.arrow_forward, color: muted, size: 15),
-              SizedBox(
-                width: 34,
-                height: 32,
-                child: Center(
-                  child: VillainSprite(
-                    villain: Villain.values[index],
-                    size: 32,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Text(ThreatKind.values[index].title, style: mutedStyle),
-              ),
-              Text(
-                '${tool == GuardTool.sandbox ? 4 : 3} 피해',
-                style: const TextStyle(
-                  color: ink,
-                  fontWeight: FontWeight.w900,
-                  fontFeatures: tacticalNumbers,
-                ),
-              ),
+              const SizedBox(width: 6),
+              Expanded(child: Text(entry.$2, style: mutedStyle)),
             ],
           ),
         ),
       ),
-    const Text('다른 유형에는 기본 피해 1을 줍니다.', style: mutedStyle),
-    const SizedBox(height: 14),
-    const Text(
-      '키보드 조작',
-      style: TextStyle(color: ink, fontWeight: FontWeight.w900),
-    ),
-    const SizedBox(height: 5),
-    ...const [
-      ('1 · 2 · 3', '포탑 선택'),
-      ('Q/W/E · A/S/D', '길에 배치'),
-      ('Space', '시작 · 일시정지 · 계속'),
-      ('R', '재시작'),
-      ('M', '음소거'),
-      ('F', '배속 전환'),
-    ].map(
-      (entry) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Row(
-          children: [
-            TacticalPanel(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-              child: Text('[${entry.$1}]', style: mutedStyle),
-            ),
-            const SizedBox(width: 6),
-            Expanded(child: Text(entry.$2, style: mutedStyle)),
-          ],
-        ),
-      ),
-    ),
-  ],
-);
+    ],
+  );
+}

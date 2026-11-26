@@ -40,6 +40,7 @@ class TurretSprite extends StatelessWidget {
     this.level = 1,
     this.recoil = 0,
     this.showPadPrompt = true,
+    this.recommended = false,
   });
 
   final GuardTool? tool;
@@ -49,35 +50,40 @@ class TurretSprite extends StatelessWidget {
   final int level;
   final double recoil;
   final bool showPadPrompt;
+  final bool recommended;
 
   @override
   Widget build(BuildContext context) {
     final activeTool = tool;
     if (activeTool == null) {
       if (!showPadPrompt) return SizedBox.square(dimension: size);
+      final ringColor = recommended ? const Color(0xffffd166) : selected.tint;
       return SizedBox.square(
         dimension: size,
-        child: Center(
+        child: Align(
+          alignment: const Alignment(0, .32),
           child: Container(
-            width: size * .56,
-            height: size * .38,
+            width: size * (recommended ? .78 : .66),
+            height: size * (recommended ? .46 : .40),
             decoration: BoxDecoration(
-              color: selected.tint.withValues(alpha: .22),
+              color: ringColor.withValues(alpha: recommended ? .34 : .22),
               borderRadius: BorderRadius.circular(size),
               border: Border.all(
-                color: Colors.white.withValues(alpha: .88),
-                width: 1.6,
+                color: recommended
+                    ? const Color(0xfffff2a6)
+                    : Colors.white.withValues(alpha: .88),
+                width: recommended ? 2.4 : 1.6,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: selected.tint.withValues(alpha: .32),
-                  blurRadius: 6,
+                  color: ringColor.withValues(alpha: recommended ? .62 : .30),
+                  blurRadius: recommended ? 12 : 6,
                 ),
               ],
             ),
             child: Center(
               child: Icon(
-                Icons.add,
+                recommended ? Icons.add_circle : Icons.add,
                 size: size * .32,
                 color: const Color(0xfff9fff6),
               ),

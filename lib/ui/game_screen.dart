@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../audio/audio_output.dart';
 import '../audio/game_audio.dart';
 import '../engine/guard_game.dart';
+import '../l10n/app_strings.dart';
 import '../state/guard_controller.dart';
 import '../state/player_profile.dart';
 import 'battle_effects.dart';
@@ -399,11 +400,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _hotfixTargeting = !_hotfixTargeting;
   });
 
-  Widget _settingsControl() {
+  Widget _settingsControl(AppStrings strings) {
     if (widget.profile != null) {
       return TacticalButton(
         key: const Key('battle-settings'),
-        tooltip: '설정',
+        tooltip: strings.settings,
         onPressed: _settings,
         child: const Icon(Icons.settings_outlined, size: 16),
       );
@@ -413,7 +414,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       children: [
         MissionActions(controller: controller),
         TacticalButton(
-          tooltip: '모션 줄이기',
+          tooltip: strings.reduceMotion,
           selected: controller.reduceMotion,
           onPressed: () =>
               controller.setReducedMotion(!controller.reduceMotion),
@@ -519,7 +520,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                                 onMute: widget.profile == null
                                     ? null
                                     : _muteKey,
-                                settings: _settingsControl(),
+                                settings: _settingsControl(
+                                  GuardianLocale.of(context),
+                                ),
                                 onBack: widget.profile == null
                                     ? null
                                     : () => Navigator.maybePop(context),

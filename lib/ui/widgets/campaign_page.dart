@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/guard_game.dart';
+import '../../l10n/app_strings.dart';
 import '../theme/guardian_theme.dart';
 import 'campus_contours.dart';
 import 'tactical_kit.dart';
@@ -68,7 +69,9 @@ class CampaignPage extends StatelessWidget {
                           TacticalButton(
                             key: const Key('campaign-back'),
                             tone: TacticalTone.ghost,
-                            tooltip: '뒤로가기',
+                            tooltip: GuardianLocale.of(context).en
+                                ? 'Back'
+                                : '뒤로가기',
                             onPressed: () => Navigator.maybePop(context),
                             child: const Icon(Icons.arrow_back),
                           ),

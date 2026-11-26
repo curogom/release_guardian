@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../state/guard_controller.dart';
 import '../battle_effects.dart';
 import '../theme/arena_style.dart';
@@ -46,6 +48,7 @@ class ArenaField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final game = controller.game;
+    final strings = GuardianLocale.of(context);
     final stageTint = game.stage.accent;
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
@@ -56,14 +59,71 @@ class ArenaField extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.asset(
-                  map.mapAsset,
-                  key: const Key('battlefield-map'),
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                  filterQuality: FilterQuality.medium,
-                  excludeFromSemantics: true,
+                const ColoredBox(color: Color(0xff74ac48)),
+                // Softly blurred backdrop fills ultra-wide margins seamlessly around the calibrated map.
+                if (map.imageRect.left > 0.5 || map.imageRect.top > 0.5)
+                  Positioned.fill(
+                    child: ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Image.asset(
+                        map.mapAsset,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.low,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                Positioned.fromRect(
+                  rect: map.imageRect,
+                  child: Image.asset(
+                    map.mapAsset,
+                    key: const Key('battlefield-map'),
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.medium,
+                    excludeFromSemantics: true,
+                  ),
                 ),
+                // Soft vertical edge feathers when letterboxed on ultra-wide viewports.
+                if (map.imageRect.left > 1.0) ...[
+                  Positioned(
+                    left: map.imageRect.left - 14,
+                    top: 0,
+                    bottom: 0,
+                    width: 28,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              const Color(0xff74ac48).withValues(alpha: 0),
+                              const Color(0xff74ac48).withValues(alpha: .55),
+                              const Color(0xff74ac48).withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: map.imageRect.right - 14,
+                    top: 0,
+                    bottom: 0,
+                    width: 28,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              const Color(0xff74ac48).withValues(alpha: 0),
+                              const Color(0xff74ac48).withValues(alpha: .55),
+                              const Color(0xff74ac48).withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 // Subtle stage mood wash so each campaign stage keeps its own lighting tone.
                 IgnorePointer(
                   child: DecoratedBox(
@@ -121,7 +181,9 @@ class ArenaField extends StatelessWidget {
                     rect: map.capsuleBounds.shift(Offset(shake, 0)),
                     child: IgnorePointer(
                       child: Semantics(
-                        label: '릴리스 본부 · 무결성 $integrity / ${game.maxIntegrity}',
+                        label: strings.en
+                            ? 'Release Core · Integrity $integrity / ${game.maxIntegrity}'
+                            : '릴리스 본부 · 무결성 $integrity / ${game.maxIntegrity}',
                         child: RepaintBoundary(
                           key: const Key('release-headquarters'),
                           child: CoreCapsuleSprite(
@@ -136,6 +198,7 @@ class ArenaField extends StatelessWidget {
                 for (final (lane, _) in map.routes.indexed)
                   ...ArenaLane(
                     controller: controller,
+                    strings: strings,
                     lane: lane,
                     map: map,
                     frame: frame.value,

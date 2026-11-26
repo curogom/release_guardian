@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../audio/game_audio.dart';
-import '../../engine/guard_game.dart';
+import '../../l10n/app_strings.dart';
 import '../../state/guard_controller.dart';
 import '../theme/guardian_theme.dart';
 import 'tactical_kit.dart';
@@ -29,13 +29,13 @@ class GameHud extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final game = controller.game;
+      final strings = GuardianLocale.of(context);
       final compact = bounds.maxWidth < 585;
       final reduced =
           controller.reduceMotion || MediaQuery.disableAnimationsOf(context);
-      final difficulty = game.difficulty == GuardDifficulty.standard
-          ? '표준'
-          : '하드코어';
-      final title = '${game.stage.title} · $difficulty';
+      final difficulty = strings.difficultyLabel(game.difficulty);
+      final stageName = strings.stageTitle(game.stage);
+      final title = '$stageName · $difficulty';
       return TacticalPanel(
         key: const Key('battle-hud'),
         padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 7),
@@ -44,7 +44,7 @@ class GameHud extends StatelessWidget {
             if (onBack != null)
               TacticalButton(
                 key: const Key('battle-back'),
-                tooltip: '스테이지 목록으로',
+                tooltip: strings.backToStages,
                 onPressed: onBack,
                 tone: TacticalTone.ghost,
                 child: const Icon(Icons.arrow_back, size: 16),
@@ -62,7 +62,7 @@ class GameHud extends StatelessWidget {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  game.stage.title,
+                                  stageName,
                                   style: const TextStyle(
                                     color: ink,
                                     fontSize: 11,
@@ -94,7 +94,8 @@ class GameHud extends StatelessWidget {
             ),
             _HudMeter(
               key: const Key('wave'),
-              label: '웨이브',
+              label: strings.waveLabel,
+              shortLabel: strings.waveLabel,
               icon: Icons.waves,
               value: game.wave,
               total: game.waveCount,
@@ -104,7 +105,8 @@ class GameHud extends StatelessWidget {
             ),
             _HudMeter(
               key: const Key('integrity'),
-              label: '코어 무결성',
+              label: strings.coreIntegrityLabel,
+              shortLabel: strings.coreLabel,
               icon: Icons.shield_outlined,
               value: integrity,
               total: game.maxIntegrity,
@@ -114,7 +116,8 @@ class GameHud extends StatelessWidget {
             ),
             _HudMeter(
               key: const Key('credits'),
-              label: '크레딧',
+              label: strings.creditsLabel,
+              shortLabel: strings.creditsLabel,
               icon: Icons.bolt,
               value: game.credits,
               compact: compact,
@@ -124,7 +127,7 @@ class GameHud extends StatelessWidget {
             if (!compact) const SizedBox(width: 8),
             TacticalButton(
               key: const Key('battle-speed'),
-              tooltip: '전투 배속',
+              tooltip: strings.battleSpeed,
               onPressed: controller.toggleSpeed,
               selected: controller.speed.multiplier == 2,
               child: FittedBox(child: Text('${controller.speed.multiplier}x')),
@@ -132,7 +135,9 @@ class GameHud extends StatelessWidget {
             if (!compact && onPause != null)
               TacticalButton(
                 key: const Key('hud-pause'),
-                tooltip: controller.paused ? '계속' : '일시정지',
+                tooltip: controller.paused
+                    ? strings.resumeLabel
+                    : strings.pauseLabel,
                 onPressed: onPause,
                 child: Icon(controller.paused ? Icons.play_arrow : Icons.pause),
               ),
@@ -141,7 +146,9 @@ class GameHud extends StatelessWidget {
                 listenable: audio,
                 builder: (context, _) => TacticalButton(
                   key: const Key('battle-mute'),
-                  tooltip: audio.mix.muted ? '소리 켜기' : '음소거',
+                  tooltip: audio.mix.muted
+                      ? strings.unmuteLabel
+                      : strings.muteLabel,
                   selected: audio.mix.muted,
                   onPressed: onMute,
                   padding: const EdgeInsets.all(3),
@@ -165,6 +172,7 @@ class _HudMeter extends StatelessWidget {
   const _HudMeter({
     super.key,
     required this.label,
+    required this.shortLabel,
     required this.icon,
     required this.value,
     required this.compact,
@@ -175,6 +183,7 @@ class _HudMeter extends StatelessWidget {
   });
 
   final String label;
+  final String shortLabel;
   final IconData icon;
   final int value;
   final int? total;
@@ -202,10 +211,7 @@ class _HudMeter extends StatelessWidget {
                       Icon(icon, color: accent, size: 13),
                       if (!compact) ...[
                         const SizedBox(width: 3),
-                        Text(
-                          label == '코어 무결성' ? '코어' : label,
-                          style: mutedStyle,
-                        ),
+                        Text(shortLabel, style: mutedStyle),
                       ],
                       const SizedBox(width: 3),
                       Text(

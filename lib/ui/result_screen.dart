@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/guard_game.dart';
+import '../l10n/app_strings.dart';
 import 'theme/arena_style.dart';
 import 'theme/guardian_theme.dart';
 import 'widgets/campaign_page.dart';
@@ -25,6 +26,7 @@ class ResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = GuardianLocale.of(context);
     final report = game.report!;
     final won = game.phase == GamePhase.won;
     final color = won ? game.stage.accent : red;
@@ -32,7 +34,7 @@ class ResultScreen extends StatelessWidget {
     final reduced = reduceMotion || MediaQuery.disableAnimationsOf(context);
     void retry() => Navigator.pop(context, ResultAction.retry);
     final page = CampaignPage(
-      title: '전투 결과',
+      title: strings.resultTitle,
       accent: color,
       center: true,
       debrief: true,
@@ -67,7 +69,7 @@ class ResultScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        won ? '배포 성공' : '방어선 붕괴',
+                        won ? strings.victoryHeadline : strings.defeatHeadline,
                         textAlign: compact ? TextAlign.center : TextAlign.start,
                         style: TextStyle(
                           color: color,
@@ -78,14 +80,14 @@ class ResultScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '${game.stage.title} · ${game.difficulty.label}',
+                        '${strings.stageTitle(game.stage)} · ${strings.difficultyLabel(game.difficulty)}',
                         style: const TextStyle(
                           color: ink,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
-                        '웨이브 ${game.wave}/${game.waveCount}',
+                        '${strings.waveLabel} ${game.wave}/${game.waveCount}',
                         style: const TextStyle(
                           color: muted,
                           fontFeatures: tacticalNumbers,
@@ -93,10 +95,12 @@ class ResultScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Semantics(
-                        label: '점수 ${report.score}점',
+                        label: strings.en
+                            ? 'Score ${report.score} pts'
+                            : '점수 ${report.score}점',
                         excludeSemantics: true,
                         child: Text(
-                          '${(report.score * progress).round()}점',
+                          strings.scoreText((report.score * progress).round()),
                           key: const Key('animated-score'),
                           style: const TextStyle(
                             color: ink,
@@ -150,7 +154,7 @@ class ResultScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: _StatTile(
-                              '차단 위협',
+                              strings.statBlocked,
                               '${report.blocked}',
                               color,
                             ),
@@ -158,7 +162,7 @@ class ResultScreen extends StatelessWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: _StatTile(
-                              '코어 무결성',
+                              strings.statCore,
                               '${report.integrity}/${game.maxIntegrity}',
                               color,
                             ),
@@ -166,7 +170,7 @@ class ResultScreen extends StatelessWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: _StatTile(
-                              '소비 크레딧',
+                              strings.statSpent,
                               '${report.spent}',
                               color,
                             ),
@@ -179,7 +183,14 @@ class ResultScreen extends StatelessWidget {
                           accent: red,
                           padding: const EdgeInsets.all(7),
                           child: Text(
-                            '마지막 침입 · ${report.finalLeaks.map((leak) => '${laneNames[leak.lane]} / ${leak.name}').join(' · ')}',
+                            strings.lastBreach(
+                              report.finalLeaks
+                                  .map(
+                                    (leak) =>
+                                        '${strings.laneName(leak.lane)} / ${strings.villainTitle(leak.target.villain)}',
+                                  )
+                                  .join(' · '),
+                            ),
                             style: const TextStyle(color: red, fontSize: 12),
                           ),
                         ),
@@ -194,10 +205,12 @@ class ResultScreen extends StatelessWidget {
                               key: const Key('result-next'),
                               accent: color,
                               tone: TacticalTone.primary,
-                              tooltip: next.title,
+                              tooltip: strings.stageTitle(next),
                               onPressed: () =>
                                   Navigator.pop(context, ResultAction.next),
-                              child: const Text('다음 작전'),
+                              child: Text(
+                                strings.en ? 'Next Mission' : '다음 작전',
+                              ),
                             ),
                           TacticalButton(
                             key: const Key('result-retry'),
@@ -206,7 +219,7 @@ class ResultScreen extends StatelessWidget {
                                 ? TacticalTone.primary
                                 : TacticalTone.tactical,
                             onPressed: retry,
-                            child: const Text('재도전'),
+                            child: Text(strings.resultRetry),
                           ),
                           TacticalButton(
                             key: const Key('result-stages'),
@@ -215,7 +228,7 @@ class ResultScreen extends StatelessWidget {
                               navigator.pop();
                               navigator.pop();
                             },
-                            child: const Text('작전 맵'),
+                            child: Text(strings.stageMap),
                           ),
                           TacticalButton(
                             key: const Key('result-home'),
@@ -224,7 +237,7 @@ class ResultScreen extends StatelessWidget {
                               context,
                               (route) => route.isFirst,
                             ),
-                            child: const Text('메인'),
+                            child: Text(strings.mainMenu),
                           ),
                         ],
                       ),
@@ -269,7 +282,9 @@ class _ResultStamp extends StatelessWidget {
     return Transform.scale(
       scale: .78 + .22 * progress,
       child: Semantics(
-        label: rank == null ? '배포 보류' : '$rank 등급',
+        label: rank == null
+            ? GuardianLocale.of(context).releaseHoldBadge
+            : GuardianLocale.of(context).gradeBadge(rank),
         child: SizedBox.square(
           dimension: size,
           child: CustomPaint(

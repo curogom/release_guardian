@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../engine/guard_game.dart';
+import '../../l10n/app_strings.dart';
 import '../../state/player_profile.dart';
 import '../theme/guardian_theme.dart';
 import 'guardian_sprites.dart';
@@ -10,7 +11,7 @@ import 'tactical_kit.dart';
 Future<void> showCodex(
   BuildContext context,
   PlayerProfile profile, {
-  required Widget Function() toolGuide,
+  required Widget Function(BuildContext context) toolGuide,
 }) => showDialog<void>(
   context: context,
   builder: (context) => _VillainCodex(profile: profile, toolGuide: toolGuide),
@@ -20,7 +21,7 @@ class _VillainCodex extends StatefulWidget {
   const _VillainCodex({required this.profile, required this.toolGuide});
 
   final PlayerProfile profile;
-  final Widget Function() toolGuide;
+  final Widget Function(BuildContext context) toolGuide;
 
   @override
   State<_VillainCodex> createState() => _VillainCodexState();
@@ -32,9 +33,10 @@ class _VillainCodexState extends State<_VillainCodex> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = GuardianLocale.of(context);
     final count = Villain.values.where(widget.profile.hasEncountered).length;
     return TacticalOverlayModal(
-      title: '버그 도감',
+      title: strings.bugCodex,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -45,7 +47,9 @@ class _VillainCodexState extends State<_VillainCodex> {
                   key: const Key('codex-villains'),
                   selected: !_showTools,
                   onPressed: () => setState(() => _showTools = false),
-                  child: Text('조우 기록 $count/${Villain.values.length}'),
+                  child: Text(
+                    strings.codexEncountered(count, Villain.values.length),
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
@@ -54,14 +58,14 @@ class _VillainCodexState extends State<_VillainCodex> {
                   key: const Key('codex-tools'),
                   selected: _showTools,
                   onPressed: () => setState(() => _showTools = true),
-                  child: const Text('상성과 조작'),
+                  child: Text(strings.codexMatchupsTab),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           if (_showTools)
-            widget.toolGuide()
+            widget.toolGuide(context)
           else ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
@@ -72,25 +76,23 @@ class _VillainCodexState extends State<_VillainCodex> {
                 excludeFromSemantics: true,
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                '처음 만나면 이름이, 차단하면 실제 Flutter 이슈가 열립니다.',
-                style: mutedStyle,
-              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(strings.codexIntro, style: mutedStyle),
             ),
             for (final stage in GuardStage.campaign) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 4),
                 child: Text(
-                  stage.title,
+                  strings.stageTitle(stage),
                   style: const TextStyle(
                     color: ink,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
-              for (final villain in Villain.roster(stage)) _card(villain),
+              for (final villain in Villain.roster(stage))
+                _card(strings, villain),
             ],
           ],
         ],
@@ -98,7 +100,7 @@ class _VillainCodexState extends State<_VillainCodex> {
     );
   }
 
-  Widget _card(Villain villain) {
+  Widget _card(AppStrings strings, Villain villain) {
     final seen = widget.profile.hasEncountered(villain);
     final defeated = widget.profile.hasDefeated(villain);
     final expanded = _selected == villain;
@@ -124,7 +126,11 @@ class _VillainCodexState extends State<_VillainCodex> {
                 children: [
                   portrait,
                   const SizedBox(width: 7),
-                  Expanded(child: Text(seen ? villain.title : '미조우')),
+                  Expanded(
+                    child: Text(
+                      seen ? strings.villainTitle(villain) : strings.undiscovered,
+                    ),
+                  ),
                   Icon(
                     expanded
                         ? Icons.expand_less
@@ -145,10 +151,10 @@ class _VillainCodexState extends State<_VillainCodex> {
                   children: [
                     Text(
                       defeated
-                          ? villain.history
+                          ? strings.villainHistory(villain)
                           : seen
-                          ? '전투에서 이 빌런을 차단해 기록을 여세요.'
-                          : '작전에서 이 빌런을 만나보세요.',
+                          ? strings.defeatToUnlock
+                          : strings.meetToUnlock,
                       style: const TextStyle(color: muted, fontSize: 12),
                     ),
                     if (defeated) ...[
@@ -156,7 +162,7 @@ class _VillainCodexState extends State<_VillainCodex> {
                       TacticalButton(
                         key: Key('codex-source-${villain.name}'),
                         onPressed: () => _openRecord(villain),
-                        child: Text('Flutter 기록 #${villain.record} ↗'),
+                        child: Text(strings.flutterIssueLink(villain.record)),
                       ),
                     ],
                   ],

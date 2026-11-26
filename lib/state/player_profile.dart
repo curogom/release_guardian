@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../audio/audio_output.dart';
 import '../engine/guard_game.dart';
+import '../l10n/app_strings.dart';
 
 typedef StageRecord = ({int score, String? grade});
 typedef _StageKey = ({GuardStage stage, GuardDifficulty difficulty});
@@ -39,11 +40,13 @@ class PlayerProfile extends ChangeNotifier {
   bool _reduceMotion = false;
   GameSpeed _speed = GameSpeed.normal;
   AudioMix _audio = defaultAudioMix;
+  AppLocale _locale = AppLocale.ko;
 
   bool get tutorialSeen => _tutorialSeen;
   bool get reduceMotion => _reduceMotion;
   GameSpeed get speed => _speed;
   AudioMix get audio => _audio;
+  AppLocale get locale => _locale;
 
   static Future<PlayerProfile> load(SharedPreferencesAsync preferences) async {
     final profile = PlayerProfile._(preferences);
@@ -134,6 +137,12 @@ class PlayerProfile extends ChangeNotifier {
     _changed();
   }
 
+  void setLocale(AppLocale value) {
+    if (locale == value) return;
+    _locale = value;
+    _changed();
+  }
+
   Future<void> flush() => _writes;
 
   void _changed() {
@@ -143,6 +152,7 @@ class PlayerProfile extends ChangeNotifier {
         'tutorialSeen': tutorialSeen,
         'reduceMotion': reduceMotion,
         'speed': speed.multiplier,
+        'locale': locale.code,
         'audio': {
           'music': audio.music,
           'effects': audio.effects,
@@ -182,6 +192,7 @@ class PlayerProfile extends ChangeNotifier {
     _tutorialSeen = data['tutorialSeen'] == true;
     _reduceMotion = data['reduceMotion'] == true;
     _speed = data['speed'] == 2 ? GameSpeed.doubleTime : GameSpeed.normal;
+    _locale = AppLocale.fromCode(data['locale']);
     if (data['audio'] case final Map mix) {
       _audio = (
         music: _volume(mix['music'], defaultAudioMix.music),

@@ -217,6 +217,11 @@ void main() {
 
     if (ui3) {
       await capture('desktop-title');
+      if (polish) {
+        await tap('title-locale');
+        await capture('desktop-title-en');
+        await tap('title-locale');
+      }
       tester.view.physicalSize = const Size(360, 800);
       await tester.pump();
       await capture('mobile-title');
@@ -247,6 +252,17 @@ void main() {
       tester.view.physicalSize = const Size(1280, 900);
       await tester.pump();
       await capture('desktop-stages');
+      if (polish) {
+        // Capture friendly tutorial Step 2 spotlight & placement hints on First Release.
+        await tap('stage-node-firstRelease');
+        await tap('open-stage-firstRelease');
+        await routeFrame();
+        await tap('tutorial-cue-next');
+        await capture('desktop-tutorial-deploy');
+        await tap('battle-back');
+        await routeFrame();
+        await tap('stage-node-drill');
+      }
       await tap('open-stage-drill');
       await routeFrame();
       await tap('battle-speed');
@@ -259,7 +275,12 @@ void main() {
           'desktop-combat',
           elapsed: const Duration(milliseconds: 130),
         );
-        if (polish) expect(find.text('-3 약점'), findsOneWidget);
+        if (polish) {
+          expect(find.text('-3 약점'), findsOneWidget);
+          tester.view.physicalSize = const Size(1920, 1080);
+          await tester.pump();
+          await capture('web-1920-combat', elapsed: Duration.zero);
+        }
         tester.view.physicalSize = const Size(360, 800);
         await tester.pump();
         await capture('mobile-combat', elapsed: Duration.zero);

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/guard_game.dart';
+import '../../l10n/app_strings.dart';
 import '../../state/guard_controller.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
@@ -44,7 +45,7 @@ class CommandDock extends StatelessWidget {
       final primary = _PrimaryAction(controller: controller, action: onPrimary);
       final restart = TacticalButton(
         key: const Key('restart'),
-        tooltip: '다시 시작',
+        tooltip: GuardianLocale.of(context).restartTooltip,
         onPressed: onRestart,
         tone: TacticalTone.ghost,
         child: const Icon(Icons.restart_alt),
@@ -152,11 +153,14 @@ class _ToolCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = GuardianLocale.of(context);
     final selected = controller.selected == tool;
-    final (target, targetIcon) = switch (tool) {
-      GuardTool.test => ('회귀 오류', Icons.bug_report_outlined),
-      GuardTool.review => ('판단 오류', Icons.account_tree_outlined),
-      GuardTool.sandbox => ('환경 오류', Icons.settings_outlined),
+    final targetKind = AppStrings.counterTarget(tool);
+    final target = strings.threatTitle(targetKind);
+    final targetIcon = switch (tool) {
+      GuardTool.test => Icons.bug_report_outlined,
+      GuardTool.review => Icons.account_tree_outlined,
+      GuardTool.sandbox => Icons.settings_outlined,
     };
     return Transform.translate(
       offset: Offset(
@@ -170,7 +174,7 @@ class _ToolCard extends StatelessWidget {
       child: TacticalButton(
         key: Key(tool.keyName),
         onPressed: controller.finished ? null : () => controller.select(tool),
-        tooltip: '${tool.title} · ${tool.cost} 크레딧 · $target에 강함',
+        tooltip: strings.toolTooltip(tool),
         accent: tool.tint,
         selected: selected,
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
@@ -198,7 +202,7 @@ class _ToolCard extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(tool.title),
+                      child: Text(strings.toolTitle(tool)),
                     ),
                     Flexible(
                       child: FittedBox(
@@ -246,6 +250,7 @@ class _HotfixButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = GuardianLocale.of(context);
     final game = controller.game;
     final cooldown = game.hotfixCooldown;
     final seconds =
@@ -258,7 +263,7 @@ class _HotfixButton extends StatelessWidget {
     return TacticalButton(
       key: const Key('hotfix'),
       selected: targeting,
-      tooltip: game.tactical ? '핫픽스 · 경로 선택' : '핫픽스는 캠페인 작전에서 사용합니다.',
+      tooltip: strings.hotfixTooltip(game.tactical),
       accent: amber,
       onPressed: ready || targeting ? onPressed : null,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -273,8 +278,8 @@ class _HotfixButton extends StatelessWidget {
                 const Icon(Icons.bolt, size: 16),
                 Text(
                   cooldown > 0
-                      ? '핫픽스 충전 $seconds초'
-                      : '핫픽스 ${GuardGame.hotfixCost}',
+                      ? strings.hotfixCharging(seconds)
+                      : '${strings.hotfixLabel} ${GuardGame.hotfixCost}',
                 ),
               ],
             ),
@@ -302,25 +307,43 @@ class _PrimaryAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = GuardianLocale.of(context);
+    final highlightStart =
+        controller.tutorial == TutorialStep.startWave && controller.canStart;
     final (key, label, icon, enabled) = switch (controller.tutorial) {
       _ when controller.finished => (
         'finished',
-        '다시 도전',
+        strings.retryLabel,
         Icons.restart_alt,
         true,
       ),
       TutorialStep.route => (
         'tutorial-next',
-        '경로 확인',
+        strings.tutorialNextRoute,
         Icons.arrow_forward,
         true,
       ),
-      TutorialStep.deploy => ('start', 'A 길에 배치', Icons.place_outlined, false),
-      TutorialStep.tools => ('tutorial-next', '설명 마치기', Icons.check, true),
-      _ when controller.canStart => ('start', '시작', Icons.play_arrow, true),
+      TutorialStep.deploy => (
+        'start',
+        strings.tutorialWaitDeploy,
+        Icons.place_outlined,
+        false,
+      ),
+      TutorialStep.tools => (
+        'tutorial-next',
+        strings.tutorialDone,
+        Icons.check,
+        true,
+      ),
+      _ when controller.canStart => (
+        'start',
+        strings.startLabel,
+        Icons.play_arrow,
+        true,
+      ),
       _ => (
         'pause',
-        controller.paused ? '계속' : '일시정지',
+        controller.paused ? strings.resumeLabel : strings.pauseLabel,
         controller.paused ? Icons.play_arrow : Icons.pause,
         true,
       ),
@@ -328,6 +351,7 @@ class _PrimaryAction extends StatelessWidget {
     return TacticalButton(
       key: Key(key),
       tooltip: label,
+      accent: highlightStart ? amber : tacticalAccent,
       onPressed: enabled ? action : null,
       tone: TacticalTone.primary,
       padding: const EdgeInsets.all(4),

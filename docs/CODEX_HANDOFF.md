@@ -1,5 +1,31 @@
 # 릴리스 가디언 로컬 Codex 인계
 
+## 2026-11-26 웹 정합성 보정 · 친절한 튜토리얼 · 배치 추천 가이드 · 한/영 다국어 지원 인계 (Antigravity → Codex)
+
+브랜치: `codex/sprint-4-release`
+
+### 0) 웹 플레이 피드백 4대 개선 (직접 처리 완료)
+1. **웹 와이드/모든 해상도 스프라이트–배경 정합성 1:1 고정**
+   - 원인: 기존 `Image.asset(..., fit: BoxFit.cover)`는 화면이 넓어질수록 베이스 맵이 커지는데 `LaunchMap.unitScale`이 `1.38`·`coreRadius`가 `72px` 상한에 걸려 대형 웹 뷰포트(`1440×900`, `1920×1080`)에서 포탑·코어가 받침대보다 작고 떠 보이는 현상이 발생했다.
+   - 해결:
+     - [lib/ui/widgets/launch_map.dart](../lib/ui/widgets/launch_map.dart): `mapScale` 및 `imageRect`를 안전 종횡비(`safeMaxScale`)로 단일 계산하고 `turretSize`(`(portrait ? 96 : 84) * mapScale`), `portalSize`(`(portrait ? 100 : 90) * mapScale`), `coreRadius`(`(portrait ? 114 : 82) * mapScale`), `unitScale`의 임의 상한을 제거해 `mapScale`에 1:1 비례 연동.
+     - [lib/ui/widgets/arena_field.dart](../lib/ui/widgets/arena_field.dart): 베이스 맵을 `Positioned.fromRect(rect: map.imageRect, fit: BoxFit.fill)`로 그려 좌표계와 픽셀 오차 `0px` 달성. 울트라와이드 좌우 여백은 블러 확장 배경 + 소프트 페더로 자연스럽게 이어지도록 마감.
+     - [lib/ui/widgets/arena_lane.dart](../lib/ui/widgets/arena_lane.dart) & [guardian_sprites.dart](../lib/ui/widgets/guardian_sprites.dart): 포탑 받침대 바닥 기준(`socket.dy - turretSize * 0.66`, 빈 소켓 링 `Alignment(0, 0.32)`)으로 앵커 고정. `1920×1080`, `1280×900`, `360×800`, `844×390` 4개 해상도 육안·단위 테스트 검증 완료.
+2. **어디에 뭘 배치할지 즉시 알 수 있는 전술 가이드**
+   - [lib/ui/widgets/arena_lane.dart](../lib/ui/widgets/arena_lane.dart): 진입구 예고 배지를 일반 번개 아이콘(`⚡`)에서 **실제 다가올 3D 버그 미니 스프라이트(`VillainSprite`)**로 교체(웨이브 시작 전·인터미션·전투 중 모두 표시, 호버 툴팁으로 추천 포탑 안내).
+   - [lib/ui/widgets/arena_lane.dart](../lib/ui/widgets/arena_lane.dart) & [guardian_sprites.dart](../lib/ui/widgets/guardian_sprites.dart): 하단에서 포탑을 선택하면 해당 포탑의 카운터 대상 버그가 예고/출현한 경로의 빈(또는 비상성) 소켓이 황금빛으로 발광하며 **`추천 ✓` / `MATCH ✓`** 배지를 표시.
+3. **친절한 4단계 인터랙티브 튜토리얼 강화**
+   - [lib/ui/widgets/mission_brief.dart](../lib/ui/widgets/mission_brief.dart): `TutorialCue`를 2줄 친절 안내 문구 + 인라인 `경로 확인` / `설명 마치기` 버튼(`tutorial-cue-next`)으로 확장하고, 4단계(`도구 상성`)에서는 `테스트 → 회귀`, `리뷰 → 판단`, `샌드박스 → 환경` 3D 스프라이트 상성 띠를 시각적으로 노출.
+   - [lib/ui/widgets/arena_lane.dart](../lib/ui/widgets/arena_lane.dart) & [game_controls.dart](../lib/ui/widgets/game_controls.dart): 2단계에서 A 소켓 바로 위에 오렌지색 화살표 콜아웃(`↓ 여기에 테스트 배치!`)과 황금 링 스포트라이트 표시, 3단계에서는 `[시작]` 버튼을 앰버 컬러로 강조.
+4. **한국어(KO) / 영어(EN) 전체 다국어(i18n) 지원**
+   - [lib/l10n/app_strings.dart](../lib/l10n/app_strings.dart): `AppLocale { ko, en }`, `GuardianLocale` `InheritedWidget`, 전체 UI·스테이지·웨이브·튜토리얼·전투 상태 메시지(`translateEngineMessage`)·12종 Flutter 버그 도감 영문 번역 카탈로그 신설.
+   - [lib/state/player_profile.dart](../lib/state/player_profile.dart) & [lib/main.dart](../lib/main.dart): 언어 설정 영속 저장(`SharedPreferencesAsync`) 및 `ListenableBuilder` 즉시 반영(기본값 `ko`로 기존 테스트 100% 호환).
+   - [lib/ui/campaign_screens.dart](../lib/ui/campaign_screens.dart) & [lib/ui/widgets/player_settings.dart](../lib/ui/widgets/player_settings.dart): 타이틀 화면 원탭 언어 토글(`Key('title-locale')`) 및 설정 모달 `한국어` / `English` 선택 버튼(`Key('locale-ko')`, `Key('locale-en')`) 추가.
+   - [lib/ui/theme/guardian_theme.dart](../lib/ui/theme/guardian_theme.dart) & [tactical_kit.dart](../lib/ui/widgets/tactical_kit.dart): `fontFamilyFallback` 추가.
+- **신규 자동화 테스트**: [test/alignment_and_i18n_test.dart](../test/alignment_and_i18n_test.dart) (와이드 해상도 선형 스케일링·포털 3D 예고·`추천 ✓` 소켓 전환·한/영 UI 전환 및 프로필 저장 검증, 총 **71개 테스트 통과**).
+
+---
+
 ## 2026-11-26 방안 A (풀 2.5D 페인티드 맵 + 3D 토이 스프라이트) 및 미세 디테일링 인계 (Antigravity → Codex)
 
 브랜치: `codex/sprint-4-release`

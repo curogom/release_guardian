@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/guard_game.dart';
+import '../../l10n/app_strings.dart';
 import '../theme/arena_style.dart';
 import '../theme/guardian_theme.dart';
 import 'battlefield_art.dart';
@@ -32,6 +33,8 @@ class EnemyActor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = GuardianLocale.of(context);
+    final villainName = strings.villainTitle(threat.villain);
     final label = Transform.translate(
       offset: Offset(labelShift, 0),
       child: FittedBox(
@@ -44,7 +47,7 @@ class EnemyActor extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: Text(
-              threat.villain.title,
+              villainName,
               maxLines: 1,
               style: const TextStyle(
                 color: ink,
@@ -59,9 +62,11 @@ class EnemyActor extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: threat.villain.title,
+      label: villainName,
       child: Tooltip(
-        message: '${threat.name} · 체력 $health',
+        message: strings.en
+            ? '$villainName · HP $health'
+            : '${threat.name} · 체력 $health',
         child: SizedBox(
           width: LaneGeometry.actorWidth,
           child: Column(

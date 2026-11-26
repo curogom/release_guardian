@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/guard_game.dart';
+import '../../l10n/app_strings.dart';
 import '../../state/guard_controller.dart';
 import '../battle_effects.dart';
 import '../theme/arena_style.dart';
@@ -39,6 +40,7 @@ class GameBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final game = controller.game;
+    final strings = GuardianLocale.of(context);
     final lane = selectedLane;
     final turret = lane == null ? null : game.defenseAt(lane);
     final tutorial = controller.tutorial;
@@ -87,17 +89,17 @@ class GameBoard extends StatelessWidget {
                   child: TacticalPanel(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 1,
+                      vertical: 4,
                     ),
                     accent: controller.paused || hotfixTargeting
                         ? amber
                         : tacticalAccent,
                     surface: panel,
                     child: hotfixTargeting
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 5),
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Text(
-                              '핫픽스 · 빛나는 경로를 선택하세요',
+                              strings.hotfixPrompt,
                               style: mutedStyle,
                             ),
                           )
@@ -105,6 +107,8 @@ class GameBoard extends StatelessWidget {
                         ? TutorialCue(
                             step: tutorial,
                             onSkip: controller.skipTutorial,
+                            onNext: controller.advanceTutorial,
+                            stage: game.stage,
                           )
                         : controller.waveStoryVisible
                         ? WaveStory(
@@ -115,9 +119,10 @@ class GameBoard extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              controller.intermission
-                                  ? '${game.wave}웨이브 준비 · 장비를 배치한 뒤 계속'
-                                  : '일시정지 · 장비를 배치한 뒤 계속',
+                              strings.pauseBanner(
+                                controller.intermission,
+                                game.wave,
+                              ),
                               style: const TextStyle(
                                 color: amber,
                                 fontSize: 11,
@@ -153,8 +158,8 @@ class GameBoard extends StatelessWidget {
                           children: [
                             Text(
                               game.phase == GamePhase.won
-                                  ? '릴리스 준비 완료'
-                                  : '릴리스 보류',
+                                  ? strings.releaseReadyBadge
+                                  : strings.releaseHoldBadge,
                               style: const TextStyle(
                                 color: ink,
                                 fontSize: 18,
@@ -167,7 +172,7 @@ class GameBoard extends StatelessWidget {
                             if (onResult != null)
                               TacticalButton(
                                 onPressed: onResult,
-                                child: const Text('결과 다시 보기'),
+                                child: Text(strings.viewResultAgain),
                               ),
                           ],
                         ),
@@ -199,6 +204,7 @@ class _TurretPopover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final game = controller.game;
+    final strings = GuardianLocale.of(context);
     final cost = turret.upgradeCost;
     final accent = turret.tool.tint;
     final scale = MediaQuery.textScalerOf(context);
@@ -219,7 +225,7 @@ class _TurretPopover extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(left: 4),
                     child: Text(
-                      '${turret.tool.title} · Lv.${turret.level} · ${baseDamage + turret.level - 1} 피해',
+                      '${strings.toolTitle(turret.tool)} · Lv.${turret.level} · ${strings.damageAmount(baseDamage + turret.level - 1)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -233,7 +239,7 @@ class _TurretPopover extends StatelessWidget {
                 ),
                 TacticalButton(
                   key: const Key('close-turret'),
-                  tooltip: '포탑 메뉴 닫기',
+                  tooltip: strings.closeLabel,
                   onPressed: onDismiss,
                   tone: TacticalTone.ghost,
                   child: const Icon(Icons.close),
@@ -251,7 +257,11 @@ class _TurretPopover extends StatelessWidget {
                       onPressed: cost != null && game.credits >= cost
                           ? () => controller.upgrade(lane)
                           : null,
-                      child: Text(cost == null ? '최고 레벨' : '강화 −$cost'),
+                      child: Text(
+                        cost == null
+                            ? strings.maxLevelLabel
+                            : '${strings.upgradeLabel} −$cost',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -263,13 +273,13 @@ class _TurretPopover extends StatelessWidget {
                         controller.retire(lane);
                         onDismiss();
                       },
-                      child: Text('철거 +${turret.refund}'),
+                      child: Text('${strings.retireLabel} +${turret.refund}'),
                     ),
                   ),
                   const SizedBox(width: 4),
                   TacticalButton(
                     key: const Key('turret-hotfix'),
-                    tooltip: '이 경로에 핫픽스',
+                    tooltip: strings.en ? 'Hotfix this lane' : '이 경로에 핫픽스',
                     onPressed: game.canHotfix(lane)
                         ? () {
                             controller.hotfix(lane);
@@ -296,7 +306,9 @@ class _TurretPopover extends StatelessWidget {
                           return TacticalButton(
                             key: Key('swap-${tool.name}'),
                             accent: tool.tint,
-                            tooltip: '${tool.title} 포탑으로 교체',
+                            tooltip: strings.en
+                                ? 'Swap to ${strings.toolTitle(tool)}'
+                                : '${strings.toolTitle(tool)} 포탑으로 교체',
                             onPressed: game.credits >= net
                                 ? () {
                                     controller.select(tool);
@@ -305,7 +317,7 @@ class _TurretPopover extends StatelessWidget {
                                 : null,
                             padding: const EdgeInsets.all(3),
                             child: Text(
-                              '${tool.title} ${net >= 0 ? '−$net' : '+${-net}'}',
+                              '${strings.toolTitle(tool)} ${net >= 0 ? '−$net' : '+${-net}'}',
                               style: TextStyle(
                                 fontSize: scale.scale(12) > 19 ? 10 : 12,
                               ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../audio/game_audio.dart';
+import '../../l10n/app_strings.dart';
 import '../../state/player_profile.dart';
 import '../theme/guardian_theme.dart';
 import 'audio_controls.dart';
@@ -16,67 +17,88 @@ Future<void> showPlayerSettings(
   context: context,
   builder: (context) => ListenableBuilder(
     listenable: profile,
-    builder: (context, _) => TacticalOverlayModal(
-      title: '설정',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AudioSettings(audio: audio),
-          const SizedBox(height: 8),
-          TacticalToggle(
-            key: const Key('settings-motion'),
-            title: '모션 줄이기',
-            value: profile.reduceMotion,
-            onChanged: profile.setReducedMotion,
-          ),
-          const SizedBox(height: 8),
-          const Text('전투 배속', style: mutedStyle),
-          Wrap(
-            spacing: 5,
-            runSpacing: 4,
+    builder: (context, _) {
+      final strings = AppStrings(profile.locale);
+      return GuardianLocale(
+        strings: strings,
+        child: TacticalOverlayModal(
+          title: strings.settings,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              for (final speed in GameSpeed.values)
-                TacticalButton(
-                  key: ValueKey('speed-${speed.multiplier}'),
-                  selected: profile.speed == speed,
-                  onPressed: () => profile.setSpeed(speed),
-                  child: Text('${speed.multiplier}x'),
+              Text(strings.language, style: mutedStyle),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 5,
+                runSpacing: 4,
+                children: [
+                  for (final locale in AppLocale.values)
+                    TacticalButton(
+                      key: ValueKey('locale-${locale.code}'),
+                      selected: profile.locale == locale,
+                      onPressed: () => profile.setLocale(locale),
+                      child: Text(locale.label),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              AudioSettings(audio: audio),
+              const SizedBox(height: 8),
+              TacticalToggle(
+                key: const Key('settings-motion'),
+                title: strings.reduceMotion,
+                value: profile.reduceMotion,
+                onChanged: profile.setReducedMotion,
+              ),
+              const SizedBox(height: 8),
+              Text(strings.battleSpeed, style: mutedStyle),
+              Wrap(
+                spacing: 5,
+                runSpacing: 4,
+                children: [
+                  for (final speed in GameSpeed.values)
+                    TacticalButton(
+                      key: ValueKey('speed-${speed.multiplier}'),
+                      selected: profile.speed == speed,
+                      onPressed: () => profile.setSpeed(speed),
+                      child: Text('${speed.multiplier}x'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TacticalButton(
+                key: const Key('settings-reset-tutorial'),
+                onPressed: profile.tutorialSeen
+                    ? () => profile.setTutorialSeen(false)
+                    : null,
+                child: Text(
+                  profile.tutorialSeen
+                      ? strings.resetTutorial
+                      : strings.tutorialArmed,
                 ),
+              ),
+              const SizedBox(height: 9),
+              Text(strings.versionFooter(appVersion), style: mutedStyle),
+              Text(strings.privacyFooter, style: mutedStyle),
+              if (profile.saveFailed)
+                Text(strings.storageError, style: const TextStyle(color: red)),
+              const SizedBox(height: 5),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TacticalButton(
+                  onPressed: () => showLicensePage(
+                    context: context,
+                    applicationName: strings.appTitle,
+                    applicationVersion: appVersion,
+                  ),
+                  child: Text(strings.openSourceLicenses),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
-          TacticalButton(
-            key: const Key('settings-reset-tutorial'),
-            onPressed: profile.tutorialSeen
-                ? () => profile.setTutorialSeen(false)
-                : null,
-            child: Text(
-              profile.tutorialSeen ? '튜토리얼 초기화' : '다음 첫 배포에서 튜토리얼 시작',
-            ),
-          ),
-          const SizedBox(height: 9),
-          const Text(
-            '버전 $appVersion · 게임 기록과 설정은 이 기기에 저장합니다.',
-            style: mutedStyle,
-          ),
-          const Text('개인정보를 수집하거나 전송하지 않습니다.', style: mutedStyle),
-          if (profile.saveFailed)
-            const Text('로컬 저장소에 접근할 수 없어요.', style: TextStyle(color: red)),
-          const SizedBox(height: 5),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TacticalButton(
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: '릴리스 가디언',
-                applicationVersion: appVersion,
-              ),
-              child: const Text('오픈소스 라이선스'),
-            ),
-          ),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   ),
 );

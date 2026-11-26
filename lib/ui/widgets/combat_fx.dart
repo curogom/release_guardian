@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
 import '../battle_effects.dart';
 import 'battlefield_art.dart';
 import 'tactical_kit.dart';
@@ -43,7 +44,9 @@ class DamagePopup extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                '-${hit.shot.damage} ${hit.shot.matched ? '약점' : '저항'}',
+                GuardianLocale.of(
+                  context,
+                ).damagePopup(hit.shot.damage, hit.shot.matched),
                 maxLines: 1,
                 style: TextStyle(
                   color: hit.shot.matched
