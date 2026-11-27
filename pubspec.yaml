@@ -27,9 +27,9 @@ flutter:
     - assets/audio/
     - assets/fonts/OFL.txt
   fonts:
-    - family: Guardian KR
+    - family: Pretendard
       fonts:
-        - asset: assets/fonts/GuardianKR-Regular.ttf
+        - asset: assets/fonts/Pretendard-Regular.ttf
           weight: 400
-        - asset: assets/fonts/GuardianKR-Bold.ttf
+        - asset: assets/fonts/Pretendard-Bold.ttf
           weight: 700

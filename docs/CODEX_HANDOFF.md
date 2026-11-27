@@ -1,5 +1,21 @@
 # 릴리스 가디언 로컬 Codex 인계
 
+## 2026-11-27 범용 폰트(Pretendard v1.3.9) 전환 및 콘텐츠 확장 계획 수립 인계 (Antigravity → Codex)
+
+브랜치: `codex/sprint-4-release`
+
+### 1) 협소 한글 서브셋(`Guardian KR`, 899자) → 범용 `Pretendard v1.3.9` (현대 한글 11,172자 전체) 전환
+- **배경**: 기존 `GuardianKR-*.ttf` 서브셋에 신규 한글 13글자(`국, 눌, 맞, 빨, 올, 잘, 져, 짝, 천, 켓, 콘, 털, 튼`)가 누락되어 Windows/Linux/Android CanvasKit 웹에서 두부 문자(`□□`) 위험이 존재했다.
+- **조치**:
+  - [assets/fonts/Pretendard-Regular.ttf](../assets/fonts/Pretendard-Regular.ttf) (`2.6MB`), [Pretendard-Bold.ttf](../assets/fonts/Pretendard-Bold.ttf) (`2.5MB`), [OFL.txt](../assets/fonts/OFL.txt) (SIL OFL 1.1 원본 무수정 재배포) 적용 및 구 `GuardianKR-*.ttf`·`scripts/subset_guardian_font.py` 제거.
+  - [pubspec.yaml](../pubspec.yaml), [lib/ui/theme/guardian_theme.dart](../lib/ui/theme/guardian_theme.dart), [lib/ui/widgets/tactical_kit.dart](../lib/ui/widgets/tactical_kit.dart), [lib/main.dart](../lib/main.dart), [test/visual_capture_test.dart](../test/visual_capture_test.dart), [test/device_qa_capture_test.dart](../test/device_qa_capture_test.dart), [scripts/verify_web_release.py](../scripts/verify_web_release.py), [docs/ASSET_LICENSES.md](ASSET_LICENSES.md)를 `Pretendard`로 일괄 통일.
+  - [test/font_coverage_test.dart](../test/font_coverage_test.dart) 신설: Regular/Bold TTF의 `cmap` 테이블을 직접 파싱해 **현대 한글 11,172자 100% + `lib/` 내 모든 라틴·한글·UI 기호 누락 0건**을 CI에서 영구 자동 검증.
+
+### 2) 콘텐츠 확장 계획 문서화
+- [docs/CONTENT_EXPANSION_PLAN.md](CONTENT_EXPANSION_PLAN.md) 신설: 현재 `v0.2.0` 이후 상용 확장(`v0.3.0 ~ v1.0.0`)을 위한 4대 필러(**무한 방어 모드 & 일일 챌린지 · 특수 기믹 빌런 & 제로데이 보스전 · 신규 2.5D 전장 맵 2종 · 보조 포탑 & 릴리스 랩 영구 강화**)와 Phase A~D 실행 티켓(`EXP-1`~`EXP-4`) 정리.
+
+---
+
 ## 2026-11-26 iOS·Android 기기별 UI QA 및 폴더블/듀얼스크린(Galaxy Z Fold · iPhone Duo) 대응 인계 (Antigravity → Codex)
 
 브랜치: `codex/sprint-4-release`

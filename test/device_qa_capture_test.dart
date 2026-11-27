@@ -270,12 +270,12 @@ void main() {
     final outDir = Directory('docs/visual-evidence/device-qa');
     outDir.createSync(recursive: true);
 
-    final loader = FontLoader('Guardian KR');
+    final loader = FontLoader('Pretendard');
     for (final weight in ['Regular', 'Bold']) {
       loader.addFont(
         Future.value(
           ByteData.sublistView(
-            File('assets/fonts/GuardianKR-$weight.ttf').readAsBytesSync(),
+            File('assets/fonts/Pretendard-$weight.ttf').readAsBytesSync(),
           ),
         ),
       );

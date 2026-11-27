@@ -28,12 +28,12 @@ void main() {
     tester.view.physicalSize = const Size(1280, 900);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    final loader = FontLoader('Guardian KR');
+    final loader = FontLoader('Pretendard');
     for (final weight in ['Regular', 'Bold']) {
       loader.addFont(
         Future.value(
           ByteData.sublistView(
-            File('assets/fonts/GuardianKR-$weight.ttf').readAsBytesSync(),
+            File('assets/fonts/Pretendard-$weight.ttf').readAsBytesSync(),
           ),
         ),
       );

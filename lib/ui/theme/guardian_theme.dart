@@ -18,6 +18,6 @@ ThemeData guardianTheme() => ThemeData(
     brightness: Brightness.light,
   ),
   scaffoldBackgroundColor: canvasColor,
-  fontFamily: 'Guardian KR',
+  fontFamily: 'Pretendard',
   fontFamilyFallback: const ['Apple SD Gothic Neo', 'Noto Sans KR', 'sans-serif'],
 );

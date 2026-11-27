@@ -3,7 +3,7 @@
 - 작성일: 2026-11-23
 - 기준 환경: Flutter `3.50.1` (FVM), Dart `^3.14.0`, `material_ui: ^1.1.0`
 - 대상 저장소: `/Users/curogom/dev/release_guardian`
-- 관련 문서: [CODEX_HANDOFF.md](CODEX_HANDOFF.md) · [SCENARIO.md](SCENARIO.md) · [VISUAL_REVIEW.md](VISUAL_REVIEW.md) · [UI_OVERHAUL_SPEC.md](UI_OVERHAUL_SPEC.md) · [CODEX_PROMPTS.md](CODEX_PROMPTS.md)
+- 관련 문서: [CODEX_HANDOFF.md](CODEX_HANDOFF.md) · [CONTENT_EXPANSION_PLAN.md](CONTENT_EXPANSION_PLAN.md) · [SCENARIO.md](SCENARIO.md) · [VISUAL_REVIEW.md](VISUAL_REVIEW.md) · [UI_OVERHAUL_SPEC.md](UI_OVERHAUL_SPEC.md) · [CODEX_PROMPTS.md](CODEX_PROMPTS.md)
 
 ---
 
@@ -149,7 +149,11 @@
   - iPhone 17 Pro 가로 타이틀 화면 SafeArea 버튼 잘림, 세로 우상단 포털 배지 근접, 상단 포털 아치 크롭을 수정했다.
   - `lib/ui/widgets/foldable_layout.dart` 기반 `DisplayFeature` 힌지 회피 2-Pane(iPhone Duo 수직 분할) 및 테이블탑(Galaxy Z Fold Flex 수평 분할) 전용 전술 UI를 실제 구현·검증했다.
 
-Flutter 3.50.1(FVM)에서 정적 분석, 전체 테스트 84개, `polish` 및 13개 기기 `device-qa` 캡처 테스트, 웹 릴리스 빌드 및 `verify_web_release.py`가 모두 통과했다. [해상도별 캡처](visual-evidence/README.md)
+- [x] **P2-5. 범용 한글/영문 폰트(`Pretendard v1.3.9`) 전환 & 콘텐츠 확장 계획 수립**
+  - 협소 서브셋 `GuardianKR`(899자, 신규 13글자 누락 위험)을 무수정 오픈소스 `Pretendard Regular/Bold`(SIL OFL 1.1, 현대 한글 11,172자 전체 + 라틴/기호)로 교체하고 [test/font_coverage_test.dart](../test/font_coverage_test.dart) 및 `verify_web_release.py` 검증을 추가했다.
+  - `v0.3.0 ~ v1.0.0` 콘텐츠 확장 설계를 [CONTENT_EXPANSION_PLAN.md](CONTENT_EXPANSION_PLAN.md)에 정리했다.
+
+Flutter 3.50.1(FVM)에서 정적 분석, 전체 테스트 85개, `polish` 및 13개 기기 `device-qa` 캡처 테스트, 웹 릴리스 빌드 및 `verify_web_release.py`가 모두 통과했다. [해상도별 캡처](visual-evidence/README.md)
 
 ---
 

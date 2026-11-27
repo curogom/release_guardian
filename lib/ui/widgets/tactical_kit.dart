@@ -180,7 +180,7 @@ class _TacticalButtonState extends State<TacticalButton> {
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                         fontFeatures: tacticalNumbers,
-                        fontFamily: 'Guardian KR',
+                        fontFamily: 'Pretendard',
                         fontFamilyFallback: const [
                           'Apple SD Gothic Neo',
                           'Noto Sans KR',

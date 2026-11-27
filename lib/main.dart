@@ -29,14 +29,14 @@ Future<void> main() async {
         child: Text(
           '화면을 표시할 수 없어요. 페이지를 새로고침하거나 앱을 다시 열어 주세요.',
           textDirection: TextDirection.ltr,
-          style: TextStyle(color: ink, fontFamily: 'Guardian KR', fontSize: 14),
+          style: TextStyle(color: ink, fontFamily: 'Pretendard', fontSize: 14),
         ),
       ),
     ),
   );
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(['Guardian KR / Noto Sans KR'], license);
+    yield LicenseEntryWithLineBreaks(['Pretendard'], license);
   });
   final profile = await PlayerProfile.load(SharedPreferencesAsync());
   runApp(
