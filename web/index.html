@@ -19,9 +19,15 @@
   <link rel="manifest" href="manifest.json">
   <title>릴리스 가디언</title>
   <style>
+    @font-face {
+      font-family: Pretendard;
+      src: url('assets/assets/fonts/Pretendard-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: block;
+    }
     html, body { margin: 0; min-height: 100%; background: #102333; color: #eaf5fb; }
     #startup { display: grid; min-height: 100dvh; place-content: center; justify-items: center;
-      gap: 14px; text-align: center; font: 1rem system-ui, sans-serif; }
+      gap: 14px; text-align: center; font: 1rem Pretendard, system-ui, sans-serif; }
     #startup img { border-radius: 16px; }
     #startup strong { font-size: 1.4rem; }
   </style>
