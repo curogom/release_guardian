@@ -1,6 +1,6 @@
 # 비주얼 검수 캡처
 
-현재 체크아웃에는 출시 마감 전후를 비교할 대표 프레임을 둔다. 기준 화면은 [데스크톱](launch-ground-desktop-combat.png), [모바일 세로](launch-ground-mobile-combat.png), [모바일 가로](launch-ground-landscape-combat.png)에서 볼 수 있다.
+현재 체크아웃에는 출시 마감 전후를 비교할 대표 프레임을 둔다. 기준 화면은 [데스크톱](polish-desktop-combat.png), [모바일 세로](polish-mobile-combat.png), [모바일 가로](polish-landscape-combat.png)에서 볼 수 있다.
 
 | 출시 마감 검수 | 전투 · 약점 명중 | 전투 · 저항 | 스테이지 선택 | 승리 결과 |
 | --- | --- | --- | --- | --- |

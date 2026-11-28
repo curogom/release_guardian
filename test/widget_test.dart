@@ -227,6 +227,8 @@ void main() {
         greaterThan(tester.getRect(control('turret-1')).bottom),
       );
       await tapControl(tester, 'start');
+      final routeHeading = tester.getRect(control('lane-heading-0'));
+      expect(routeHeading.top, greaterThan(tester.getRect(control('lane-0')).bottom));
       final portal = tester.getRect(control('entrance-0-0'));
       final arch = Rect.fromLTRB(
         portal.center.dx - portal.width * .31,
@@ -253,7 +255,7 @@ void main() {
     );
     await tapControl(tester, 'start');
     final status = control('status-text');
-    expect(tester.widget<Text>(status).data, '1단계 시작: 초록불의 함정');
+    expect(tester.widget<Text>(status).data?.replaceAll('\n', ' '), '1단계 시작: 초록불의 함정');
     expect(
       tester.renderObject<RenderParagraph>(status).didExceedMaxLines,
       isFalse,
@@ -470,7 +472,7 @@ void main() {
     await tapControl(tester, 'start');
     expect(projectiles, findsOneWidget);
     final lane = control('lane-0');
-    final clear = find.descendant(of: lane, matching: find.text('CLEAR'));
+    final clear = find.descendant(of: lane, matching: find.text('위협 0'));
     await tapControl(tester, 'pause');
     expect(projectiles, findsNothing);
     await tapControl(tester, 'pause');

@@ -269,7 +269,7 @@ class ArenaLane {
         left: route.socket.dx - halfW,
         top: socketTop,
         width: halfW * 2,
-        height: turretSize + 24,
+        height: turretSize + LaunchMap.socketCaptionHeight,
         child: Semantics(
           label: strings.en
               ? '${strings.laneName(lane)} defense lane'
@@ -309,7 +309,10 @@ class ArenaLane {
                           aim: targetPoint == null
                               ? null
                               : targetPoint -
-                                    route.socket.translate(0, -turretSize * .18),
+                                    route.socket.translate(
+                                      0,
+                                      -turretSize * .18,
+                                    ),
                         ),
                         if (recommended && !tutorialDeployTarget)
                           Positioned(
@@ -354,7 +357,7 @@ class ArenaLane {
                     ),
                   ),
                   SizedBox(
-                    height: 24,
+                    height: LaunchMap.socketCaptionHeight,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: focused
@@ -398,12 +401,25 @@ class ArenaLane {
                             Expanded(
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Text(
-                                  strings.threatCount(count),
-                                  style: TextStyle(
-                                    color: count == 0 ? muted : red,
-                                    fontSize: 8,
-                                    fontFeatures: tacticalNumbers,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: count > 0 ? red : panel,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    child: Text(
+                                      strings.threatCount(count),
+                                      style: TextStyle(
+                                        color: count > 0 ? Colors.white : muted,
+                                        fontSize: 13,
+                                        height: 1.12,
+                                        fontWeight: FontWeight.w800,
+                                        fontFeatures: tacticalNumbers,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -521,9 +537,7 @@ class ArenaLane {
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: [
-                  VillainSprite(villain: villain, size: spriteSize),
-                ],
+                children: [VillainSprite(villain: villain, size: spriteSize)],
               ),
             ),
           ),

@@ -223,13 +223,15 @@ class LaunchMap {
     );
   }
 
+  static const socketCaptionHeight = 36.0;
+
   Offset laneLabelAnchor(int lane) {
     final socket = routes[lane].socket;
     final top = socket.dy - turretSize * .66;
-    final bottom = socket.dy + turretSize * .34 + 24;
+    final bottom = socket.dy + turretSize * .34 + socketCaptionHeight;
     if (portrait) {
       return switch (lane) {
-        1 => Offset(socket.dx, bottom + 2),
+        0 || 1 => Offset(socket.dx, bottom + 2),
         2 => Offset(socket.dx - turretSize * .52, top - 16),
         _ => Offset(socket.dx, top - 17),
       };
@@ -249,7 +251,7 @@ class LaunchMap {
       socket.dx - halfW,
       socket.dy - turretSize * .66,
       socket.dx + halfW,
-      socket.dy + turretSize * .34 + 24,
+      socket.dy + turretSize * .34 + socketCaptionHeight,
     );
     final label = laneLabelAnchor(lane);
     yield Rect.fromLTWH(label.dx - 38, label.dy, 76, 15);

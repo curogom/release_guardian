@@ -2,7 +2,13 @@
 
 **여섯 진입구에서 오류가 몰려온다.** 세 길목에 테스트, 코드 리뷰, 샌드박스 포탑을 배치해 세 웨이브 동안 중앙의 릴리스 캡슐을 지키는 Flutter 디펜스 게임이다. 전투에서 빌런을 만나고 차단하면, 버그 도감에서 모티브가 된 Flutter 이슈를 열어 볼 수 있다.
 
-## 시작
+**[브라우저에서 바로 플레이](https://curogom.github.io/release_guardian/)**
+
+![빠른 훈련에서 테스트 포탑이 회귀 오류의 약점을 맞히는 장면](docs/visual-evidence/polish-desktop-combat.png)
+
+[모바일 세로 전투](docs/visual-evidence/polish-mobile-combat.png) · [모바일 가로 전투](docs/visual-evidence/polish-landscape-combat.png)
+
+## 로컬 실행
 
 Flutter **3.50.1**을 FVM으로 고정했다. Flutter 공식 Material UI 패키지를 사용하며 별도 계정, API 키, 백엔드는 필요 없다.
 
@@ -18,7 +24,7 @@ macOS 네이티브에서 실행하려면 Xcode 설정이 된 Mac에서 `fvm flut
 
 - 오류에는 상대하기 좋은 도구가 있다. 회귀 오류에는 **테스트**, 로직 누락에는 **코드 리뷰**, 환경·설정 오류에는 **샌드박스**.
 - 포탑을 고르고 세 길 중 하나의 배치 칸을 눌러 설치한다. 작전에서는 포탑을 교체하거나 철거하면 설치·강화에 쓴 크레딧의 절반을 돌려받는다.
-- 몬스터는 왼쪽 진입문에서 오른쪽 릴리스 본부로 걸어온다. 포탑은 같은 길의 몬스터를 향해 투사체를 쏜다.
+- 적은 여섯 진입구에서 나와 세 길목을 따라 중앙의 릴리스 캡슐로 접근한다. 포탑은 같은 길의 몬스터를 향해 투사체를 쏜다.
 - 명중하면 약점·저항과 피해량이 잠깐 표시되고, 몬스터가 파괴된 자리에 파편이 남는다. 적이 본부에 도착하면 전장 가장자리가 붉게 밝아진다.
 - 오류가 끝까지 지나가면 안정성이 깎인다. 안정성을 남겨 세 웨이브를 버티면 승리하고, 0이 되면 릴리스를 보류한다. 웨이브가 바뀌면 자동으로 대기한다. 일시정지 중에도 도구를 배치할 수 있다.
 - **스테이지 선택**에서 **첫 배포** 또는 **빠른 훈련**을 고른다. 첫 배포는 A 길에 테스트를 놓는 튜토리얼로 시작한다. 작전을 클리어하면 다음 작전이 열리고, 표준·하드코어의 최고 기록을 각각 볼 수 있다.
@@ -48,9 +54,8 @@ fvm flutter build web --release --no-web-resources-cdn
 
 ## 비주얼 검토
 
-- [캠퍼스 기준 전투](docs/visual-evidence/launch-ground-desktop-combat.png) · [모바일 세로](docs/visual-evidence/launch-ground-mobile-combat.png) · [모바일 가로](docs/visual-evidence/launch-ground-landscape-combat.png)
 - [대표 캡처·이전 기록 복구 방법](docs/visual-evidence/README.md) · [이전 라운드 검수 기록](docs/VISUAL_REVIEW.md)
-- 실제 Flutter 프레임은 `fvm flutter test test/visual_capture_test.dart --dart-define=CAPTURE=true --dart-define=ROUND=review`로 재현한다.
+- 실제 Flutter 프레임은 `fvm flutter test test/visual_capture_test.dart --dart-define=CAPTURE=true --dart-define=ROUND=polish`로 재현한다.
 
 ## Git 작업 방식
 

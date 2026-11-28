@@ -24,16 +24,23 @@ class StatusMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = GuardianLocale.of(context);
+    final splitHeading =
+        compact &&
+        wrapCompact &&
+        MediaQuery.textScalerOf(context).scale(10) > 10;
     return controller.breach
         ? AnimatedBuilder(
             animation: frame,
-            builder: (context, _) =>
-                _status(strings, approachingGate(controller, frame.value)),
+            builder: (context, _) => _status(
+              strings,
+              approachingGate(controller, frame.value),
+              splitHeading,
+            ),
           )
-        : _status(strings, false);
+        : _status(strings, false, splitHeading);
   }
 
-  Widget _status(AppStrings strings, bool approaching) {
+  Widget _status(AppStrings strings, bool approaching, bool splitHeading) {
     final stateColor = switch (controller.game.phase) {
       GamePhase.won => mint,
       GamePhase.lost => red,
@@ -85,7 +92,7 @@ class StatusMessage extends StatelessWidget {
           message: message,
           excludeFromSemantics: true,
           child: Text(
-            message,
+            splitHeading ? message.replaceFirst(': ', ':\n') : message,
             key: const Key('status-text'),
             maxLines: compact ? (wrapCompact ? 2 : 1) : null,
             overflow: TextOverflow.ellipsis,

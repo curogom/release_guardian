@@ -292,6 +292,16 @@ void main() {
           await capture('landscape-combat', elapsed: Duration.zero);
           if (polish) {
             expect(find.byKey(const Key('battlefield-map')), findsOneWidget);
+            final status = find.byKey(const Key('status-text'));
+            final paragraph = tester.renderObject<RenderParagraph>(status);
+            final message = paragraph.text.toPlainText();
+            final word = message.indexOf('함정');
+            expect(word, isNonNegative);
+            final boxes = paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: word, extentOffset: word + 2),
+            );
+            expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+            expect(paragraph.didExceedMaxLines, isFalse);
           }
           tester.platformDispatcher.clearTextScaleFactorTestValue();
         }

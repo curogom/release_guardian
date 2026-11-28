@@ -204,7 +204,7 @@ class AppStrings {
   String get deployHere => en ? 'Deploy' : '배치';
   String get recommendedTag => en ? 'MATCH ✓' : '추천 ✓';
   String threatCount(int n) =>
-      n == 0 ? 'CLEAR' : (en ? '$n BUG${n > 1 ? 'S' : ''}' : '위협 $n');
+      en ? (n == 0 ? 'CLEAR' : '$n BUG${n > 1 ? 'S' : ''}') : '위협 $n';
   String get hotfixLabel => en ? 'Hotfix' : '핫픽스';
   String hotfixCharging(int sec) =>
       en ? 'Hotfix ${sec}s' : '핫픽스 충전 $sec초';
