@@ -516,29 +516,27 @@ class ArenaLane {
         0.0,
         math.max(0.0, map.size.height - pillH - 2),
       ),
-      child: IgnorePointer(
-        child: Tooltip(
-          message: strings.incomingTooltip(kind),
-          child: DecoratedBox(
-            key: Key(index == 0 ? 'incoming-$lane' : 'incoming-$lane-$entry'),
-            decoration: BoxDecoration(
-              color: const Color(0xf4fffdf4),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: kind.tint, width: 1.6),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x3b2c3b20),
-                  blurRadius: 4,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [VillainSprite(villain: villain, size: spriteSize)],
+      child: Tooltip(
+        message: strings.incomingTooltip(kind),
+        child: DecoratedBox(
+          key: Key(index == 0 ? 'incoming-$lane' : 'incoming-$lane-$entry'),
+          decoration: BoxDecoration(
+            color: const Color(0xf4fffdf4),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: kind.tint, width: 1.6),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x3b2c3b20),
+                blurRadius: 4,
+                offset: Offset(0, 2),
               ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [VillainSprite(villain: villain, size: spriteSize)],
             ),
           ),
         ),

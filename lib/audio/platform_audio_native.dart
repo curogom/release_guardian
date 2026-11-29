@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'audio_output.dart';
+import 'mobile_audio_output.dart';
 
-AudioOutput createAudioOutput() => defaultTargetPlatform == TargetPlatform.macOS
-    ? _MacAudioOutput()
-    : const SilentAudioOutput();
+AudioOutput createAudioOutput() => switch (defaultTargetPlatform) {
+  TargetPlatform.android || TargetPlatform.iOS => MobileAudioOutput(),
+  TargetPlatform.macOS => _MacAudioOutput(),
+  _ => const SilentAudioOutput(),
+};
 
 class _MacAudioOutput implements AudioOutput {
   static const _channel = MethodChannel('release_guardian/audio');

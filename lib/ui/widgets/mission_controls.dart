@@ -35,7 +35,7 @@ class MissionActions extends StatelessWidget {
     } else if (selection != null) {
       controller.chooseStage(selection.stage, selection.difficulty);
     } else if (resume) {
-      controller.togglePause();
+      controller.resumeAfterDialog();
     }
   }
 

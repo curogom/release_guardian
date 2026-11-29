@@ -86,10 +86,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     controller.addListener(_updatePlayback);
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
-        _foreground =
-            state == AppLifecycleState.resumed ||
-            state == AppLifecycleState.inactive;
-        if (!_foreground) _effects.clear();
+        _foreground = state == AppLifecycleState.resumed;
+        if (!_foreground) {
+          _effects.clear();
+          controller.interrupt();
+        }
       },
     );
   }
@@ -179,7 +180,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (resume) controller.togglePause();
     await showPlayerSettings(context, widget.profile!, _audio);
     if (!mounted) return;
-    if (resume) controller.togglePause();
+    if (resume) controller.resumeAfterDialog();
     _keyboard.requestFocus();
   }
 

@@ -37,7 +37,10 @@ class CommandDock extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final wide = bounds.maxWidth >= 760;
-      final largeCard = wide || dualPane || (tabletop && bounds.maxHeight >= 220);
+      final largeCard =
+          wide || dualPane || (tabletop && bounds.maxHeight >= 220);
+      final shortRail =
+          side && !dualPane && !tabletop && bounds.maxHeight < 285;
       final tools = [
         for (final (index, tool) in GuardTool.values.indexed)
           _ToolCard(
@@ -45,6 +48,7 @@ class CommandDock extends StatelessWidget {
             tool: tool,
             shortcut: wide || dualPane ? index + 1 : null,
             large: largeCard,
+            textOnly: shortRail,
           ),
       ];
       final primary = _PrimaryAction(controller: controller, action: onPrimary);
@@ -78,10 +82,7 @@ class CommandDock extends StatelessWidget {
               _FoldableCounterStrip(stage: controller.game.stage),
               const SizedBox(height: 8),
               for (final tool in tools)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: tool,
-                ),
+                Padding(padding: const EdgeInsets.only(bottom: 6), child: tool),
               const Spacer(),
               hotfix,
               const SizedBox(height: 6),
@@ -141,22 +142,29 @@ class CommandDock extends StatelessWidget {
                 children: [
                   status,
                   const SizedBox(height: 4),
-                  if (bounds.maxHeight < 285)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Row(
-                        children: [
-                          for (final tool in tools) Expanded(child: tool),
-                        ],
+                  if (shortRail) ...[
+                    for (final pair in [
+                      [tools[0], tools[1]],
+                      [tools[2], hotfix],
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          children: [
+                            Expanded(child: pair.first),
+                            const SizedBox(width: 4),
+                            Expanded(child: pair.last),
+                          ],
+                        ),
                       ),
-                    )
-                  else
+                  ] else ...[
                     for (final tool in tools)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 3),
                         child: tool,
                       ),
-                  hotfix,
+                    hotfix,
+                  ],
                   const Spacer(),
                   Row(
                     children: [
@@ -215,11 +223,13 @@ class _ToolCard extends StatelessWidget {
     required this.controller,
     required this.tool,
     required this.large,
+    required this.textOnly,
     this.shortcut,
   });
   final GuardController controller;
   final GuardTool tool;
   final bool large;
+  final bool textOnly;
   final int? shortcut;
 
   @override
@@ -253,18 +263,20 @@ class _ToolCard extends StatelessWidget {
           height: large ? 72 : 40,
           child: Row(
             children: [
-              SizedBox(
-                width: large ? 54 : 30,
-                height: large ? 50 : 32,
-                child: Center(
-                  child: TurretSprite(
-                    tool: tool,
-                    selected: tool,
-                    size: large ? 48 : 30,
+              if (!textOnly) ...[
+                SizedBox(
+                  width: large ? 54 : 30,
+                  height: large ? 50 : 32,
+                  child: Center(
+                    child: TurretSprite(
+                      tool: tool,
+                      selected: tool,
+                      size: large ? 48 : 30,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 3),
+                const SizedBox(width: 3),
+              ],
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,

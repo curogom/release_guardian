@@ -28,6 +28,7 @@ class GuardController extends ChangeNotifier {
   Timer? _timer;
   bool _paused = false;
   bool _intermission = false;
+  bool _interrupted = false;
   bool _reduceMotion = false;
   List<ThreatLeak> _leaks = const [];
   int _integrityAtStartOfTick = GuardGame.initialIntegrity;
@@ -65,6 +66,7 @@ class GuardController extends ChangeNotifier {
       game.waveTick <= 10;
 
   void _run() {
+    _interrupted = false;
     _paused = false;
     _intermission = false;
     _scheduleTick();
@@ -106,6 +108,16 @@ class GuardController extends ChangeNotifier {
       }
     }
     _shots = paused || finished ? const [] : result.shots;
+  }
+
+  void interrupt() {
+    if (game.phase != GamePhase.playing) return;
+    _interrupted = true;
+    if (!paused) togglePause();
+  }
+
+  void resumeAfterDialog() {
+    if (paused && !_interrupted && !intermission) togglePause();
   }
 
   void togglePause() {
@@ -164,6 +176,7 @@ class GuardController extends ChangeNotifier {
   void _resetRun() {
     _timer?.cancel();
     _runId++;
+    _interrupted = false;
     _lastStep = null;
     _shots = const [];
     _leaks = const [];
