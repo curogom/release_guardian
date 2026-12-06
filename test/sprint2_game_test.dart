@@ -44,16 +44,41 @@ void _playAdaptive(GuardGame game) {
 }
 
 void main() {
+  test('first release wave two forecasts sequential single-type lanes', () {
+    final game = GuardGame(stage: GuardStage.firstRelease);
+    game.deploy(0, GuardTool.test);
+    while (game.wave == 1 && !game.finished) {
+      game.step();
+    }
+    expect(game.wave, 2);
+    final spawns = game.currentWave.threats;
+    expect(spawns.map((spawn) => spawn.lane), [
+      ...List.filled(4, 0),
+      ...List.filled(4, 1),
+      ...List.filled(4, 2),
+    ]);
+    for (var lane = 0; lane < GuardGame.laneCount; lane++) {
+      final first = spawns.firstWhere((spawn) => spawn.lane == lane);
+      expect(game.upcomingIn(lane, throughTick: first.offset - 1), isEmpty);
+      expect(
+        game.upcomingIn(lane, throughTick: first.offset).single.kind,
+        ThreatKind.values[lane],
+      );
+      expect(game.upcomingIn(lane).map((spawn) => spawn.entry), [0, 1, 0, 1]);
+    }
+  });
+
   for (final stage in GuardStage.campaign) {
     for (final difficulty in GuardDifficulty.values) {
       group('${stage.name} ${difficulty.name}', () {
-        test('adaptive defense clears in two to five active minutes', () {
+        test('adaptive defense clears within the stage time budget', () {
           final game = GuardGame(stage: stage, difficulty: difficulty);
           _playAdaptive(game);
 
           expect(game.phase, GamePhase.won);
           final elapsed = GuardGame.tickDuration * game.tick;
-          expect(elapsed.inSeconds, inInclusiveRange(120, 300));
+          final minimumSeconds = stage == GuardStage.firstRelease ? 100 : 120;
+          expect(elapsed.inSeconds, inInclusiveRange(minimumSeconds, 300));
           final report = game.report!;
           expect(report.grade, isIn(['S', 'A', 'B', 'C']));
           expect(report.blocked, greaterThan(0));

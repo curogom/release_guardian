@@ -165,8 +165,7 @@ class AppStrings {
           '성공 로그만 믿지 마세요.' => 'Never trust a green log blindly.',
           '작은 수정에도 빠진 조건이 있습니다.' =>
             'Even tiny hotfixes hide missing edge cases.',
-          '실패 하나가 전체로 번지지 않게.' =>
-            'Contain faults before one failure cascades.',
+          '실패 하나가 전체로 번지지 않게.' => 'Contain faults before one failure cascades.',
           '수정 요청이 동시에 도착합니다.' => 'Pull requests are piling up at once.',
           '앞선 수정이 다른 경로의 가정을 깨뜨렸습니다.' =>
             'Earlier fixes broke assumptions on other routes.',
@@ -206,20 +205,32 @@ class AppStrings {
   String threatCount(int n) =>
       en ? (n == 0 ? 'CLEAR' : '$n BUG${n > 1 ? 'S' : ''}') : '위협 $n';
   String get hotfixLabel => en ? 'Hotfix' : '핫픽스';
-  String hotfixCharging(int sec) =>
-      en ? 'Hotfix ${sec}s' : '핫픽스 충전 $sec초';
+  String hotfixCharging(int sec) => en ? 'Hotfix ${sec}s' : '핫픽스 충전 $sec초';
   String get hotfixPrompt =>
       en ? 'Hotfix · Tap a glowing lane to slow bugs' : '핫픽스 · 빛나는 경로를 선택하세요';
   String hotfixTooltip(bool tactical) => tactical
       ? (en ? 'Hotfix · Pick a lane to slow' : '핫픽스 · 경로 선택')
       : (en ? 'Available in campaign missions.' : '핫픽스는 캠페인 작전에서 사용합니다.');
-  String pauseBanner(bool intermission, int wave) => intermission
-      ? (en
-          ? 'Wave $wave Ready · Check portal bug icons, deploy, then Resume'
-          : '$wave웨이브 준비 · 포털 예고 버그를 보고 포탑 배치 후 계속')
-      : (en
+  String pauseBanner(bool intermission, int wave, GuardStage stage) {
+    if (!intermission) {
+      return en
           ? 'Paused · Deploy or upgrade turrets, then Resume'
-          : '일시정지 · 장비를 배치한 뒤 계속');
+          : '일시정지 · 포탑 배치 또는 강화 후 계속';
+    }
+    if (stage == GuardStage.firstRelease) {
+      return wave == 2
+          ? (en
+                ? 'Wave 2 · Match colors on B and C, then Resume'
+                : '2웨이브 준비 · B·C에 예고와 같은 색 포탑 배치')
+          : (en
+                ? 'Wave 3 · Upgrade all three turrets to Lv.3'
+                : '3웨이브 준비 · 세 포탑을 Lv.3까지 강화');
+    }
+    return en
+        ? 'Wave $wave Ready · Deploy matching turrets, then Resume'
+        : '$wave웨이브 준비 · 같은 색 포탑 배치 후 계속';
+  }
+
   String damagePopup(int dmg, bool matched) =>
       '-$dmg ${matched ? (en ? 'WEAK' : '약점') : (en ? 'RESIST' : '저항')}';
   String incomingTooltip(ThreatKind kind) => en
@@ -238,12 +249,16 @@ class AppStrings {
   String get closeLabel => en ? 'Close' : '닫기';
 
   // Friendly Interactive Tutorial
-  String tutorialStepTitle(int stepIndex) => switch (stepIndex) {
-    0 => en ? '1/4 · Defend the Core' : '1/4 · 경로 확인',
-    1 => en ? '2/4 · Place Test Turret' : '2/4 · 테스트 배치',
-    2 => en ? '3/4 · Launch Wave 1' : '3/4 · 첫 웨이브',
-    _ => en ? '4/4 · Match Counters' : '4/4 · 도구 상성',
-  };
+  String tutorialStepTitle(int stepIndex, {bool drill = false}) =>
+      switch (stepIndex) {
+        0 => en ? '1/4 · Defend the Core' : '1/4 · 경로 확인',
+        1 when drill => en ? '1/4 · Place Test' : '1/4 · 테스트 배치',
+        1 => en ? '2/4 · Place Test Turret' : '2/4 · 테스트 배치',
+        2 => en ? '3/4 · Launch Wave 1' : '3/4 · 첫 웨이브',
+        3 => en ? '4/4 · Upgrade a Turret' : '4/4 · 포탑 강화',
+        4 => en ? '2/4 · Place Review' : '2/4 · 리뷰 배치',
+        _ => en ? '4/4 · Place Sandbox' : '4/4 · 샌드박스 배치',
+      };
   String tutorialStepGuide(int stepIndex) => switch (stepIndex) {
     0 =>
       en
@@ -251,16 +266,24 @@ class AppStrings {
           : '여섯 진입구의 버그가 중앙 로켓 본부로 몰려옵니다. 포털 아래 미니 버그 아이콘으로 다가올 적을 미리 보세요!',
     1 =>
       en
-          ? 'Red Regression bugs are coming on Lane A! Tap the glowing Socket A below to place the Test turret.'
-          : 'A 길에 빨간 회귀 버그가 예고됐어요! 반짝이는 A · 빌드 소켓을 눌러 테스트 포탑을 배치하세요.',
+          ? 'Match the green Regression badge. Pick Test, then tap A.'
+          : '초록 회귀 오류에는 테스트. 테스트를 골라 A에 놓으세요.',
     2 =>
       en
           ? 'Great! Now press Start below to watch your Test turret counter the first wave.'
           : '잘했어요! 이제 아래 [시작] 버튼을 눌러 테스트 포탑이 회귀 버그를 막는 모습을 확인하세요.',
+    3 =>
+      en
+          ? 'Tap the A turret and choose Upgrade to reach Lv.2.'
+          : 'A 포탑을 누르고 [강화]를 눌러 Lv.2로 올리세요.',
+    4 =>
+      en
+          ? 'Match the blue Logic Bug badge. Pick Review, then tap B.'
+          : '파란 판단 오류에는 리뷰. 리뷰를 골라 B에 놓으세요.',
     _ =>
       en
-          ? 'Next waves mix bug types! Pick a turret and look for glowing "MATCH ✓" sockets.'
-          : '다음 웨이브부터 여러 버그가 섞여 옵니다! 포탑을 고르면 유리한 소켓에 "추천 ✓"이 켜져요.',
+          ? 'Match the purple Config Bug badge. Pick Sandbox, then tap C.'
+          : '보라 환경 오류에는 샌드박스. 골라서 C에 놓으세요.',
   };
   String tutorialStatusHint(int stepIndex) => switch (stepIndex) {
     0 =>
@@ -275,19 +298,19 @@ class AppStrings {
       en
           ? 'Start Wave 1 to watch the Test turret counter Regression bugs.'
           : '첫 웨이브를 시작해 테스트 포탑이 회귀 오류를 막는 모습을 보세요.',
-    _ =>
+    3 =>
       en
-          ? 'Test counters Regression, Review counters Logic, and Sandbox counters Config. Breaches lower Core integrity.'
-          : '테스트는 회귀, 리뷰는 판단 오류, 샌드박스는 환경 오류에 강합니다. 통과한 오류는 본부 무결성을 낮춥니다.',
+          ? 'Upgrades raise damage, even against other bug types.'
+          : '강화하면 다른 유형의 오류에도 피해량이 올라가요.',
+    _ => tutorialStepGuide(stepIndex),
   };
-  String get tutorialPointerDeploy =>
-      en ? 'Tap here to place Test!' : '여기에 테스트 배치!';
-  String get tutorialPointerStart =>
-      en ? 'Press Start!' : '시작을 누르세요!';
+  String tutorialPointerDeploy(GuardTool tool) =>
+      en ? 'Place ${toolTitle(tool)} here' : '여기에 ${toolTitle(tool)} 배치';
+  String get tutorialUpgrade => en ? 'Upgrade A' : 'A 포탑 강화';
+  String tutorialWaitDeploy(int lane) =>
+      en ? 'Place on ${"ABC"[lane]}' : '${"ABC"[lane]} 길에 배치';
   String get tutorialSkip => en ? 'Skip' : '건너뛰기';
   String get tutorialNextRoute => en ? 'Next →' : '경로 확인';
-  String get tutorialWaitDeploy => en ? 'Place on A' : 'A 길에 배치';
-  String get tutorialDone => en ? 'Got it!' : '설명 마치기';
 
   // Status ticker
   String statusReady() => en
@@ -296,15 +319,16 @@ class AppStrings {
   String statusPaused(bool compact) => compact
       ? (en ? 'Press Resume to continue.' : '계속을 누르면 방어가 재개됩니다.')
       : (en
-          ? 'Deploy or upgrade turrets, then press Resume.'
-          : '포탑을 배치할 수 있어요. 계속을 누르면 방어가 재개됩니다.');
+            ? 'Deploy or upgrade turrets, then press Resume.'
+            : '포탑을 배치할 수 있어요. 계속을 누르면 방어가 재개됩니다.');
   String get statusApproaching =>
       en ? 'A bug is approaching the core gate!' : '몬스터가 본부 문에 접근하고 있어요.';
   String statusDeployed(int lane, GuardTool tool) => en
       ? 'Placed ${toolTitle(tool)} on ${laneName(lane)}'
       : '${laneName(lane)} 경로에 ${toolTitle(tool)} 배치';
-  String statusReleaseReady(String msg) =>
-      en ? 'Release Ready · ${translateEngineMessage(msg)}' : '릴리스 준비 완료 · $msg';
+  String statusReleaseReady(String msg) => en
+      ? 'Release Ready · ${translateEngineMessage(msg)}'
+      : '릴리스 준비 완료 · $msg';
   String statusReleaseHold(String msg) =>
       en ? 'Release Hold · ${translateEngineMessage(msg)}' : '릴리스 보류 · $msg';
 
@@ -314,8 +338,12 @@ class AppStrings {
       return 'Deploy turrets and prepare for the first wave.';
     }
     if (raw.startsWith('크레딧이 부족해요')) return 'Not enough credits.';
-    if (raw.startsWith('강화할 크레딧이 부족해요')) return 'Not enough credits to upgrade.';
-    if (raw.startsWith('이미 같은 도구가')) return 'Same turret is already placed here.';
+    if (raw.startsWith('강화할 크레딧이 부족해요')) {
+      return 'Not enough credits to upgrade.';
+    }
+    if (raw.startsWith('이미 같은 도구가')) {
+      return 'Same turret is already placed here.';
+    }
     if (raw.startsWith('테스트를 고르고 A 길에')) {
       return 'Select Test and tap Socket A.';
     }
@@ -338,7 +366,8 @@ class AppStrings {
     if (leaked != null) {
       return '${leaked.group(1)} bug(s) breached the core (-${leaked.group(2)} HP)';
     }
-    final upg = RegExp(r'^(\d+)번 포탑 Lv\.(\d+) 강화 · (\d+) 크레딧 사용$').firstMatch(raw);
+    final upg = RegExp(r'^(\d+)번 포탑 Lv\.(\d+) 강화 · (\d+) 크레딧 사용$')
+        .firstMatch(raw);
     if (upg != null) {
       return 'Lane ${upg.group(1)} upgraded to Lv.${upg.group(2)} (-${upg.group(3)} cr)';
     }

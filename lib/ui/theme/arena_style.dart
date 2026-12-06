@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/guard_game.dart';
-import 'guardian_theme.dart';
+import '../../l10n/app_strings.dart';
 
 const laneNames = ['A · 빌드', 'B · 검토', 'C · 실행'];
 
@@ -57,9 +57,6 @@ extension ThreatAppearance on ThreatKind {
     ThreatKind.logic => '판단 오류',
     ThreatKind.configuration => '환경 오류',
   };
-  Color get tint => switch (this) {
-    ThreatKind.regression => red,
-    ThreatKind.logic => amber,
-    ThreatKind.configuration => const Color(0xff9b357f),
-  };
+  Color get tint => AppStrings.counterTool(this).tint;
+  IconData get counterIcon => AppStrings.counterTool(this).icon;
 }

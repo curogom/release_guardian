@@ -57,7 +57,7 @@ class TurretSprite extends StatelessWidget {
     final activeTool = tool;
     if (activeTool == null) {
       if (!showPadPrompt) return SizedBox.square(dimension: size);
-      final ringColor = recommended ? const Color(0xffffd166) : selected.tint;
+      final ringColor = selected.tint;
       return SizedBox.square(
         dimension: size,
         child: Align(
@@ -70,7 +70,7 @@ class TurretSprite extends StatelessWidget {
               borderRadius: BorderRadius.circular(size),
               border: Border.all(
                 color: recommended
-                    ? const Color(0xfffff2a6)
+                    ? Color.lerp(ringColor, Colors.white, .45)!
                     : Colors.white.withValues(alpha: .88),
                 width: recommended ? 2.4 : 1.6,
               ),
@@ -156,10 +156,7 @@ class TurretSprite extends StatelessWidget {
                       ? const Color(0xffffd166)
                       : const Color(0xffeff7ee),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: const Color(0xff233a33),
-                    width: 1,
-                  ),
+                  border: Border.all(color: const Color(0xff233a33), width: 1),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -272,10 +269,7 @@ class CoreCapsuleSprite extends StatelessWidget {
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: capsule,
-        ),
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: capsule),
         CustomPaint(
           painter: LaunchCapsulePainter(
             integrity: integrity,

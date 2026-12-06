@@ -190,11 +190,25 @@ const Map<GuardStage, List<_WaveRecipe>> _recipes = {
     (
       title: '막판 수정 러시',
       story: '작은 수정에도 빠진 조건이 있습니다.',
-      ticks: 127,
+      ticks: 100,
       cadence: 8,
-      armor: 9,
+      armor: 8,
       pace: 17,
-      groups: ['RLC', 'C-R', 'LLC', 'RCR'],
+      // One lane at a time. The cadence leaves time to read each new entry.
+      groups: [
+        'R--',
+        'R--',
+        'R--',
+        'R--',
+        '-L-',
+        '-L-',
+        '-L-',
+        '-L-',
+        '--C',
+        '--C',
+        '--C',
+        '--C',
+      ],
     ),
     (
       title: '릴리스 직전 과부하',

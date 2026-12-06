@@ -43,7 +43,12 @@ class GameBoard extends StatelessWidget {
     final strings = GuardianLocale.of(context);
     final lane = selectedLane;
     final turret = lane == null ? null : game.defenseAt(lane);
-    final tutorial = controller.tutorial;
+    final tutorial =
+        controller.tutorial == TutorialStep.startWave &&
+            game.stage == GuardStage.drill &&
+            game.phase == GamePhase.playing
+        ? null
+        : controller.tutorial;
     return SizedBox.expand(
       key: const Key('battle-board'),
       child: LayoutBuilder(
@@ -122,6 +127,7 @@ class GameBoard extends StatelessWidget {
                               strings.pauseBanner(
                                 controller.intermission,
                                 game.wave,
+                                game.stage,
                               ),
                               style: const TextStyle(
                                 color: amber,
@@ -207,6 +213,7 @@ class _TurretPopover extends StatelessWidget {
     final strings = GuardianLocale.of(context);
     final cost = turret.upgradeCost;
     final accent = turret.tool.tint;
+    final upgradeLesson = controller.tutorial == TutorialStep.tools;
     final scale = MediaQuery.textScalerOf(context);
     final baseDamage = turret.tool == GuardTool.sandbox ? 4 : 3;
     return Listener(
@@ -255,7 +262,13 @@ class _TurretPopover extends StatelessWidget {
                       key: const Key('upgrade'),
                       accent: accent,
                       onPressed: cost != null && game.credits >= cost
-                          ? () => controller.upgrade(lane)
+                          ? () {
+                              controller.upgrade(lane);
+                              if (upgradeLesson &&
+                                  controller.tutorial == null) {
+                                onDismiss();
+                              }
+                            }
                           : null,
                       child: Text(
                         cost == null
@@ -264,71 +277,74 @@ class _TurretPopover extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: TacticalButton(
-                      key: const Key('retire'),
-                      tone: TacticalTone.danger,
-                      onPressed: () {
-                        controller.retire(lane);
-                        onDismiss();
-                      },
-                      child: Text('${strings.retireLabel} +${turret.refund}'),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  TacticalButton(
-                    key: const Key('turret-hotfix'),
-                    tooltip: strings.en ? 'Hotfix this lane' : '이 경로에 핫픽스',
-                    onPressed: game.canHotfix(lane)
-                        ? () {
-                            controller.hotfix(lane);
-                            onDismiss();
-                          }
-                        : null,
-                    child: const Icon(Icons.bolt),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                for (final tool in GuardTool.values.where(
-                  (tool) => tool != turret.tool,
-                ))
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Builder(
-                        builder: (context) {
-                          final net =
-                              tool.cost - (game.tactical ? turret.refund : 0);
-                          return TacticalButton(
-                            key: Key('swap-${tool.name}'),
-                            accent: tool.tint,
-                            tooltip: strings.en
-                                ? 'Swap to ${strings.toolTitle(tool)}'
-                                : '${strings.toolTitle(tool)} 포탑으로 교체',
-                            onPressed: game.credits >= net
-                                ? () {
-                                    controller.select(tool);
-                                    controller.deploy(lane);
-                                  }
-                                : null,
-                            padding: const EdgeInsets.all(3),
-                            child: Text(
-                              '${strings.toolTitle(tool)} ${net >= 0 ? '−$net' : '+${-net}'}',
-                              style: TextStyle(
-                                fontSize: scale.scale(12) > 19 ? 10 : 12,
-                              ),
-                            ),
-                          );
+                  if (!upgradeLesson) ...[
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: TacticalButton(
+                        key: const Key('retire'),
+                        tone: TacticalTone.danger,
+                        onPressed: () {
+                          controller.retire(lane);
+                          onDismiss();
                         },
+                        child: Text('${strings.retireLabel} +${turret.refund}'),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                    const SizedBox(width: 4),
+                    TacticalButton(
+                      key: const Key('turret-hotfix'),
+                      tooltip: strings.en ? 'Hotfix this lane' : '이 경로에 핫픽스',
+                      onPressed: game.canHotfix(lane)
+                          ? () {
+                              controller.hotfix(lane);
+                              onDismiss();
+                            }
+                          : null,
+                      child: const Icon(Icons.bolt),
+                    ),
+                  ],
+                ],
+              ),
+            if (!upgradeLesson) const SizedBox(height: 3),
+            if (!upgradeLesson)
+              Row(
+                children: [
+                  for (final tool in GuardTool.values.where(
+                    (tool) => tool != turret.tool,
+                  ))
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Builder(
+                          builder: (context) {
+                            final net =
+                                tool.cost - (game.tactical ? turret.refund : 0);
+                            return TacticalButton(
+                              key: Key('swap-${tool.name}'),
+                              accent: tool.tint,
+                              tooltip: strings.en
+                                  ? 'Swap to ${strings.toolTitle(tool)}'
+                                  : '${strings.toolTitle(tool)} 포탑으로 교체',
+                              onPressed: game.credits >= net
+                                  ? () {
+                                      controller.select(tool);
+                                      controller.deploy(lane);
+                                    }
+                                  : null,
+                              padding: const EdgeInsets.all(3),
+                              child: Text(
+                                '${strings.toolTitle(tool)} ${net >= 0 ? '−$net' : '+${-net}'}',
+                                style: TextStyle(
+                                  fontSize: scale.scale(12) > 19 ? 10 : 12,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
           ],
         ),
       ),

@@ -46,12 +46,18 @@ class ArenaLane {
 
   Iterable<LaunchPiece> pieces() sync* {
     final game = controller.game;
-    final threats = game.threats.where((threat) => threat.lane == lane);
-    final allUpcoming = game.upcomingIn(lane).toList();
+    final threats = {
+      for (final threat in game.threats)
+        if (threat.lane == lane) threat.id: threat,
+    };
+    final throughTick =
+        game.phase == GamePhase.playing && !controller.intermission
+        ? game.waveTick + 8
+        : null;
     // Show one clear preview badge per active portal (first upcoming threat on each entry).
     final upcoming = <({int entry, ThreatKind kind})>[];
     final seenEntries = <int>{};
-    for (final item in allUpcoming) {
+    for (final item in game.upcomingIn(lane, throughTick: throughTick)) {
       if (seenEntries.add(item.entry)) {
         upcoming.add(item);
         if (upcoming.length == 2) break;
@@ -59,20 +65,23 @@ class ArenaLane {
     }
     final defense = game.defenseAt(lane);
     final tint = (defense?.tool ?? controller.selected).tint;
-    final shot = animate && frame < 1
-        ? controller.shots.where((shot) => shot.lane == lane).firstOrNull
-        : null;
-    final target = threats
-        .where((threat) => threat.id == shot?.threatId)
-        .firstOrNull;
-    final arrivals = [
+    ThreatShot? shot;
+    if (animate && frame < 1) {
+      for (final candidate in controller.shots) {
+        if (candidate.lane == lane) {
+          shot = candidate;
+          break;
+        }
+      }
+    }
+    final targetId = shot?.threatId;
+    final target = threats[targetId];
+    final arrivals = {
       if (animate && frame < BattlefieldTiming.gateArrival)
         for (final leak in controller.leaks)
-          if (leak.lane == lane) leak.target,
-    ];
-    final nearingGate = arrivals
-        .where((threat) => threat.id == shot?.threatId)
-        .firstOrNull;
+          if (leak.lane == lane) leak.threatId: leak.target,
+    };
+    final nearingGate = arrivals[targetId];
     final flight =
         shot != null && (target != null || shot.killed || nearingGate != null)
         ? shot
@@ -88,13 +97,13 @@ class ArenaLane {
                 ? _approachGate(nearingGate)
                 : flight.target.progress,
           );
-    final latestHit = effects
-        .where((sample) {
-          final effect = sample.effect;
-          return effect is HitEffect && effect.shot.lane == lane;
-        })
-        .lastOrNull
-        ?.effect;
+    HitEffect? latestHit;
+    for (final sample in effects.reversed) {
+      if (sample.effect case final HitEffect hit when hit.lane == lane) {
+        latestHit = hit;
+        break;
+      }
+    }
     final count =
         threats.length + arrivals.length + (flying && flight.killed ? 1 : 0);
     final canAct = !game.finished && controller.tutorial != TutorialStep.route;
@@ -102,22 +111,22 @@ class ArenaLane {
     final turretSize = map.turretSize;
     final portalSize = map.portalSize;
 
-    // Determine whether this socket is a counter-match recommendation for the selected tool.
-    final laneKinds = <ThreatKind>{
-      for (final threat in threats) threat.kind,
-      for (final item in allUpcoming) item.kind,
-    };
+    // Match the next arrival, rather than also lighting up for later enemies.
     final selectedCounter = AppStrings.counterTarget(controller.selected);
-    final matchesSelected = laneKinds.contains(selectedCounter);
+    final matchesSelected = upcoming.firstOrNull?.kind == selectedCounter;
+    final tutorialPlacement = controller.tutorial?.placement;
     final tutorialDeployTarget =
-        controller.tutorial == TutorialStep.deploy &&
-        lane == 0 &&
-        defense == null;
+        tutorialPlacement?.lane == lane && defense == null;
+    final tutorialUpgradeTarget =
+        controller.tutorial == TutorialStep.tools && lane == 0;
     final recommended =
         !game.finished &&
-        (controller.tutorial == TutorialStep.deploy
+        (tutorialPlacement != null
             ? tutorialDeployTarget
             : (matchesSelected && defense?.tool != controller.selected));
+    final matchTint =
+        (tutorialDeployTarget ? tutorialPlacement!.tool : controller.selected)
+            .tint;
 
     for (final (entry, point) in route.entrances.indexed) {
       yield LaunchPiece(
@@ -148,7 +157,7 @@ class ArenaLane {
         child: _incoming(index, item.entry, item.kind, game.stage),
       );
     }
-    for (final threat in threats) {
+    for (final threat in threats.values) {
       yield _actor(
         threat.snapshot,
         _progress(threat),
@@ -168,7 +177,7 @@ class ArenaLane {
         health: flight.target.health,
       );
     }
-    for (final arrival in arrivals) {
+    for (final arrival in arrivals.values) {
       yield _actor(
         arrival,
         _approachGate(arrival),
@@ -216,7 +225,7 @@ class ArenaLane {
       );
     }
     for (final sample in effects) {
-      for (final item in _showEffect(sample, tint, latestHit)) {
+      for (final item in _showEffect(sample, tint, latestHit, threats)) {
         yield LaunchPiece(depth: double.infinity, child: item);
       }
     }
@@ -301,7 +310,9 @@ class ArenaLane {
                         TurretSprite(
                           key: Key('turret-$lane'),
                           tool: defense?.tool,
-                          selected: controller.selected,
+                          selected: tutorialDeployTarget
+                              ? tutorialPlacement!.tool
+                              : controller.selected,
                           size: turretSize,
                           level: defense?.level ?? 1,
                           recommended: recommended,
@@ -321,10 +332,10 @@ class ArenaLane {
                               child: DecoratedBox(
                                 key: Key('recommend-$lane'),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xeefff4c4),
+                                  color: Color.lerp(panel, matchTint, .12),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: const Color(0xffc97a16),
+                                    color: matchTint,
                                     width: 1.2,
                                   ),
                                   boxShadow: const [
@@ -342,8 +353,8 @@ class ArenaLane {
                                   ),
                                   child: Text(
                                     strings.recommendedTag,
-                                    style: const TextStyle(
-                                      color: Color(0xff8a4604),
+                                    style: TextStyle(
+                                      color: matchTint,
                                       fontSize: 9,
                                       fontWeight: FontWeight.w900,
                                       height: 1.15,
@@ -363,14 +374,11 @@ class ArenaLane {
                         color: focused
                             ? const Color(0xffffdf9b)
                             : recommended && defense == null
-                            ? const Color(0xfffff2c6)
+                            ? Color.lerp(panel, matchTint, .13)
                             : panel,
                         borderRadius: BorderRadius.circular(7),
                         border: recommended && defense == null
-                            ? Border.all(
-                                color: const Color(0xffd98b1e),
-                                width: 1.1,
-                              )
+                            ? Border.all(color: matchTint, width: 1.1)
                             : null,
                       ),
                       child: Padding(
@@ -436,12 +444,22 @@ class ArenaLane {
         ),
       ),
     );
-    if (tutorialDeployTarget) {
+    if (tutorialDeployTarget || tutorialUpgradeTarget) {
       const calloutW = 152.0;
+      final calloutTint = tutorialUpgradeTarget
+          ? GuardTool.test.tint
+          : matchTint;
+      final callout = tutorialUpgradeTarget
+          ? strings.tutorialUpgrade
+          : strings.tutorialPointerDeploy(tutorialPlacement!.tool);
       yield LaunchPiece(
         depth: double.infinity,
         child: Positioned(
-          key: const Key('tutorial-pointer-deploy'),
+          key: Key(
+            tutorialUpgradeTarget
+                ? 'tutorial-pointer-upgrade'
+                : 'tutorial-pointer-deploy',
+          ),
           left: (route.socket.dx - calloutW / 2).clamp(
             4.0,
             math.max(4.0, map.size.width - calloutW - 4),
@@ -451,7 +469,7 @@ class ArenaLane {
           child: IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xffe67e00),
+                color: calloutTint,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xfffff7d6), width: 1.5),
                 boxShadow: const [
@@ -476,7 +494,7 @@ class ArenaLane {
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        strings.tutorialPointerDeploy,
+                        callout,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -499,7 +517,7 @@ class ArenaLane {
     final villain = Villain.roster(stage)[kind.index];
     final badgeScale = map.mapScale.clamp(.55, 1.25);
     final spriteSize = (24.0 * badgeScale).clamp(16.0, 26.0);
-    final pillW = spriteSize + 10;
+    final pillW = spriteSize + 21;
     final pillH = spriteSize + 6;
     final dxShift = map.portrait && lane == 0 && entry == 1
         ? -map.portalSize * .34
@@ -521,7 +539,7 @@ class ArenaLane {
         child: DecoratedBox(
           key: Key(index == 0 ? 'incoming-$lane' : 'incoming-$lane-$entry'),
           decoration: BoxDecoration(
-            color: const Color(0xf4fffdf4),
+            color: Color.lerp(panel, kind.tint, .12),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: kind.tint, width: 1.6),
             boxShadow: const [
@@ -536,7 +554,10 @@ class ArenaLane {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: [VillainSprite(villain: villain, size: spriteSize)],
+              children: [
+                VillainSprite(villain: villain, size: spriteSize),
+                Icon(kind.counterIcon, size: 11, color: kind.tint),
+              ],
             ),
           ),
         ),
@@ -569,7 +590,8 @@ class ArenaLane {
   Iterable<Widget> _showEffect(
     EffectFrame sample,
     Color tint,
-    BattleEffect? latestHit,
+    HitEffect? latestHit,
+    Map<int, Threat> threats,
   ) sync* {
     final (:effect, :age) = sample;
     if (effect is DeploymentEffect && effect.lane == lane) {
@@ -585,9 +607,10 @@ class ArenaLane {
         ),
       );
     }
-    if (effect is HitEffect && effect.shot.lane == lane) {
-      final contact = _contact(effect.shot.target.entry, effect.roadProgress);
-      if (effect.shot.killed) {
+    if (effect is HitEffect && effect.lane == lane) {
+      final shot = effect.shot;
+      final contact = _contact(shot.target.entry, effect.roadProgress);
+      if (shot.killed) {
         yield Positioned(
           left: contact.dx - 32,
           top: contact.dy - 32,
@@ -596,8 +619,8 @@ class ArenaLane {
               size: const Size.square(64),
               painter: DestructionPainter(
                 age,
-                effect.shot.target.kind.tint,
-                effect.shot.threatId,
+                shot.target.kind.tint,
+                shot.threatId,
               ),
             ),
           ),
@@ -606,12 +629,10 @@ class ArenaLane {
       if (identical(effect, latestHit)) {
         final hitGround = map.actorGround(
           route,
-          effect.shot.target.entry,
+          shot.target.entry,
           effect.roadProgress,
         );
-        final active = controller.game.threats
-            .where((threat) => threat.id == effect.shot.threatId)
-            .firstOrNull;
+        final active = threats[shot.threatId];
         final visibleGround = active == null
             ? hitGround
             : map.actorGround(route, active.entry, _progress(active));
@@ -629,7 +650,7 @@ class ArenaLane {
           ),
           child: IgnorePointer(
             child: DamagePopup(
-              key: Key('damage-${effect.shot.threatId}'),
+              key: Key('damage-${shot.threatId}'),
               hit: effect,
               age: age,
             ),

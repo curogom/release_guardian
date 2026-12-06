@@ -41,7 +41,7 @@ class EnemyActor extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: panel.withValues(alpha: .94),
+            color: Color.lerp(panel, threat.kind.tint, .12),
             borderRadius: BorderRadius.circular(4),
           ),
           child: Padding(
@@ -49,8 +49,8 @@ class EnemyActor extends StatelessWidget {
             child: Text(
               villainName,
               maxLines: 1,
-              style: const TextStyle(
-                color: ink,
+              style: TextStyle(
+                color: threat.kind.tint,
                 fontSize: 9,
                 height: 1.2,
                 fontWeight: FontWeight.w800,

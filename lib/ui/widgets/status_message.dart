@@ -55,17 +55,18 @@ class StatusMessage extends StatelessWidget {
         : feedback;
     final tutorialHint = switch (controller.tutorial) {
       TutorialStep.route => strings.tutorialStatusHint(0),
-      TutorialStep.deploy => strings.tutorialStatusHint(1),
+      TutorialStep.deploy ||
+      TutorialStep.drillReview ||
+      TutorialStep.drillSandbox => strings.tutorialStatusHint(
+        controller.tutorial!.index,
+      ),
       TutorialStep.startWave when controller.game.phase == GamePhase.ready =>
         strings.tutorialStatusHint(2),
       TutorialStep.tools => strings.tutorialStatusHint(3),
       _ => null,
     };
     final message = switch (controller.game.phase) {
-      _ when tutorialHint != null && !controller.finished =>
-        controller.tutorial == TutorialStep.deploy && feedback.isNotEmpty
-            ? feedback
-            : tutorialHint,
+      _ when tutorialHint != null && !controller.finished => tutorialHint,
       GamePhase.ready when feedback.isEmpty => strings.statusReady(),
       GamePhase.won => strings.statusReleaseReady(controller.game.message),
       GamePhase.lost => strings.statusReleaseHold(controller.game.message),

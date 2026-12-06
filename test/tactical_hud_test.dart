@@ -78,7 +78,7 @@ void main() {
         await tester.pump();
         await tester.tap(keyed('pause'));
         await tester.pump();
-        final banner = find.text('일시정지 · 장비를 배치한 뒤 계속');
+        final banner = find.text('일시정지 · 포탑 배치 또는 강화 후 계속');
         final laneStatus = find.descendant(
           of: keyed('lane-0'),
           matching: find.text('위협 1'),

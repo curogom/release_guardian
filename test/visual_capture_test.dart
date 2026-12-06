@@ -434,14 +434,15 @@ void main() {
       }
       await tester.pump(const Duration(seconds: 20));
       await capture('mobile-tool-lesson');
-      await tap('tutorial-next');
+      await tap('tutorial-upgrade');
+      await tap('upgrade');
       await tap('tool-review');
       await tap('lane-1');
       await tap('tool-sandbox');
       await tap('lane-2');
 
-      Future<void> upgradeAll({String? evidence}) async {
-        for (var lane = 0; lane < 3; lane++) {
+      Future<void> upgradeAll({int fromLane = 0, String? evidence}) async {
+        for (var lane = fromLane; lane < 3; lane++) {
           await tap('turret-$lane');
           await tap('upgrade');
           if (lane == 2 && evidence != null) await capture(evidence);
@@ -449,7 +450,7 @@ void main() {
         }
       }
 
-      await upgradeAll(evidence: 'mobile-tactics');
+      await upgradeAll(fromLane: 1, evidence: 'mobile-tactics');
       tester.view.physicalSize = const Size(1280, 900);
       await tester.pump();
       await tap('pause');
@@ -485,7 +486,7 @@ void main() {
       await tap('stage-menu');
       await tester.pumpAndSettle();
       await capture('mobile-stage-menu');
-      await tester.tap(find.text('닫기'));
+      await tester.tap(find.byTooltip('닫기'));
       await tester.pumpAndSettle();
       await tap('start');
       if (sprint3) {
@@ -495,7 +496,7 @@ void main() {
           elapsed: const Duration(milliseconds: 335),
         );
       }
-      await tester.pump(const Duration(seconds: 16));
+      await tester.pump(const Duration(seconds: 20));
       expect(find.text('릴리스 보류'), findsOneWidget);
       await capture('mobile-loss');
       expect(tester.takeException(), isNull);

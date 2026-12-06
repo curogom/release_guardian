@@ -32,12 +32,14 @@ class GameScreen extends StatefulWidget {
     super.key,
     required this.initialStage,
     this.initialDifficulty = GuardDifficulty.standard,
+    this.guidedDrill = false,
     this.profile,
     required this.audio,
   });
 
   final GuardStage initialStage;
   final GuardDifficulty initialDifficulty;
+  final bool guidedDrill;
   final PlayerProfile? profile;
   final GameAudio audio;
 
@@ -51,6 +53,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   late final controller = GuardController(
     stage: widget.initialStage,
     difficulty: widget.initialDifficulty,
+    guidedDrill: widget.guidedDrill,
     profile: widget.profile,
     onAction: _playAction,
   );
@@ -150,7 +153,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     }
     final game = controller.game;
     final next = game.phase == GamePhase.won
-        ? widget.profile?.nextStage(game.stage)
+        ? widget.guidedDrill && game.stage == GuardStage.drill
+              ? GuardStage.firstRelease
+              : widget.profile?.nextStage(game.stage)
         : null;
     _presentingResult = true;
     final action = await Navigator.push<ResultAction>(
@@ -191,8 +196,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   void _primaryKey() => _withAudio(() {
     final tutorial = controller.tutorial;
-    if (tutorial == TutorialStep.route || tutorial == TutorialStep.tools) {
+    if (tutorial == TutorialStep.route) {
       controller.advanceTutorial();
+    } else if (tutorial == TutorialStep.tools) {
+      setState(() => _popoverLane = 0);
     } else if (controller.canStart) {
       controller.start();
     } else if (controller.finished) {
@@ -379,6 +386,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   void _tapLane(int lane, {bool turret = false}) {
     _withAudio(() {
       final game = controller.game;
+      if (controller.tutorial == TutorialStep.tools && lane != 0) return;
       if (_hotfixTargeting) {
         if (game.canHotfix(lane)) {
           controller.hotfix(lane);
@@ -511,7 +519,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                               : () => Navigator.maybePop(context),
                           onPause:
                               controller.game.phase == GamePhase.playing &&
-                                  controller.tutorial != TutorialStep.tools
+                                  !controller.tutorialBlocksResume
                               ? _primaryKey
                               : null,
                         ),

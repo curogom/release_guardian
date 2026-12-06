@@ -205,10 +205,13 @@ class ArenaField extends StatelessWidget {
             animation: Listenable.merge([frame, effects]),
             builder: (context, _) {
               final shown = effects.visible.toList();
-              final breach = shown
-                  .where((sample) => sample.effect is BreachEffect)
-                  .lastOrNull;
-              final age = breach?.age;
+              double? age;
+              for (final sample in shown.reversed) {
+                if (sample.effect is BreachEffect) {
+                  age = sample.age;
+                  break;
+                }
+              }
               final shake = age == null
                   ? 0.0
                   : math.sin(age * math.pi * 8) * (1 - age) * 3;
@@ -218,7 +221,10 @@ class ArenaField extends StatelessWidget {
                   depth: map.center.dy,
                   shadow: (
                     ground: map.center.translate(shake, map.coreRadius * .18),
-                    footprint: Size(map.coreRadius * 1.65, map.coreRadius * .72),
+                    footprint: Size(
+                      map.coreRadius * 1.65,
+                      map.coreRadius * .72,
+                    ),
                     height: map.coreRadius * .85,
                   ),
                   child: Positioned.fromRect(

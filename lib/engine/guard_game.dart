@@ -190,10 +190,14 @@ class GuardGame {
   final _defenses = <int, Defense>{};
   final _laneSpawns = List<int>.filled(laneCount, 0);
 
-  Iterable<({int entry, ThreatKind kind})> upcomingIn(int lane) sync* {
+  Iterable<({int entry, ThreatKind kind})> upcomingIn(
+    int lane, {
+    int? throughTick,
+  }) sync* {
     var ordinal = _laneSpawns[lane];
     if (finished) return;
     for (final spawn in currentWave.threats.skip(_spawned)) {
+      if (throughTick != null && spawn.offset > throughTick) break;
       if (spawn.lane != lane) continue;
       yield (entry: ordinal % 2, kind: spawn.fault);
       ordinal++;

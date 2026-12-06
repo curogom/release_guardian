@@ -164,6 +164,53 @@ void main() {
     },
   );
 
+  testWidgets('new players practice matching turrets before first release', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final profile = PlayerProfile()
+      ..setReducedMotion(true)
+      ..setSpeed(GameSpeed.doubleTime);
+    addTearDown(profile.dispose);
+    await tester.pumpWidget(ReleaseGuardianApp(profile: profile));
+    await tap(tester, 'quick-sortie');
+    await tester.pumpAndSettle();
+    final controller = tester
+        .widget<GameBoard>(find.byType(GameBoard))
+        .controller;
+    expect(controller.game.stage, GuardStage.drill);
+    expect(find.text('1/4 · 테스트 배치'), findsOneWidget);
+    await tap(tester, 'lane-0');
+    expect(find.text('2/4 · 리뷰 배치'), findsOneWidget);
+    await tap(tester, 'tool-review');
+    await tap(tester, 'lane-1');
+    await tap(tester, 'start');
+    await step(tester, const Duration(seconds: 3));
+    expect(find.text('4/4 · 샌드박스 배치'), findsOneWidget);
+    controller.togglePause();
+    expect(controller.paused, isTrue);
+    await tap(tester, 'tool-sandbox');
+    await tap(tester, 'lane-2');
+    await tap(tester, 'pause');
+    await step(tester, const Duration(seconds: 4));
+    expect(controller.game.wave, 3);
+    await tap(tester, 'pause');
+    await step(tester, const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('배포 성공'), findsOneWidget);
+    expect(keyed('result-retry'), findsOneWidget);
+    expect(profile.needsFirstDrill, isFalse);
+    expect(profile.tutorialSeen, isFalse);
+    await tap(tester, 'result-next');
+    await tester.pumpAndSettle();
+    expect(controller.game.stage, GuardStage.firstRelease);
+    expect(find.text('1/4 · 경로 확인'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('title sortie resumes at the latest unlocked operation', (
     tester,
   ) async {

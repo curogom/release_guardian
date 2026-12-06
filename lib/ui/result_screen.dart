@@ -209,7 +209,11 @@ class ResultScreen extends StatelessWidget {
                               onPressed: () =>
                                   Navigator.pop(context, ResultAction.next),
                               child: Text(
-                                strings.en ? 'Next Mission' : '다음 작전',
+                                game.stage == GuardStage.drill
+                                    ? strings.stageTitle(next)
+                                    : strings.en
+                                    ? 'Next Mission'
+                                    : '다음 작전',
                               ),
                             ),
                           TacticalButton(

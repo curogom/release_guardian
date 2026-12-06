@@ -14,8 +14,11 @@ class DeploymentEffect extends BattleEffect {
 }
 
 class HitEffect extends BattleEffect {
-  const HitEffect(this.shot, this.roadProgress)
-    : super(const Duration(milliseconds: 420));
+  HitEffect(this.shot, this.roadProgress)
+    : lane = shot.lane,
+      super(const Duration(milliseconds: 420));
+
+  final int lane;
   final ThreatShot shot;
   final double roadProgress;
 }

@@ -43,6 +43,10 @@ class PlayerProfile extends ChangeNotifier {
   AppLocale _locale = AppLocale.ko;
 
   bool get tutorialSeen => _tutorialSeen;
+  bool get needsFirstDrill =>
+      !tutorialSeen &&
+      !_cleared.contains(GuardStage.drill) &&
+      _records.keys.every((key) => key.stage == GuardStage.drill);
   bool get reduceMotion => _reduceMotion;
   GameSpeed get speed => _speed;
   AudioMix get audio => _audio;

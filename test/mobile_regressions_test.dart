@@ -2,11 +2,90 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
+import 'package:release_guardian/ui/battle_effects.dart';
 import 'package:release_guardian/ui/widgets/game_board.dart';
 
 Finder keyed(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  testWidgets('phone combat renders every phase of all three waves', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const Size(1206, 2622);
+    tester.view.padding = const FakeViewPadding(top: 186, bottom: 102);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
+
+    Future<void> tap(String key) async {
+      await tester.tap(keyed(key));
+      await tester.pump();
+    }
+
+    Future<void> runWave() async {
+      for (var i = 0; i < 240; i++) {
+        await tester.pump(const Duration(milliseconds: 17));
+        expect(tester.takeException(), isNull, reason: 'frame $i');
+      }
+    }
+
+    await tap('lane-0');
+    await tap('tool-review');
+    await tap('lane-1');
+    await tap('start');
+    await runWave();
+    await tap('tool-sandbox');
+    await tap('lane-2');
+    await tap('pause');
+    await runWave();
+    await tap('pause');
+    await runWave();
+    expect(find.text('릴리스 준비 완료'), findsOneWidget);
+  });
+
+  testWidgets('overlapping impacts show the latest damage in each lane', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.drill),
+    );
+    final board = tester.widget<GameBoard>(find.byType(GameBoard).first);
+
+    HitEffect hit(int id, int lane) => HitEffect(
+      ThreatShot(
+        target: (
+          id: id,
+          lane: lane,
+          entry: 0,
+          villain: Villain.stutter,
+          name: '덜컥이',
+          kind: ThreatKind.regression,
+          health: 6,
+          maxHealth: 6,
+          progress: .4,
+        ),
+        tool: GuardTool.test,
+        damage: 3,
+        matched: true,
+        killed: false,
+      ),
+      .4,
+    );
+
+    board.effects.add(hit(10, 0));
+    board.effects.add(const DeploymentEffect(0));
+    board.effects.add(hit(11, 1));
+    board.effects.add(hit(12, 0));
+    await tester.pump();
+
+    expect(keyed('damage-10'), findsNothing);
+    expect(keyed('damage-11'), findsOneWidget);
+    expect(keyed('damage-12'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('leaving combat freezes the clock until the player resumes', (
     tester,
   ) async {

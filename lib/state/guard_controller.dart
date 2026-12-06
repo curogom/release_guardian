@@ -5,7 +5,21 @@ import 'package:flutter/foundation.dart';
 import '../engine/guard_game.dart';
 import 'player_profile.dart';
 
-enum TutorialStep { route, deploy, startWave, tools }
+enum TutorialStep {
+  route,
+  deploy,
+  startWave,
+  tools,
+  drillReview,
+  drillSandbox;
+
+  ({int lane, GuardTool tool})? get placement => switch (this) {
+    deploy => (lane: 0, tool: GuardTool.test),
+    drillReview => (lane: 1, tool: GuardTool.review),
+    drillSandbox => (lane: 2, tool: GuardTool.sandbox),
+    _ => null,
+  };
+}
 
 enum BattleAction { select, deploy, swap, upgrade, retire, hotfix }
 
@@ -13,6 +27,7 @@ class GuardController extends ChangeNotifier {
   GuardController({
     GuardStage stage = GuardStage.firstRelease,
     GuardDifficulty difficulty = GuardDifficulty.standard,
+    this.guidedDrill = false,
     this.profile,
     this.onAction,
   }) : _game = GuardGame(stage: stage, difficulty: difficulty) {
@@ -22,6 +37,7 @@ class GuardController extends ChangeNotifier {
 
   GuardGame _game;
   final PlayerProfile? profile;
+  final bool guidedDrill;
   final void Function(BattleAction action, int? lane)? onAction;
   GuardGame get game => _game;
   GuardTool _selected = GuardTool.test;
@@ -39,6 +55,7 @@ class GuardController extends ChangeNotifier {
   ({int lane, GuardTool tool})? _placement;
   TutorialStep? _tutorial;
   bool _tutorialSeen = false;
+  bool _drillSkipped = false;
   GameSpeed _speed = GameSpeed.normal;
 
   GuardTool get selected => _selected;
@@ -56,6 +73,8 @@ class GuardController extends ChangeNotifier {
   ({int lane, GuardTool tool})? get placement => _placement;
   bool get finished => game.finished;
   TutorialStep? get tutorial => _tutorial;
+  bool get tutorialBlocksResume =>
+      _tutorial == TutorialStep.tools || _tutorial == TutorialStep.drillSandbox;
   bool get canStart =>
       game.phase == GamePhase.ready &&
       (_tutorial == null || _tutorial == TutorialStep.startWave);
@@ -104,7 +123,13 @@ class GuardController extends ChangeNotifier {
       _intermission = true;
       _feedback = '$nextWave웨이브 준비: 도구를 배치하고 계속하세요.';
       if (_tutorial == TutorialStep.startWave && nextWave == 2) {
-        _tutorial = TutorialStep.tools;
+        if (game.stage == GuardStage.drill && game.defenseAt(2) == null) {
+          _tutorial = TutorialStep.drillSandbox;
+        } else if (game.tactical && _canPracticeUpgrade) {
+          _tutorial = TutorialStep.tools;
+        } else {
+          _completeTutorial();
+        }
       }
     }
     _shots = paused || finished ? const [] : result.shots;
@@ -121,7 +146,7 @@ class GuardController extends ChangeNotifier {
   }
 
   void togglePause() {
-    if (game.phase != GamePhase.playing || _tutorial == TutorialStep.tools) {
+    if (game.phase != GamePhase.playing || tutorialBlocksResume) {
       return;
     }
     if (_paused) {
@@ -156,9 +181,6 @@ class GuardController extends ChangeNotifier {
     switch (_tutorial) {
       case TutorialStep.route:
         _tutorial = TutorialStep.deploy;
-      case TutorialStep.tools:
-        skipTutorial();
-        return;
       default:
         return;
     }
@@ -167,10 +189,17 @@ class GuardController extends ChangeNotifier {
   }
 
   void skipTutorial() {
-    _tutorialSeen = true;
-    _tutorial = null;
-    profile?.setTutorialSeen(true);
+    if (game.stage == GuardStage.drill) _drillSkipped = true;
+    _completeTutorial();
     notifyListeners();
+  }
+
+  void _completeTutorial() {
+    _tutorial = null;
+    if (game.stage == GuardStage.firstRelease) {
+      _tutorialSeen = true;
+      profile?.setTutorialSeen(true);
+    }
   }
 
   void _resetRun() {
@@ -186,24 +215,40 @@ class GuardController extends ChangeNotifier {
     _selected = GuardTool.test;
     _reduceMotion = profile?.reduceMotion ?? _reduceMotion;
     _speed = profile?.speed ?? _speed;
-    _tutorial =
-        !(profile?.tutorialSeen ?? _tutorialSeen) &&
-            game.stage == GuardStage.firstRelease
-        ? TutorialStep.route
-        : null;
+    _tutorial = switch (game.stage) {
+      GuardStage.drill when guidedDrill && !_drillSkipped =>
+        TutorialStep.deploy,
+      GuardStage.firstRelease when !(profile?.tutorialSeen ?? _tutorialSeen) =>
+        TutorialStep.route,
+      _ => null,
+    };
     _clearFeedback();
   }
 
   void deploy(int lane) {
-    if (finished || _tutorial == TutorialStep.route) return;
+    if (finished ||
+        _tutorial == TutorialStep.route ||
+        _tutorial == TutorialStep.tools) {
+      return;
+    }
     _clearFeedback();
     final replacing = game.tactical && game.defenseAt(lane) != null;
-    if (_tutorial == TutorialStep.deploy &&
-        (lane != 0 || _selected != GuardTool.test)) {
-      _feedback = '테스트를 고르고 A 길에 배치하세요.';
-    } else if (game.deploy(lane, _selected)) {
+    final placement = _tutorial?.placement;
+    if (placement != null &&
+        (lane != placement.lane || _selected != placement.tool)) {
+      notifyListeners();
+      return;
+    }
+    if (game.deploy(lane, _selected)) {
       _placement = (lane: lane, tool: _selected);
-      if (_tutorial == TutorialStep.deploy) _tutorial = TutorialStep.startWave;
+      _tutorial = switch (_tutorial) {
+        TutorialStep.deploy when game.stage == GuardStage.drill =>
+          TutorialStep.drillReview,
+        TutorialStep.deploy ||
+        TutorialStep.drillReview => TutorialStep.startWave,
+        TutorialStep.drillSandbox => null,
+        _ => _tutorial,
+      };
       if (replacing) {
         _placement = null;
         _feedback = game.message;
@@ -215,10 +260,28 @@ class GuardController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void upgrade(int lane) =>
-      _perform(() => game.upgrade(lane), BattleAction.upgrade, lane);
-  void retire(int lane) =>
-      _perform(() => game.retire(lane), BattleAction.retire, lane);
+  bool get _canPracticeUpgrade {
+    return switch (game.defenseAt(0)) {
+      Defense(level: 1, upgradeCost: final cost?) => game.credits >= cost,
+      _ => false,
+    };
+  }
+
+  void upgrade(int lane) => _perform(
+    () {
+      if (_tutorial == TutorialStep.tools && lane != 0) return false;
+      if (!game.upgrade(lane)) return false;
+      if (_tutorial == TutorialStep.tools && lane == 0) _completeTutorial();
+      return true;
+    },
+    BattleAction.upgrade,
+    lane,
+  );
+  void retire(int lane) => _perform(
+    () => _tutorial != TutorialStep.tools && game.retire(lane),
+    BattleAction.retire,
+    lane,
+  );
   void hotfix(int lane) =>
       _perform(() => game.hotfix(lane), BattleAction.hotfix, lane);
 

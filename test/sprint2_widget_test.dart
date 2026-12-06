@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
+import 'package:release_guardian/ui/widgets/game_board.dart';
 import 'package:release_guardian/ui/widgets/tactical_kit.dart';
 
 Finder _key(String name) => find.byKey(ValueKey(name));
@@ -22,38 +23,48 @@ Future<void> _tap(WidgetTester tester, String key) async {
 }
 
 void main() {
-  testWidgets(
-    'mobile tutorial teaches the route, placement, combat and counters',
-    (tester) async {
-      _mobile(tester);
-      await tester.pumpWidget(
-        const ReleaseGuardianApp(initialStage: GuardStage.firstRelease),
-      );
-      expect(find.text('1/4 · 경로 확인'), findsOneWidget);
-      expect(_key('lane-2').hitTestable(), findsOneWidget);
-      expect(_key('tutorial-next').hitTestable(), findsOneWidget);
-      await _tap(tester, 'tutorial-next');
-      expect(find.text('2/4 · 테스트 배치'), findsOneWidget);
-      await _tap(tester, 'lane-1');
-      expect(find.text('2/4 · 테스트 배치'), findsOneWidget);
-      await _tap(tester, 'tool-ci');
-      await _tap(tester, 'lane-0');
-      expect(find.text('테스트 Lv.1'), findsOneWidget);
-      expect(find.text('3/4 · 첫 웨이브'), findsOneWidget);
-      await _tap(tester, 'start');
-      expect(find.textContaining('성공 로그만 믿지 마세요.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 20));
-      expect(find.text('4/4 · 도구 상성'), findsOneWidget);
-      expect(find.textContaining('샌드박스는 환경 오류에 강합니다'), findsOneWidget);
-      expect(_key('tutorial-next').hitTestable(), findsOneWidget);
-      await _tap(tester, 'tutorial-next');
-      expect(_key('tutorial-skip'), findsNothing);
-      await _tap(tester, 'pause');
-      expect(find.textContaining('작은 수정에도 빠진 조건이 있습니다.'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('mobile tutorial requires upgrading A before starting wave two', (
+    tester,
+  ) async {
+    _mobile(tester);
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.firstRelease),
+    );
+    expect(find.text('1/4 · 경로 확인'), findsOneWidget);
+    expect(_key('lane-2').hitTestable(), findsOneWidget);
+    expect(_key('tutorial-next').hitTestable(), findsOneWidget);
+    await _tap(tester, 'tutorial-next');
+    expect(find.text('2/4 · 테스트 배치'), findsOneWidget);
+    await _tap(tester, 'lane-1');
+    expect(find.text('2/4 · 테스트 배치'), findsOneWidget);
+    await _tap(tester, 'tool-ci');
+    await _tap(tester, 'lane-0');
+    expect(find.text('테스트 Lv.1'), findsOneWidget);
+    expect(find.text('3/4 · 첫 웨이브'), findsOneWidget);
+    await _tap(tester, 'start');
+    expect(find.textContaining('성공 로그만 믿지 마세요.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 20));
+    final controller = tester
+        .widget<GameBoard>(find.byType(GameBoard))
+        .controller;
+    expect(find.text('4/4 · 포탑 강화'), findsOneWidget);
+    expect(_key('tutorial-pointer-upgrade'), findsOneWidget);
+    expect(controller.game.defenseAt(0)?.level, 1);
+    expect(controller.tutorialBlocksResume, isTrue);
+    controller.togglePause();
+    expect(controller.paused, isTrue);
+    final credits = controller.game.credits;
+    await _tap(tester, 'tutorial-upgrade');
+    await _tap(tester, 'upgrade');
+    expect(controller.game.defenseAt(0)?.level, 2);
+    expect(controller.game.credits, credits - 4);
+    expect(controller.paused, isTrue);
+    expect(_key('tutorial-skip'), findsNothing);
+    await _tap(tester, 'pause');
+    expect(find.textContaining('작은 수정에도 빠진 조건이 있습니다.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('tutorial can be skipped and replayed from stage selection', (
     tester,

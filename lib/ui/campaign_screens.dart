@@ -20,19 +20,32 @@ class TitleScreen extends StatelessWidget {
   final PlayerProfile profile;
   final GameAudio audio;
 
-  void _map(BuildContext context, {GuardStage? stage}) {
+  void _map(
+    BuildContext context, {
+    GuardStage? stage,
+    bool guidedDrill = false,
+  }) {
     final navigator = Navigator.of(context);
     navigator.push<void>(
       MaterialPageRoute(
         builder: (_) => StageScreen(
           profile: profile,
           audio: audio,
-          initialStage: stage ?? GuardStage.firstRelease,
+          initialStage: guidedDrill
+              ? GuardStage.firstRelease
+              : stage ?? GuardStage.firstRelease,
         ),
       ),
     );
     if (stage != null) {
-      _openBattle(context, stage, GuardDifficulty.standard, profile, audio);
+      _openBattle(
+        context,
+        stage,
+        GuardDifficulty.standard,
+        profile,
+        audio,
+        guidedDrill: guidedDrill,
+      );
     }
   }
 
@@ -42,6 +55,8 @@ class TitleScreen extends StatelessWidget {
     builder: (context, _) {
       final strings = GuardianLocale.of(context);
       final unlocked = GuardStage.campaign.where(profile.isUnlocked).last;
+      final guidedDrill = profile.needsFirstDrill;
+      final sortie = guidedDrill ? GuardStage.drill : unlocked;
       final gradesByStage = [
         for (final stage in GuardStage.campaign)
           {
@@ -62,7 +77,8 @@ class TitleScreen extends StatelessWidget {
               context,
               safeSize: viewport,
             );
-            final shortLandscape = viewport.height < 460 && bounds.maxWidth >= 520;
+            final shortLandscape =
+                viewport.height < 460 && bounds.maxWidth >= 520;
             final wide =
                 foldable.isDualScreen ||
                 bounds.maxWidth >= 600 ||
@@ -148,8 +164,9 @@ class TitleScreen extends StatelessWidget {
                   child: TacticalButton(
                     key: const Key('quick-sortie'),
                     tone: TacticalTone.primary,
-                    tooltip: strings.stageTitle(unlocked),
-                    onPressed: () => _map(context, stage: unlocked),
+                    tooltip: strings.stageTitle(sortie),
+                    onPressed: () =>
+                        _map(context, stage: sortie, guidedDrill: guidedDrill),
                     padding: EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: shortLandscape ? 8 : 12,
@@ -161,7 +178,7 @@ class TitleScreen extends StatelessWidget {
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(
-                            cleared == 0 && unlocked == GuardStage.firstRelease
+                            cleared == 0
                                 ? strings.sortieStart
                                 : (strings.en ? 'Continue' : '이어하기'),
                             style: const TextStyle(fontSize: 16),
@@ -206,9 +223,7 @@ class TitleScreen extends StatelessWidget {
                         children: [
                           const Icon(Icons.language, size: 15),
                           const SizedBox(width: 4),
-                          Text(
-                            profile.locale == AppLocale.ko ? 'EN' : '한국어',
-                          ),
+                          Text(profile.locale == AppLocale.ko ? 'EN' : '한국어'),
                         ],
                       ),
                     ),
@@ -263,14 +278,16 @@ void _openBattle(
   GuardStage stage,
   GuardDifficulty difficulty,
   PlayerProfile profile,
-  GameAudio audio,
-) {
+  GameAudio audio, {
+  bool guidedDrill = false,
+}) {
   Navigator.push<void>(
     context,
     MaterialPageRoute(
       builder: (_) => GameScreen(
         initialStage: stage,
         initialDifficulty: difficulty,
+        guidedDrill: guidedDrill,
         profile: profile,
         audio: audio,
       ),

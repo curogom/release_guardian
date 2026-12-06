@@ -292,7 +292,10 @@ void main() {
       reason: '${tester.getRect(older)} vs ${tester.getRect(newer)}',
     );
     expect(control('lane-2').hitTestable(), findsOneWidget);
-    expect(find.text('일시정지 · 장비를 배치한 뒤 계속').hitTestable(), findsOneWidget);
+    expect(
+      find.text('일시정지 · 포탑 배치 또는 강화 후 계속').hitTestable(),
+      findsOneWidget,
+    );
     expect(control('pause').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

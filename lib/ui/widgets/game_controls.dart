@@ -238,11 +238,6 @@ class _ToolCard extends StatelessWidget {
     final selected = controller.selected == tool;
     final targetKind = AppStrings.counterTarget(tool);
     final target = strings.threatTitle(targetKind);
-    final targetIcon = switch (tool) {
-      GuardTool.test => Icons.bug_report_outlined,
-      GuardTool.review => Icons.account_tree_outlined,
-      GuardTool.sandbox => Icons.settings_outlined,
-    };
     return Transform.translate(
       offset: Offset(
         0,
@@ -285,7 +280,14 @@ class _ToolCard extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(strings.toolTitle(tool)),
+                      child: Row(
+                        children: [
+                          Text(strings.toolTitle(tool)),
+                          const SizedBox(width: 3),
+                          const Icon(Icons.bolt, size: 11),
+                          Text('${tool.cost}'),
+                        ],
+                      ),
                     ),
                     Flexible(
                       child: FittedBox(
@@ -293,14 +295,20 @@ class _ToolCard extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: Row(
                           children: [
-                            const Icon(Icons.bolt, size: 12),
-                            Text('${tool.cost}'),
-                            const SizedBox(width: 4),
-                            Icon(targetIcon, size: 12, color: tool.tint),
-                            if (large) ...[
-                              const SizedBox(width: 4),
-                              Text(target, style: mutedStyle),
-                            ],
+                            Icon(
+                              targetKind.counterIcon,
+                              size: 11,
+                              color: tool.tint,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              target,
+                              style: TextStyle(
+                                color: tool.tint,
+                                fontSize: large ? 12 : 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -406,16 +414,16 @@ class _PrimaryAction extends StatelessWidget {
         Icons.arrow_forward,
         true,
       ),
-      TutorialStep.deploy => (
+      final step? when step.placement != null => (
         'start',
-        strings.tutorialWaitDeploy,
+        strings.tutorialWaitDeploy(step.placement!.lane),
         Icons.place_outlined,
         false,
       ),
       TutorialStep.tools => (
-        'tutorial-next',
-        strings.tutorialDone,
-        Icons.check,
+        'tutorial-upgrade',
+        strings.tutorialUpgrade,
+        Icons.upgrade,
         true,
       ),
       _ when controller.canStart => (

@@ -8,15 +8,6 @@ import '../theme/guardian_theme.dart';
 import 'guardian_sprites.dart';
 import 'tactical_kit.dart';
 
-extension TutorialCopy on TutorialStep {
-  String get title => switch (this) {
-    TutorialStep.route => '1/4 · 경로 확인',
-    TutorialStep.deploy => '2/4 · 테스트 배치',
-    TutorialStep.startWave => '3/4 · 첫 웨이브',
-    TutorialStep.tools => '4/4 · 도구 상성',
-  };
-}
-
 class TutorialCue extends StatelessWidget {
   const TutorialCue({
     super.key,
@@ -34,9 +25,7 @@ class TutorialCue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = GuardianLocale.of(context);
-    final showInlineNext =
-        onNext != null &&
-        (step == TutorialStep.route || step == TutorialStep.tools);
+    final showInlineNext = onNext != null && step == TutorialStep.route;
     final roster = Villain.roster(stage);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -50,7 +39,10 @@ class TutorialCue extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    strings.tutorialStepTitle(step.index),
+                    strings.tutorialStepTitle(
+                      step.index,
+                      drill: stage == GuardStage.drill,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -82,11 +74,7 @@ class TutorialCue extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    step == TutorialStep.route
-                        ? strings.tutorialNextRoute
-                        : strings.tutorialDone,
-                  ),
+                  child: Text(strings.tutorialNextRoute),
                 ),
               ),
               const SizedBox(width: 4),
@@ -106,7 +94,7 @@ class TutorialCue extends StatelessWidget {
             ),
           ],
         ),
-        if (step == TutorialStep.tools) ...[
+        if (step == TutorialStep.tools || step.placement != null) ...[
           const SizedBox(height: 4),
           Row(
             children: [
@@ -154,15 +142,12 @@ class TutorialCue extends StatelessWidget {
                                   color: muted,
                                 ),
                               ),
-                              VillainSprite(
-                                villain: roster[index],
-                                size: 20,
-                              ),
+                              VillainSprite(villain: roster[index], size: 20),
                               const SizedBox(width: 2),
                               Text(
                                 strings.threatTitle(ThreatKind.values[index]),
-                                style: const TextStyle(
-                                  color: ink,
+                                style: TextStyle(
+                                  color: tool.tint,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                 ),
