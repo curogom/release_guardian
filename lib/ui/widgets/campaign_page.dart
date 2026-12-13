@@ -12,6 +12,7 @@ class CampaignPage extends StatelessWidget {
     super.key,
     required this.child,
     this.title,
+    this.trailing,
     this.accent = tacticalAccent,
     this.center = false,
     this.debrief = false,
@@ -19,6 +20,7 @@ class CampaignPage extends StatelessWidget {
 
   final Widget child;
   final String? title;
+  final Widget? trailing;
   final Color accent;
   final bool center;
   final bool debrief;
@@ -81,6 +83,7 @@ class CampaignPage extends StatelessWidget {
                               ),
                             ),
                           ),
+                          ?trailing,
                         ],
                       ),
                     ),

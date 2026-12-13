@@ -203,6 +203,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('배포 성공'), findsOneWidget);
     expect(keyed('result-retry'), findsOneWidget);
+    expect(find.text('본부 8/8 · 피해 없이 완벽 방어'), findsOneWidget);
     expect(profile.needsFirstDrill, isFalse);
     expect(profile.tutorialSeen, isFalse);
     await tap(tester, 'result-next');
@@ -232,6 +233,7 @@ void main() {
     await tap(tester, 'pause');
     await step(tester, const Duration(seconds: 60));
     await tester.pumpAndSettle();
+    expect(find.text('본부 6/10 · 2칸 더 지키면 A'), findsOneWidget);
     expect(find.text('4900점'), findsOneWidget);
     await tap(tester, 'result-retry');
     await tester.pumpAndSettle();
@@ -298,9 +300,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       for (final mode in GuardDifficulty.values) {
+        await tap(tester, 'choose-difficulty');
         final key = 'difficulty-${mode.name}';
         await tap(tester, key);
-        expect(tester.widget<TacticalButton>(keyed(key)).selected, isTrue);
+        expect(keyed(key), findsNothing);
+        expect(
+          find.descendant(
+            of: keyed('choose-difficulty'),
+            matching: find.text(['입문', '표준', '하드코어'][mode.index]),
+          ),
+          findsOneWidget,
+        );
       }
       await tap(tester, 'open-stage-firstRelease');
       await tester.pumpAndSettle();

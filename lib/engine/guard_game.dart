@@ -153,6 +153,29 @@ typedef DefenseReport = ({
   List<ThreatLeak> finalLeaks,
 });
 
+/// Campaign ranks depend only on lost integrity, independent of difficulty.
+enum DefenseRank {
+  s('S', 0),
+  a('A', 2),
+  b('B', 4),
+  c('C', null);
+
+  const DefenseRank(this.label, this.maxLoss);
+  final String label;
+  final int? maxLoss;
+
+  static DefenseRank forLoss(int lost) => values.firstWhere(
+    (rank) => rank.maxLoss == null || lost <= rank.maxLoss!,
+  );
+
+  static ({String grade, int needed})? nextTarget(int lost) {
+    final rank = forLoss(lost);
+    if (rank == s) return null;
+    final next = values[rank.index - 1];
+    return (grade: next.label, needed: lost - next.maxLoss!);
+  }
+}
+
 class GuardGame {
   GuardGame({
     this.stage = GuardStage.drill,
@@ -412,12 +435,7 @@ class GuardGame {
         score: _blocked * 100 + _integrity * 150,
         grade: _phase == GamePhase.lost
             ? null
-            : switch (maxIntegrity - _integrity) {
-                0 => 'S',
-                <= 2 => 'A',
-                <= 4 => 'B',
-                _ => 'C',
-              },
+            : DefenseRank.forLoss(maxIntegrity - _integrity).label,
         blocked: _blocked,
         integrity: _integrity,
         spent: _spent,

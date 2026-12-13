@@ -35,13 +35,20 @@ class ResultScreen extends StatelessWidget {
     void retry() => Navigator.pop(context, ResultAction.retry);
     final page = CampaignPage(
       title: strings.resultTitle,
+      trailing: TacticalButton(
+        key: const Key('result-home'),
+        tone: TacticalTone.ghost,
+        tooltip: strings.mainMenu,
+        onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
+        child: const Icon(Icons.home_outlined),
+      ),
       accent: color,
       center: true,
       debrief: true,
       child: Align(
         alignment: Alignment.center,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 890),
+          constraints: const BoxConstraints(maxWidth: 740),
           child: TacticalPanel(
             selected: true,
             accent: color,
@@ -148,7 +155,15 @@ class ResultScreen extends StatelessWidget {
                             Expanded(child: headline),
                           ],
                         ),
-                      SizedBox(height: short ? 9 : 15),
+                      SizedBox(height: short ? 6 : 15),
+                      if (won) ...[
+                        _GradeGoal(
+                          game: game,
+                          color: color,
+                          progress: progress,
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       Row(
                         key: const Key('result-statistics'),
                         children: [
@@ -156,14 +171,6 @@ class ResultScreen extends StatelessWidget {
                             child: _StatTile(
                               strings.statBlocked,
                               '${report.blocked}',
-                              color,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _StatTile(
-                              strings.statCore,
-                              '${report.integrity}/${game.maxIntegrity}',
                               color,
                             ),
                           ),
@@ -196,55 +203,49 @@ class ResultScreen extends StatelessWidget {
                         ),
                       ],
                       SizedBox(height: short ? 8 : 14),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
+                      Row(
                         children: [
-                          if (nextStage case final next?)
-                            TacticalButton(
-                              key: const Key('result-next'),
-                              accent: color,
-                              tone: TacticalTone.primary,
-                              tooltip: strings.stageTitle(next),
-                              onPressed: () =>
-                                  Navigator.pop(context, ResultAction.next),
-                              child: Text(
-                                game.stage == GuardStage.drill
-                                    ? strings.stageTitle(next)
-                                    : strings.en
-                                    ? 'Next Mission'
-                                    : '다음 작전',
+                          if (nextStage case final next?) ...[
+                            Expanded(
+                              flex: 2,
+                              child: TacticalButton(
+                                key: const Key('result-next'),
+                                accent: color,
+                                tone: TacticalTone.primary,
+                                onPressed: () =>
+                                    Navigator.pop(context, ResultAction.next),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    game.stage == GuardStage.drill
+                                        ? strings.stageTitle(next)
+                                        : strings.nextMission(
+                                            strings.stageTitle(next),
+                                          ),
+                                    style: const TextStyle(fontSize: 15),
+                                  ),
+                                ),
                               ),
                             ),
-                          TacticalButton(
-                            key: const Key('result-retry'),
-                            accent: color,
-                            tone: nextStage == null
-                                ? TacticalTone.primary
-                                : TacticalTone.tactical,
-                            onPressed: retry,
-                            child: Text(strings.resultRetry),
-                          ),
-                          TacticalButton(
-                            key: const Key('result-stages'),
-                            onPressed: () {
-                              final navigator = Navigator.of(context);
-                              navigator.pop();
-                              navigator.pop();
-                            },
-                            child: Text(strings.stageMap),
-                          ),
-                          TacticalButton(
-                            key: const Key('result-home'),
-                            tone: TacticalTone.ghost,
-                            onPressed: () => Navigator.popUntil(
-                              context,
-                              (route) => route.isFirst,
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            child: TacticalButton(
+                              key: const Key('result-retry'),
+                              accent: color,
+                              tone: nextStage == null
+                                  ? TacticalTone.primary
+                                  : TacticalTone.tactical,
+                              onPressed: retry,
+                              child: Text(strings.resultRetry),
                             ),
-                            child: Text(strings.mainMenu),
                           ),
+                          if (nextStage == null) const SizedBox(width: 8),
+                          if (nextStage == null)
+                            Expanded(child: _mapButton(context, strings)),
                         ],
                       ),
+                      if (nextStage != null) _mapButton(context, strings),
                     ],
                   );
                 },
@@ -260,6 +261,60 @@ class ResultScreen extends StatelessWidget {
             retry,
       },
       child: Focus(autofocus: true, child: page),
+    );
+  }
+
+  Widget _mapButton(BuildContext context, AppStrings strings) => TacticalButton(
+    key: const Key('result-stages'),
+    tone: TacticalTone.ghost,
+    onPressed: () {
+      final navigator = Navigator.of(context);
+      navigator.pop();
+      navigator.pop();
+    },
+    child: Text(strings.stageMap),
+  );
+}
+
+class _GradeGoal extends StatelessWidget {
+  const _GradeGoal({
+    required this.game,
+    required this.color,
+    required this.progress,
+  });
+  final GuardGame game;
+  final Color color;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = GuardianLocale.of(context);
+    final target = DefenseRank.nextTarget(game.maxIntegrity - game.integrity);
+    final hint = target == null
+        ? (s.en ? 'Perfect defense' : '피해 없이 완벽 방어')
+        : s.en
+        ? 'Protect ${target.needed} more for rank ${target.grade}'
+        : '${target.needed}칸 더 지키면 ${target.grade}';
+    return Column(
+      children: [
+        Text(
+          '${s.en ? "Core" : "본부"} ${game.integrity}/${game.maxIntegrity} · $hint',
+          key: const Key('grade-goal'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TacticalSegmentBar(
+          value: (game.integrity * progress).round(),
+          total: game.maxIntegrity,
+          accent: color,
+          reduced: true,
+        ),
+      ],
     );
   }
 }
@@ -281,7 +336,7 @@ class _ResultStamp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 105.0 : (short ? 132.0 : 176.0);
+    final size = compact ? 112.0 : (short ? 98.0 : 166.0);
     final rank = grade;
     return Transform.scale(
       scale: .78 + .22 * progress,

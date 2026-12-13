@@ -33,7 +33,7 @@ class TitleScreen extends StatelessWidget {
           audio: audio,
           initialStage: guidedDrill
               ? GuardStage.firstRelease
-              : stage ?? GuardStage.firstRelease,
+              : stage ?? GuardStage.campaign.where(profile.isUnlocked).last,
         ),
       ),
     );
@@ -340,174 +340,197 @@ class _StageScreenState extends State<StageScreen> {
   GuardDifficulty _mode(GuardStage stage) =>
       stage == GuardStage.drill ? GuardDifficulty.standard : _difficulty;
 
+  bool _choosingDifficulty = false;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _profile,
     builder: (context, _) {
-      final strings = GuardianLocale.of(context);
+      final s = GuardianLocale.of(context);
+      final viewport = MediaQuery.sizeOf(context);
+      final fold = FoldableMetrics.resolve(context, safeSize: viewport);
       return CampaignPage(
-        title: strings.stageSelectTitle,
-        center:
-            MediaQuery.sizeOf(context).width >= 750 &&
-            MediaQuery.sizeOf(context).height >= 650,
+        title: s.stageSelectTitle,
+        center: true,
         accent: _stage.accent,
         child: LayoutBuilder(
           builder: (context, bounds) {
-            final viewport = MediaQuery.sizeOf(context);
-            final foldable = FoldableMetrics.resolve(
-              context,
-              safeSize: viewport,
-            );
-            final wide = foldable.isDualScreen || bounds.maxWidth > 560;
+            final wide = fold.isDualScreen || bounds.maxWidth >= 560;
             final short = viewport.height < 520;
-            final pipeline = TacticalPanel(
-              accent: _stage.accent,
-              child: Column(
+            final map = _route(
+              s,
+              short
+                  ? 84
+                  : wide
+                  ? 240
+                  : 156,
+            );
+            final brief = _briefing(s, short: short);
+            if (!wide) {
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          strings.campaignPipeline,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: ink,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      for (final difficulty in GuardDifficulty.values)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4),
-                          child: TacticalButton(
-                            key: ValueKey('difficulty-${difficulty.name}'),
-                            selected: _difficulty == difficulty,
-                            onPressed: () =>
-                                setState(() => _difficulty = difficulty),
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: Text(
-                              strings.difficultyLabel(difficulty),
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: short ? 5 : 10),
-                  for (final (index, stage) in GuardStage.campaign.indexed) ...[
-                    if (index > 0)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 25),
-                          child: ColoredBox(
-                            color: _profile.isUnlocked(stage)
-                                ? stage.accent
-                                : tacticalEdge,
-                            child: SizedBox(width: 2, height: short ? 4 : 8),
-                          ),
-                        ),
-                      ),
-                    _node(strings, stage, formattedNumber: '0${index + 1}'),
-                  ],
-                  SizedBox(height: short ? 6 : 12),
-                  _node(strings, GuardStage.drill, formattedNumber: 'sim'),
-                ],
-              ),
+                children: [map, const SizedBox(height: 12), brief],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: map),
+                SizedBox(width: fold.isDualScreen ? fold.hingeGap + 20 : 16),
+                Expanded(child: brief),
+              ],
             );
-            final briefing = _briefing(
-              strings,
-              previewHeight: wide
-                  ? short
-                        ? 56
-                        : 214
-                  : 0,
-            );
-            return wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: foldable.isDualScreen ? 1 : 6,
-                        child: pipeline,
-                      ),
-                      SizedBox(
-                        width: foldable.isDualScreen
-                            ? foldable.hingeGap + 20
-                            : 14,
-                      ),
-                      Expanded(
-                        flex: foldable.isDualScreen ? 1 : 5,
-                        child: briefing,
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [pipeline, const SizedBox(height: 9), briefing],
-                  );
           },
         ),
       );
     },
   );
 
-  Widget _node(
-    AppStrings strings,
-    GuardStage stage, {
-    required String formattedNumber,
-  }) {
-    final allowed = _profile.isUnlocked(stage);
+  void _select(GuardStage stage) => setState(() {
+    _stage = stage;
+    _choosingDifficulty = false;
+  });
+
+  Widget _route(AppStrings s, double height) {
+    final stages = GuardStage.campaign;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TacticalPanel(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            children: [
+              SizedBox(height: height, child: const _LaunchArtwork()),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (final (index, stage) in stages.indexed) ...[
+                    if (index > 0)
+                      SizedBox(
+                        width: 14,
+                        child: ColoredBox(
+                          color: _profile.isUnlocked(stage) ? mint : edge,
+                          child: const SizedBox(height: 3),
+                        ),
+                      ),
+                    Expanded(child: _node(s, stage, index)),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _modeButton(s, GuardStage.drill, Icons.model_training),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _modeButton(AppStrings s, GuardStage stage, IconData icon) =>
+      TacticalButton(
+        key: Key('stage-node-${stage.name}'),
+        accent: stage.accent,
+        selected: _stage == stage,
+        onPressed: () => _select(stage),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _profile.isUnlocked(stage) ? icon : Icons.lock_outline,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Text(s.stageTitle(stage)),
+            ],
+          ),
+        ),
+      );
+
+  Widget _node(AppStrings s, GuardStage stage, int index) {
+    final unlocked = _profile.isUnlocked(stage);
     final grade = _profile.record(stage, _mode(stage))?.grade;
     final selected = _stage == stage;
     return TacticalButton(
       key: Key('stage-node-${stage.name}'),
       selected: selected,
+      tone: selected ? TacticalTone.primary : TacticalTone.tactical,
       accent: stage.accent,
-      onPressed: () => setState(() => _stage = stage),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 35,
-            child: Center(
-              child: formattedNumber == 'sim'
-                  ? const Icon(Icons.model_training, size: 17)
-                  : Text(
-                      formattedNumber,
-                      style: TextStyle(color: allowed ? stage.accent : muted),
-                    ),
-            ),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      onPressed: () => _select(stage),
+      child: Semantics(
+        label:
+            '${s.stageTitle(stage)} ${!unlocked
+                ? s.lockedMission
+                : grade == null
+                ? ""
+                : s.gradeBadge(grade)}',
+        excludeSemantics: true,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('0${index + 1}', style: const TextStyle(fontSize: 15)),
+              if (!unlocked)
+                const Icon(Icons.lock_outline, size: 13)
+              else if (grade != null)
+                Text(' $grade', style: const TextStyle(fontSize: 11)),
+            ],
           ),
-          const SizedBox(width: 4),
-          Expanded(child: Text(strings.stageTitle(stage))),
-          const SizedBox(width: 4),
-          if (grade != null)
-            Text(
-              strings.gradeBadge(grade),
-              style: TextStyle(color: stage.accent, fontSize: 10),
-            )
-          else
-            Icon(
-              allowed ? Icons.radio_button_checked : Icons.lock_outline,
-              color: allowed ? stage.accent : muted,
-              size: 15,
-            ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _briefing(AppStrings strings, {required double previewHeight}) {
+  Widget _difficultyPicker(AppStrings s) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final difficulty in GuardDifficulty.values)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: TacticalButton(
+            key: ValueKey('difficulty-${difficulty.name}'),
+            selected: difficulty == _difficulty,
+            onPressed: () => setState(() {
+              _difficulty = difficulty;
+              _choosingDifficulty = false;
+            }),
+            child: Row(
+              children: [
+                Icon(
+                  difficulty == _difficulty
+                      ? Icons.check_circle
+                      : Icons.circle_outlined,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(s.difficultyLabel(difficulty))),
+                Text('${s.coreLabel} ${difficulty.coreIntegrity}'),
+              ],
+            ),
+          ),
+        ),
+      const SizedBox(height: 6),
+      Text(s.difficultyDescription(_difficulty), style: mutedStyle),
+    ],
+  );
+
+  Widget _briefing(AppStrings s, {required bool short}) {
     final stage = _stage;
     final mode = _mode(stage);
     final allowed = _profile.isUnlocked(stage);
     final record = _profile.record(stage, mode);
-    final previous = allowed
-        ? null
-        : GuardStage.campaign[GuardStage.campaign.indexOf(stage) - 1];
+    final campaign = GuardStage.campaign;
+    final index = campaign.indexOf(stage);
+    final previous = allowed ? null : campaign[index - 1];
+    final next = index + 1 < campaign.length ? campaign[index + 1] : null;
     final waves = stage.wavesFor(mode);
     final enemies = waves
         .expand((wave) => wave.threats.map((spawn) => spawn.fault))
@@ -517,112 +540,113 @@ class _StageScreenState extends State<StageScreen> {
       key: const Key('operation-briefing'),
       accent: stage.accent,
       selected: true,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(short ? 10 : 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            strings.briefingHeader(strings.difficultyLabel(mode)),
-            style: TextStyle(
-              color: stage.accent,
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            strings.stageTitle(stage),
-            style: const TextStyle(
-              color: ink,
-              fontSize: 25,
-              fontWeight: FontWeight.w900,
-              height: 1.18,
-            ),
-          ),
-          if (previewHeight > 0) ...[
-            const SizedBox(height: 9),
-            SizedBox(
-              height: previewHeight,
-              child: TacticalPanel(
-                accent: stage.accent,
-                padding: const EdgeInsets.all(2),
-                child: const _LaunchArtwork(),
-              ),
-            ),
-          ],
-          const SizedBox(height: 6),
-          Text(
-            strings.stageDescription(stage),
-            style: const TextStyle(color: muted, height: 1.4, fontSize: 12),
-          ),
-          const SizedBox(height: 7),
-          Wrap(
-            spacing: 7,
-            runSpacing: 2,
+          Row(
             children: [
-              for (final kind in enemies)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 30,
-                      height: 26,
-                      child: Center(
-                        child: VillainSprite(
-                          villain: roster[kind.index],
-                          size: 26,
-                        ),
+              Expanded(
+                child: Text(
+                  s.stageTitle(stage),
+                  style: TextStyle(
+                    color: stage.accent,
+                    fontSize: short ? 21 : 26,
+                    fontWeight: FontWeight.w900,
+                    height: 1.16,
+                  ),
+                ),
+              ),
+              if (index >= 0 && allowed)
+                TacticalButton(
+                  key: const Key('choose-difficulty'),
+                  onPressed: () => setState(
+                    () => _choosingDifficulty = !_choosingDifficulty,
+                  ),
+                  selected: _choosingDifficulty,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(s.difficultyLabel(mode)),
+                      Icon(
+                        _choosingDifficulty
+                            ? Icons.expand_less
+                            : Icons.expand_more,
                       ),
-                    ),
-                    Text(strings.threatTitle(kind), style: mutedStyle),
-                  ],
+                    ],
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 7),
-          Text(
-            strings.waveInfo(waves.length, mode.coreIntegrity),
-            style: const TextStyle(
-              color: ink,
-              fontSize: 12,
-              fontFeatures: tacticalNumbers,
+          if (_choosingDifficulty)
+            _difficultyPicker(s)
+          else ...[
+            const SizedBox(height: 6),
+            Text(
+              s.stageDescription(stage),
+              style: const TextStyle(color: ink, height: 1.35, fontSize: 14),
             ),
-          ),
-          if (stage != GuardStage.drill)
-            Text(strings.difficultyDescription(mode), style: mutedStyle),
-          Text(
-            previous != null
-                ? strings.unlockRequirement(strings.stageTitle(previous))
-                : record == null
-                ? strings.noRecord
-                : strings.bestRecord(record.score, record.grade),
-            style: TextStyle(
-              color: record == null ? muted : stage.accent,
-              fontSize: 12,
-              fontFeatures: tacticalNumbers,
+            SizedBox(height: short ? 6 : 14),
+            Wrap(
+              spacing: 6,
+              runSpacing: 3,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final kind in enemies)
+                  Semantics(
+                    label: s.threatTitle(kind),
+                    child: VillainSprite(
+                      villain: roster[kind.index],
+                      size: short ? 25 : 35,
+                    ),
+                  ),
+                Text(
+                  s.waveInfo(waves.length, mode.coreIntegrity),
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 11),
-          SizedBox(
-            width: double.infinity,
-            child: TacticalButton(
-              key: allowed
-                  ? ValueKey('open-stage-${stage.name}')
-                  : const Key('operation-locked'),
-              tone: TacticalTone.primary,
-              accent: stage.accent,
-              onPressed: allowed
-                  ? () => _openBattle(
-                      context,
-                      stage,
-                      mode,
-                      _profile,
-                      widget.audio,
-                    )
-                  : null,
-              child: Text(
-                allowed ? strings.startMission : strings.lockedMission,
+            if (record != null)
+              Text(
+                record.grade == null
+                    ? s.bestRecord(record.score, null)
+                    : '${s.bestRecord(record.score, null)} · ${s.gradeBadge(record.grade!)}',
+                style: TextStyle(color: stage.accent),
               ),
+            SizedBox(height: short ? 6 : 12),
+            Text(
+              previous != null
+                  ? s.unlockRequirement(s.stageTitle(previous))
+                  : next != null
+                  ? s.nextMission(s.stageTitle(next))
+                  : s.en
+                  ? 'Final mission'
+                  : '마지막 작전',
+              style: const TextStyle(
+                color: muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          SizedBox(height: short ? 8 : 14),
+          TacticalButton(
+            key: allowed
+                ? ValueKey('open-stage-${stage.name}')
+                : const Key('operation-locked'),
+            tone: TacticalTone.primary,
+            accent: stage.accent,
+            onPressed: allowed
+                ? () =>
+                      _openBattle(context, stage, mode, _profile, widget.audio)
+                : null,
+            child: Text(
+              allowed ? s.startMission : s.lockedMission,
+              style: const TextStyle(fontSize: 16),
             ),
           ),
         ],

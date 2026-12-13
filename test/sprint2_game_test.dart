@@ -44,6 +44,21 @@ void _playAdaptive(GuardGame game) {
 }
 
 void main() {
+  test('grade targets use the same loss thresholds as the score report', () {
+    expect(DefenseRank.nextTarget(0), isNull);
+    for (final (lost, grade, target, needed) in [
+      (1, 'A', 'S', 1),
+      (2, 'A', 'S', 2),
+      (3, 'B', 'A', 1),
+      (4, 'B', 'A', 2),
+      (5, 'C', 'B', 1),
+      (7, 'C', 'B', 3),
+    ]) {
+      expect(DefenseRank.forLoss(lost).label, grade);
+      expect(DefenseRank.nextTarget(lost), (grade: target, needed: needed));
+    }
+  });
+
   test('first release finale rewards one more upgrade as difficulty rises', () {
     GuardGame finish(GuardDifficulty difficulty, List<int> levels) {
       final game = GuardGame(
