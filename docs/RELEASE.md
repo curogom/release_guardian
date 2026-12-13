@@ -15,6 +15,10 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory build/web
 
 GitHub Actions는 PR과 `main`에서 분석, 테스트, 릴리스 빌드를 실행하고 **release-guardian-web-preview** 아티팩트를 남긴다. 내려받은 아티팩트를 HTTP로 서빙해 프리뷰를 확인한다. 운영 호스팅은 GitHub Pages의 소스를 **GitHub Actions**에 연결하고 저장소 변수 `PAGES_ENABLED=true`를 설정한 뒤 `main`에 반영하면 시작된다. 워크플로는 Pages가 돌려준 경로와 URL로 빌드하고 공개 주소를 배포 결과에 표시한다. GitHub 원격과 Pages 주소는 출시 전에 정한다. [GitHub Pages 워크플로](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) · [Flutter 웹 초기화](https://docs.flutter.dev/platform-integration/web/initialization)
 
+## iOS·Android
+
+[모바일 릴리스 안내](MOBILE_RELEASE.md)에 네이티브 빌드·서명 방법, 한·영 스토어 문안, 심사 자료와 검수 기준을 정리했다.
+
 ## macOS
 
 ```sh
@@ -39,4 +43,4 @@ ditto -c -k --keepParent "$app" release_guardian-notarized.zip
 
 ## 아이콘과 에셋
 
-웹 파비콘·PWA 아이콘과 macOS 아이콘은 [원본 벡터](../assets/branding/guardian-icon.svg)에서 생성한다. ImageMagick의 `magick` 명령이 설치된 환경에서 `bash scripts/generate_guardian_icons.sh`를 실행한다. [에셋 출처와 라이선스](ASSET_LICENSES.md)
+웹·macOS·모바일의 아이콘과 iOS 시작 이미지는 [원본 벡터](../assets/branding/guardian-icon.svg)에서 생성한다. macOS에서 ImageMagick의 `magick`과 시스템의 `sips`를 사용할 수 있으면 `bash scripts/generate_guardian_icons.sh`로 재생성한다. [에셋 출처와 라이선스](ASSET_LICENSES.md)
