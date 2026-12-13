@@ -5,6 +5,8 @@ enum GameSound {
   upgrade,
   hotfix,
   launch,
+  launchReview,
+  launchSandbox,
   impact,
   weak,
   destroy,

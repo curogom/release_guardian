@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Synthesize Release Guardian's campus loop and cues using the standard library."""
 
+import argparse
 from array import array
 from math import exp, pi, sin
 from pathlib import Path
@@ -154,6 +155,18 @@ def m4a(name, samples, peak):
         legacy_wav.unlink()
 
 
+def phase_a_cues():
+    cue("launchReview", .125, (0, .09, 1030, .34, "glass", 180),
+        (.035, .08, 630, .19, "marimba", -240))
+    cue("launchSandbox", .18, (0, .17, 248, .43, "bass", -110, .10),
+        (.021, .11, 498, .22, "wood", -175, .18))
+    cue("wave", .77, (0, .22, hz(69), .36, "marimba"),
+        (.105, .24, hz(74), .31, "glass"),
+        (.22, .31, hz(77), .27, "glass"),
+        (.37, .38, hz(81), .30, "glass"),
+        (.37, .38, hz(74), .18, "felt"))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     cue("select", .10, (0, .086, 915, .24, "wood", 165))
@@ -176,9 +189,7 @@ def main():
     cue("breach", .62, (0, .23, 404, .36, "wood", -48, .18),
         (.155, .25, 361, .33, "wood", -44, .09),
         (.31, .28, 292, .31, "felt", -19))
-    cue("wave", .55, (0, .22, hz(69), .36, "marimba"),
-        (.115, .22, hz(74), .31, "glass"),
-        (.225, .31, hz(77), .26, "glass"))
+    phase_a_cues()
     cue("victory", .96, (0, .27, hz(72), .39, "marimba"),
         (.14, .30, hz(76), .34, "marimba"), (.27, .35, hz(79), .32, "glass"),
         (.42, .51, hz(84), .29, "glass"), (.42, .51, hz(76), .19, "felt"))
@@ -190,4 +201,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--phase-a-cues-only", action="store_true")
+    if parser.parse_args().phase_a_cues_only:
+        phase_a_cues()
+    else:
+        main()

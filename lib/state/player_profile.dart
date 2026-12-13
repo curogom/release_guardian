@@ -42,6 +42,11 @@ class PlayerProfile extends ChangeNotifier {
   GameSpeed _speed = GameSpeed.normal;
   AudioMix _audio = defaultAudioMix;
   AppLocale _locale = AppLocale.ko;
+  int _endlessBestWave = 0;
+  int _endlessBestScore = 0;
+
+  int get endlessBestWave => _endlessBestWave;
+  int get endlessBestScore => _endlessBestScore;
 
   bool get tutorialSeen => _tutorialSeen;
   GuardDifficulty get difficulty => _difficulty;
@@ -69,6 +74,9 @@ class PlayerProfile extends ChangeNotifier {
   }
 
   bool isUnlocked(GuardStage stage) {
+    if (stage == GuardStage.endless) {
+      return _cleared.contains(GuardStage.firstRelease);
+    }
     final index = GuardStage.campaign.indexOf(stage);
     return index <= 0 || _cleared.contains(GuardStage.campaign[index - 1]);
   }
@@ -120,6 +128,15 @@ class PlayerProfile extends ChangeNotifier {
     _changed();
   }
 
+  void recordEndless({required int wave, required int score}) {
+    final bestWave = wave > _endlessBestWave ? wave : _endlessBestWave;
+    final bestScore = score > _endlessBestScore ? score : _endlessBestScore;
+    if (bestWave == _endlessBestWave && bestScore == _endlessBestScore) return;
+    _endlessBestWave = bestWave;
+    _endlessBestScore = bestScore;
+    _changed();
+  }
+
   void setTutorialSeen(bool value) {
     if (tutorialSeen == value) return;
     _tutorialSeen = value;
@@ -167,6 +184,8 @@ class PlayerProfile extends ChangeNotifier {
         'reduceMotion': reduceMotion,
         'speed': speed.multiplier,
         'locale': locale.code,
+        'endlessBestWave': endlessBestWave,
+        'endlessBestScore': endlessBestScore,
         'audio': {
           'music': audio.music,
           'effects': audio.effects,
@@ -207,6 +226,12 @@ class PlayerProfile extends ChangeNotifier {
     _reduceMotion = data['reduceMotion'] == true;
     _speed = data['speed'] == 2 ? GameSpeed.doubleTime : GameSpeed.normal;
     _locale = AppLocale.fromCode(data['locale']);
+    if (data['endlessBestWave'] case final int wave when wave > 0) {
+      _endlessBestWave = wave;
+    }
+    if (data['endlessBestScore'] case final int score when score > 0) {
+      _endlessBestScore = score;
+    }
     if (data['audio'] case final Map mix) {
       _audio = (
         music: _volume(mix['music'], defaultAudioMix.music),

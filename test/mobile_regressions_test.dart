@@ -66,6 +66,7 @@ void main() {
           health: 6,
           maxHealth: 6,
           progress: .4,
+          isBoss: false,
         ),
         tool: GuardTool.test,
         damage: 3,

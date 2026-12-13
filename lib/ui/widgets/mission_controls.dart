@@ -84,7 +84,9 @@ class _StageDialogState extends State<_StageDialog> {
             isExpanded: true,
             value: _stage,
             items: [
-              for (final stage in GuardStage.values)
+              for (final stage in GuardStage.values.where(
+                (stage) => stage != GuardStage.endless || stage == _stage,
+              ))
                 DropdownMenuItem(
                   value: stage,
                   child: Text(strings.stageTitle(stage)),
@@ -94,7 +96,7 @@ class _StageDialogState extends State<_StageDialog> {
           ),
           Text(strings.stageDescription(_stage), style: mutedStyle),
           const SizedBox(height: 14),
-          if (_stage != GuardStage.drill) ...[
+          if (_stage.hasDifficulty) ...[
             Wrap(
               spacing: 5,
               children: [

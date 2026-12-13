@@ -1,7 +1,7 @@
 name: release_guardian
 description: "세 웨이브 동안 배포를 지키는 개발자 테마 디펜스 게임."
 publish_to: none
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.14.0

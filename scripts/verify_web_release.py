@@ -61,6 +61,10 @@ def verify(build, base_path, site_url):
         "main.dart.js",
         "version.json",
         "assets/assets/audio/uplink.m4a",
+        "assets/assets/audio/launch.wav",
+        "assets/assets/audio/launchReview.wav",
+        "assets/assets/audio/launchSandbox.wav",
+        "assets/assets/audio/wave.wav",
         "assets/assets/fonts/Pretendard-Regular.ttf",
         "assets/assets/fonts/Pretendard-Bold.ttf",
     ):

@@ -103,6 +103,8 @@
 
 ## 4. Phase A (`v0.3.0`) 즉시 착수용 작업 티켓 (Codex / Antigravity 공통)
 
+2026-12-13 통합 빌드에서 EXP-1~4를 반영했다. 무한 방어와 캠페인은 최고 기록과 난이도를 분리한다. 캠페인 첫 배포에 성공하면 무한 방어가 열린다. 일일 시드 챌린지는 Phase C에 남긴다. 아래 티켓의 기능 검증과 스토어 출시는 별도다.
+
 1. **`EXP-1` 무한 웨이브 결정론적 생성기**: `lib/engine/endless_wave_generator.dart` 신설 + `GuardStage.endless` 추가 + 30웨이브 시뮬레이션 밸런스 단위 테스트.
 2. **`EXP-2` 보스 유닛 & 보스 HP 바 UI**: `Threat`에 `isBoss` 플래그 추가, 5웨이브마다 대형 3D 보스 스케일(`1.35x`) + 상단 전용 보스 HP 배너 렌더링 + 처치 시 코어 `+1` 회복.
 3. **`EXP-3` 무한 기록 저장 & 스테이지 맵 연동**: `PlayerProfile`에 `endlessBestWave`/`endlessBestScore` 저장·복원 추가, `StageScreen`에 무한 모드 카드 및 한/영 문자열(`AppStrings`) 연동.

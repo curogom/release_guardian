@@ -11,6 +11,7 @@ extension StageAppearance on GuardStage {
     GuardStage.changeRush => const Color(0xff986014),
     GuardStage.trafficSurge => const Color(0xffa44437),
     GuardStage.securityPatch => const Color(0xffa83165),
+    GuardStage.endless => const Color(0xffb05039),
     GuardStage.drill => const Color(0xff216f9c),
   };
 }

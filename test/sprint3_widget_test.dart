@@ -56,6 +56,38 @@ Future<void> _app(
 
 void main() {
   testWidgets(
+    'each tower has a launch sound and clearing the wave plays a fanfare',
+    (tester) async {
+      final audio = _RecordedAudio();
+      await _app(tester, audio: audio);
+      for (final key in [
+        'lane-0',
+        'tool-ci',
+        'lane-1',
+        'tool-review',
+        'start',
+      ]) {
+        await _tap(tester, key);
+      }
+      await tester.pump(const Duration(seconds: 6));
+      expect(
+        audio.cues,
+        containsAllInOrder([
+          GameSound.launch,
+          GameSound.launchReview,
+          GameSound.wave,
+        ]),
+      );
+      await _tap(tester, 'lane-2');
+      await _tap(tester, 'tool-sandbox');
+      await _tap(tester, 'pause');
+      await tester.pump(GuardGame.tickDuration);
+      expect(audio.cues, contains(GameSound.launchSandbox));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'audio starts on interaction and mirrors launch, weak hit and destruction',
     (tester) async {
       final audio = _RecordedAudio();
