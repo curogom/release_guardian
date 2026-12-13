@@ -73,6 +73,20 @@ class GuardController extends ChangeNotifier {
   ({int lane, GuardTool tool})? get placement => _placement;
   bool get finished => game.finished;
   TutorialStep? get tutorial => _tutorial;
+  // Keep startWave internally until wave two so the upgrade lesson still runs.
+  TutorialStep? get visibleTutorial =>
+      _tutorial == TutorialStep.startWave && game.phase != GamePhase.ready
+      ? null
+      : _tutorial;
+
+  int? get previewThroughTick =>
+      game.phase == GamePhase.playing && !intermission
+      ? game.waveTick + 8
+      : null;
+
+  ThreatKind? nextKind(int lane) =>
+      game.upcomingIn(lane, throughTick: previewThroughTick).firstOrNull?.kind;
+
   bool get tutorialBlocksResume =>
       _tutorial == TutorialStep.tools || _tutorial == TutorialStep.drillSandbox;
   bool get canStart =>
@@ -121,7 +135,6 @@ class GuardController extends ChangeNotifier {
     if (nextWave != null) {
       _paused = true;
       _intermission = true;
-      _feedback = '$nextWave웨이브 준비: 도구를 배치하고 계속하세요.';
       if (_tutorial == TutorialStep.startWave && nextWave == 2) {
         if (game.stage == GuardStage.drill && game.defenseAt(2) == null) {
           _tutorial = TutorialStep.drillSandbox;
@@ -176,6 +189,8 @@ class GuardController extends ChangeNotifier {
     profile?.setTutorialSeen(false);
     _tutorialSeen = false;
     chooseStage(GuardStage.firstRelease, GuardDifficulty.standard);
+    _tutorial = TutorialStep.route;
+    notifyListeners();
   }
 
   void advanceTutorial() {
@@ -220,7 +235,9 @@ class GuardController extends ChangeNotifier {
       GuardStage.drill when guidedDrill && !_drillSkipped =>
         TutorialStep.deploy,
       GuardStage.firstRelease when !(profile?.tutorialSeen ?? _tutorialSeen) =>
-        TutorialStep.route,
+        profile?.clearedDrill == true
+            ? TutorialStep.deploy
+            : TutorialStep.route,
       _ => null,
     };
     _clearFeedback();

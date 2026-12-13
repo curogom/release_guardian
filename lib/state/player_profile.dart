@@ -45,6 +45,7 @@ class PlayerProfile extends ChangeNotifier {
 
   bool get tutorialSeen => _tutorialSeen;
   GuardDifficulty get difficulty => _difficulty;
+  bool get clearedDrill => _cleared.contains(GuardStage.drill);
   bool get needsFirstDrill =>
       !tutorialSeen &&
       !_cleared.contains(GuardStage.drill) &&

@@ -75,6 +75,9 @@ class Defense {
   final int level;
   final int invested;
 
+  int damageAgainst(ThreatKind kind) =>
+      GuardGame._damage(tool, kind).$1 + level - 1;
+
   int get refund => invested ~/ 2;
   int? get upgradeCost => switch (level) {
     1 => 4,
@@ -211,6 +214,7 @@ class GuardGame {
   int get integrity => _integrity;
   int get tick => _tick;
   int get waveTick => _waveTick;
+  int get resolvedThisWave => _spawned - _threats.length;
   int get waveCount => _waves.length;
   WavePlan get currentWave => _waves[_wave - 1];
   bool get tactical => stage != GuardStage.drill;

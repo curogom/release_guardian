@@ -5,106 +5,109 @@ import '../../l10n/app_strings.dart';
 import '../../state/guard_controller.dart';
 import '../theme/guardian_theme.dart';
 import 'arena_field.dart';
-import 'tactical_kit.dart';
+import 'mission_brief.dart';
 
+/// One source for the current instruction. The board never overlays this on enemies.
 class StatusMessage extends StatelessWidget {
   const StatusMessage({
     super.key,
     required this.controller,
     required this.frame,
-    this.compact = false,
-    this.wrapCompact = false,
+    required this.targeting,
   });
-
   final GuardController controller;
   final Animation<double> frame;
-  final bool compact;
-  final bool wrapCompact;
+  final bool targeting;
+
+  String _prepare(AppStrings s) {
+    final game = controller.game;
+    final lanes = [for (var i = 0; i < GuardGame.laneCount; i++) i];
+    final empty = lanes.where(
+      (i) => game.defenseAt(i) == null && controller.nextKind(i) != null,
+    );
+    for (final lane in empty) {
+      final tool = AppStrings.counterTool(controller.nextKind(lane)!);
+      if (tool.cost <= game.credits) {
+        return s.en
+            ? 'Tap ${"ABC"[lane]} + for ${s.toolTitle(tool)}'
+            : '${"ABC"[lane]}의 +를 눌러 ${s.toolTitle(tool)} 배치';
+      }
+    }
+    if (game.tactical) {
+      final available =
+          game.defenses
+              .where(
+                (d) =>
+                    d.upgradeCost != null &&
+                    d.upgradeCost! <= game.credits &&
+                    controller.nextKind(d.lane) != null,
+              )
+              .toList()
+            ..sort((a, b) => a.level.compareTo(b.level));
+      if (available.isNotEmpty) {
+        final names = available
+            .where((d) => d.level == available.first.level)
+            .map((d) => 'ABC'[d.lane])
+            .join('·');
+        return s.en ? 'Upgrade available on $names' : '$names 포탑을 강화할 수 있어요';
+      }
+    }
+    if (empty.isNotEmpty) {
+      return s.en ? 'Earn credits by stopping bugs' : '버그를 막아 크레딧을 모으세요';
+    }
+    return s.en ? 'Defenses ready' : '방어 준비 완료';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final strings = GuardianLocale.of(context);
-    final splitHeading =
-        compact &&
-        wrapCompact &&
-        MediaQuery.textScalerOf(context).scale(10) > 10;
-    return controller.breach
-        ? AnimatedBuilder(
-            animation: frame,
-            builder: (context, _) => _status(
-              strings,
-              approachingGate(controller, frame.value),
-              splitHeading,
-            ),
-          )
-        : _status(strings, false, splitHeading);
-  }
-
-  Widget _status(AppStrings strings, bool approaching, bool splitHeading) {
-    final stateColor = switch (controller.game.phase) {
-      GamePhase.won => mint,
-      GamePhase.lost => red,
-      _ => null,
-    };
-    final placement = controller.placement;
-    final feedback = placement == null
-        ? strings.translateEngineMessage(controller.feedback)
-        : strings.statusDeployed(placement.lane, placement.tool);
-    final summary = feedback.isEmpty
-        ? strings.translateEngineMessage(controller.game.message)
-        : feedback;
-    final tutorialHint = switch (controller.tutorial) {
-      TutorialStep.route => strings.tutorialStatusHint(0),
-      TutorialStep.deploy ||
-      TutorialStep.drillReview ||
-      TutorialStep.drillSandbox => strings.tutorialStatusHint(
-        controller.tutorial!.index,
-      ),
-      TutorialStep.startWave when controller.game.phase == GamePhase.ready =>
-        strings.tutorialStatusHint(2),
-      TutorialStep.tools => strings.tutorialStatusHint(3),
-      _ => null,
-    };
-    final message = switch (controller.game.phase) {
-      _ when tutorialHint != null && !controller.finished => tutorialHint,
-      GamePhase.ready when feedback.isEmpty => strings.statusReady(),
-      GamePhase.won => strings.statusReleaseReady(controller.game.message),
-      GamePhase.lost => strings.statusReleaseHold(controller.game.message),
-      GamePhase.playing when controller.paused && feedback.isEmpty =>
-        strings.statusPaused(compact),
-      GamePhase.playing when approaching && feedback.isEmpty =>
-        strings.statusApproaching,
-      _ => summary,
-    };
+    final s = GuardianLocale.of(context);
+    final game = controller.game;
+    final step = controller.visibleTutorial;
     return Semantics(
+      key: const Key('status-message'),
       liveRegion: true,
-      child: Container(
-        key: const Key('status-message'),
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          horizontal: wrapCompact ? 6 : 10,
-          vertical: compact ? 3 : 8,
-        ),
-        decoration: BoxDecoration(
-          color: stateColor?.withValues(alpha: .10) ?? canvasColor,
-          border: Border.all(color: stateColor ?? edge),
-        ),
-        child: Tooltip(
-          message: message,
-          excludeFromSemantics: true,
-          child: Text(
-            splitHeading ? message.replaceFirst(': ', ':\n') : message,
-            key: const Key('status-text'),
-            maxLines: compact ? (wrapCompact ? 2 : 1) : null,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: stateColor ?? muted,
-              fontSize: wrapCompact ? 10 : 11,
-              fontFeatures: tacticalNumbers,
-              height: 1.22,
+      child: AnimatedBuilder(
+        animation: controller.breach
+            ? frame
+            : const AlwaysStoppedAnimation<double>(1),
+        builder: (context, _) {
+          final warning = controller.breach && !controller.paused;
+          if (controller.waveStoryVisible && !targeting && !warning) {
+            return WaveStory(wave: game.wave, story: game.currentWave.story);
+          }
+          final message = switch (game.phase) {
+            GamePhase.won => s.victoryHeadline,
+            GamePhase.lost => s.translateEngineMessage(game.message),
+            _ when targeting => s.hotfixPrompt,
+            _ when step != null => s.tutorialStepGuide(step.index),
+            GamePhase.ready => _prepare(s),
+            _ when controller.intermission =>
+              s.en
+                  ? 'Wave ${game.wave} · ${_prepare(s)}'
+                  : '${game.wave}웨이브 준비 · ${_prepare(s)}',
+            _ when controller.paused => s.statusPaused(false),
+            _ when warning =>
+              approachingGate(controller, frame.value)
+                  ? s.statusApproaching
+                  : s.translateEngineMessage(game.message),
+            _ =>
+              s.en
+                  ? 'Wave ${game.wave} · ${s.waveTitle(game.currentWave.title)}'
+                  : '${game.wave}웨이브 · ${game.currentWave.title}',
+          };
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              message,
+              key: const Key('status-text'),
+              style: TextStyle(
+                fontSize: 15,
+                color: warning ? red : ink,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

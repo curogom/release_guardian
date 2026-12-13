@@ -3,11 +3,58 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:release_guardian/game.dart';
 import 'package:release_guardian/main.dart';
+import 'package:release_guardian/ui/widgets/game_board.dart';
 import 'package:release_guardian/ui/widgets/tactical_kit.dart';
 
 Finder keyed(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  testWidgets('opening, retargeting and dismissing do not purchase a turret', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ReleaseGuardianApp(initialStage: GuardStage.trafficSurge),
+    );
+    final game = tester
+        .widget<GameBoard>(find.byType(GameBoard))
+        .controller
+        .game;
+    final credits = game.credits;
+    Future<void> tap(String name) async {
+      await tester.tap(keyed(name));
+      await tester.pump();
+    }
+
+    await tap('lane-0');
+    expect(tester.widget<TacticalButton>(keyed('tool-ci')).selected, isTrue);
+    await tap('lane-1');
+    expect(
+      tester.widget<TacticalButton>(keyed('tool-review')).selected,
+      isTrue,
+    );
+    await tap('close-turret');
+    expect(game.credits, credits);
+    expect(game.defenses, isEmpty);
+    await tap('lane-1');
+    await tap('tool-review');
+    expect(game.credits, credits - GuardTool.review.cost);
+    expect(game.defenseAt(1)?.tool, GuardTool.review);
+    expect(keyed('tool-review'), findsNothing);
+    expect(keyed('restart'), findsNothing);
+    await tap('start');
+    expect(keyed('hotfix'), findsOneWidget);
+    await tap('lane-1');
+    expect(keyed('hotfix'), findsNothing);
+    expect(keyed('upgrade'), findsOneWidget);
+    await tap('pause');
+    expect(keyed('restart'), findsOneWidget);
+    expect(keyed('lane-panel'), findsNothing);
+    await tap('pause');
+    expect(keyed('restart'), findsNothing);
+    expect(keyed('lane-panel'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   for (final viewport in [
     const Size(1280, 900),
     const Size(360, 800),
@@ -42,7 +89,7 @@ void main() {
         );
         for (final name in [
           'start',
-          'hotfix',
+          'battle-menu',
           'battle-speed',
           'lane-0',
           'lane-1',
@@ -54,39 +101,49 @@ void main() {
         }
         await tester.tap(keyed('turret-0'));
         await tester.pump();
-        expect(find.text('테스트 Lv.1'), findsOneWidget);
+        expect(keyed('tool-ci').hitTestable(), findsOneWidget);
+        expect(keyed('hotfix'), findsNothing);
+        await tester.tap(keyed('tool-ci'));
+        await tester.pump();
+        expect(keyed('tool-ci'), findsNothing);
         await tester.tap(keyed('turret-0'));
         await tester.pump();
-        expect(keyed('turret-popover'), findsOneWidget);
+        expect(keyed('lane-panel'), findsOneWidget);
         await tester.tap(keyed('upgrade'));
         await tester.pump();
-        expect(find.text('테스트 Lv.2'), findsOneWidget);
+        expect(find.textContaining('테스트 Lv.2'), findsOneWidget);
+        expect(keyed('retire'), findsNothing);
+        expect(tester.getRect(keyed('lane-panel')).overlaps(board), isFalse);
+        await tester.tap(keyed('manage-turret'));
+        await tester.pump();
         await tester.tap(keyed('swap-review'));
         await tester.pump();
-        expect(find.text('리뷰 Lv.1'), findsOneWidget);
+        expect(keyed('lane-panel'), findsNothing);
+        await tester.tap(keyed('turret-0'));
+        await tester.pump();
+        expect(find.textContaining('리뷰 Lv.1'), findsOneWidget);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
-        expect(keyed('turret-popover'), findsNothing);
+        expect(keyed('lane-panel'), findsNothing);
         expect(find.byType(TacticalSegmentBar), findsAtLeastNWidgets(2));
         await tester.tap(keyed('turret-0'));
         await tester.pump();
+        await tester.tap(keyed('manage-turret'));
+        await tester.pump();
         await tester.tap(keyed('retire'));
         await tester.pump();
-        expect(keyed('turret-popover'), findsNothing);
-        expect(find.text('배치'), findsNWidgets(3));
+        expect(keyed('lane-panel'), findsNothing);
+        expect(find.textContaining('A의 +'), findsOneWidget);
         await tester.tap(keyed('start'));
         await tester.pump();
         await tester.tap(keyed('pause'));
         await tester.pump();
-        final banner = find.text('일시정지 · 포탑 배치 또는 강화 후 계속');
-        final laneStatus = find.descendant(
-          of: keyed('lane-0'),
-          matching: find.text('위협 1'),
-        );
+        expect(keyed('restart').hitTestable(), findsOneWidget);
         expect(
-          tester.getRect(banner).overlaps(tester.getRect(laneStatus)),
+          tester.getRect(keyed('quick-controls')).overlaps(board),
           isFalse,
         );
+        expect(keyed('pause'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

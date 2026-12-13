@@ -172,7 +172,10 @@ void main() {
       // 1. Title screen check (no overflow, quick-sortie hit-testable).
       await tester.pumpWidget(ReleaseGuardianApp(profile: profile));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('quick-sortie')).hitTestable(), findsOneWidget);
+      expect(
+        find.byKey(const Key('quick-sortie')).hitTestable(),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull, reason: '${device.id} title');
 
       // 2. Stage map screen check.
@@ -189,16 +192,25 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('open-stage-drill')));
       await tester.pumpAndSettle();
-      expect(find.byType(Scrollable), findsNothing, reason: '${device.id} scroll');
+      expect(
+        find.byType(Scrollable),
+        findsNothing,
+        reason: '${device.id} scroll',
+      );
 
       final bounds = Offset.zero & device.size;
       final boardRect = tester.getRect(find.byKey(const Key('battle-board')));
       final dockRect = tester.getRect(find.byKey(const Key('quick-controls')));
-      expect(boardRect.overlaps(dockRect), isFalse, reason: '${device.id} overlap');
+      expect(
+        boardRect.overlaps(dockRect),
+        isFalse,
+        reason: '${device.id} overlap',
+      );
 
       // Hinge-safety verification for dual-screen (iPhone Duo) & Flex tabletop (Galaxy Fold).
       for (final feature in device.displayFeatures) {
-        final splits = feature.type == ui.DisplayFeatureType.hinge ||
+        final splits =
+            feature.type == ui.DisplayFeatureType.hinge ||
             (feature.type == ui.DisplayFeatureType.fold &&
                 feature.state == ui.DisplayFeatureState.postureHalfOpened);
         if (!splits) continue;
@@ -216,17 +228,18 @@ void main() {
 
       for (final key in [
         'start',
-        'hotfix',
+        'battle-menu',
         'battle-speed',
         'lane-0',
         'lane-1',
         'lane-2',
-        'tool-ci',
-        'tool-review',
-        'tool-sandbox',
       ]) {
         final finder = find.byKey(ValueKey(key));
-        expect(finder.hitTestable(), findsOneWidget, reason: '${device.id} $key');
+        expect(
+          finder.hitTestable(),
+          findsOneWidget,
+          reason: '${device.id} $key',
+        );
         expect(
           bounds.contains(tester.getRect(finder).center),
           isTrue,
@@ -236,13 +249,24 @@ void main() {
 
       // Check LaunchMap portals & sockets stay inside the board and clear of capsule.
       final map = LaunchMap(boardRect.size);
-      final capsule = tester.getRect(find.byKey(const Key('release-headquarters')));
+      final capsule = tester.getRect(
+        find.byKey(const Key('release-headquarters')),
+      );
       for (var lane = 0; lane < GuardGame.laneCount; lane++) {
         final turret = tester.getRect(find.byKey(ValueKey('turret-$lane')));
-        final label = tester.getRect(find.byKey(ValueKey('defense-label-$lane')));
-        final heading = tester.getRect(find.byKey(ValueKey('lane-heading-$lane')));
-        expect(turret.overlaps(capsule), isFalse, reason: '${device.id} turret-$lane vs capsule');
-        expect(label.overlaps(heading), isFalse, reason: '${device.id} label-$lane vs heading');
+        final heading = tester.getRect(
+          find.byKey(ValueKey('lane-heading-$lane')),
+        );
+        expect(
+          turret.overlaps(capsule),
+          isFalse,
+          reason: '${device.id} turret-$lane vs capsule',
+        );
+        expect(
+          turret.overlaps(heading),
+          isFalse,
+          reason: '${device.id} turret-$lane vs heading',
+        );
         expect(
           (Offset.zero & boardRect.size).contains(map.routes[lane].socket),
           isTrue,
@@ -253,9 +277,19 @@ void main() {
       // Deploy turrets & run 2 ticks of combat.
       await tester.tap(find.byKey(const Key('lane-0')));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('tool-review')));
+      for (final tool in ['tool-ci', 'tool-review', 'tool-sandbox']) {
+        final button = find.byKey(ValueKey(tool));
+        expect(button.hitTestable(), findsOneWidget);
+        expect(
+          (Offset.zero & device.size).contains(tester.getCenter(button)),
+          isTrue,
+        );
+      }
+      await tester.tap(find.byKey(const Key('tool-ci')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('lane-1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('tool-review')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('start')));
       await tester.pump(const Duration(milliseconds: 520));
@@ -264,108 +298,120 @@ void main() {
     });
   }
 
-  testWidgets('capture device QA visual gallery across iOS, Android, Fold, Duo', (
-    tester,
-  ) async {
-    final outDir = Directory('docs/visual-evidence/device-qa');
-    outDir.createSync(recursive: true);
+  testWidgets(
+    'capture device QA visual gallery across iOS, Android, Fold, Duo',
+    (tester) async {
+      final outDir = Directory('docs/visual-evidence/device-qa');
+      outDir.createSync(recursive: true);
 
-    final loader = FontLoader('Pretendard');
-    for (final weight in ['Regular', 'Bold']) {
-      loader.addFont(
+      final loader = FontLoader('Pretendard');
+      for (final weight in ['Regular', 'Bold']) {
+        loader.addFont(
+          Future.value(
+            ByteData.sublistView(
+              File('assets/fonts/Pretendard-$weight.ttf').readAsBytesSync(),
+            ),
+          ),
+        );
+      }
+      await loader.load();
+      final icons = FontLoader('MaterialIcons');
+      icons.addFont(
         Future.value(
           ByteData.sublistView(
-            File('assets/fonts/Pretendard-$weight.ttf').readAsBytesSync(),
+            File(
+              '.fvm/flutter_sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+            ).readAsBytesSync(),
           ),
         ),
       );
-    }
-    await loader.load();
-    final icons = FontLoader('MaterialIcons');
-    icons.addFont(
-      Future.value(
-        ByteData.sublistView(
-          File(
-            '.fvm/flutter_sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-          ).readAsBytesSync(),
-        ),
-      ),
-    );
-    await icons.load();
+      await icons.load();
 
-    for (final device in _devices) {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = device.size;
-      tester.view.padding = device.padding;
-      tester.view.viewPadding = device.padding;
-      tester.view.displayFeatures = device.displayFeatures;
+      for (final device in _devices) {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = device.size;
+        tester.view.padding = device.padding;
+        tester.view.viewPadding = device.padding;
+        tester.view.displayFeatures = device.displayFeatures;
 
-      final profile = PlayerProfile()..setTutorialSeen(true);
-      final boundaryKey = GlobalKey();
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: boundaryKey,
-          child: ReleaseGuardianApp(
-            profile: profile,
+        final profile = PlayerProfile()..setTutorialSeen(true);
+        final boundaryKey = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundaryKey,
+            child: ReleaseGuardianApp(profile: profile),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 250));
-      await tester.runAsync(() async {
-        final ctx = boundaryKey.currentContext!;
-        for (final asset in allGuardianArtAssets) {
-          await precacheImage(AssetImage(asset), ctx);
-        }
-      });
-      await tester.pumpAndSettle();
-
-      Future<void> snap(String suffix) async {
-        await tester.pump();
-        final boundary =
-            boundaryKey.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
+        );
+        await tester.pump(const Duration(milliseconds: 250));
         await tester.runAsync(() async {
-          final image = await boundary.toImage();
-          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          await File('${outDir.path}/${device.id}-$suffix.png')
-              .writeAsBytes(bytes!.buffer.asUint8List());
-          image.dispose();
+          final ctx = boundaryKey.currentContext!;
+          for (final asset in allGuardianArtAssets) {
+            await precacheImage(AssetImage(asset), ctx);
+          }
         });
+        await tester.pumpAndSettle();
+
+        Future<void> snap(String suffix) async {
+          await tester.pump();
+          final boundary =
+              boundaryKey.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          await tester.runAsync(() async {
+            final image = await boundary.toImage();
+            final bytes = await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            await File('${outDir.path}/${device.id}-$suffix.png')
+                .writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
+
+        if (device.family == 'Foldable' || device.family == 'Dual-Screen') {
+          await snap('title');
+        }
+
+        // Open battle on Traffic Surge (rich multi-lane threats & recommendations).
+        await tester.tap(find.byKey(const Key('choose-stage')));
+        await tester.pumpAndSettle();
+        if (device.id == 'duo-iphone-fold-hinge' ||
+            device.id == 'fold-galaxy-unfolded') {
+          await snap('stages');
+        }
+        await tester.tap(find.byKey(const Key('stage-node-drill')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('open-stage-drill')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('lane-0')));
+        await tester.pump();
+        for (final tool in ['tool-ci', 'tool-review', 'tool-sandbox']) {
+          final button = find.byKey(ValueKey(tool));
+          expect(button.hitTestable(), findsOneWidget);
+          expect(
+            (Offset.zero & device.size).contains(tester.getCenter(button)),
+            isTrue,
+          );
+        }
+        await tester.tap(find.byKey(const Key('tool-ci')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('lane-1')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('tool-review')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('start')));
+        await tester.pump(const Duration(milliseconds: 520));
+        await snap('combat');
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        profile.dispose();
       }
 
-      if (device.family == 'Foldable' || device.family == 'Dual-Screen') {
-        await snap('title');
-      }
-
-      // Open battle on Traffic Surge (rich multi-lane threats & recommendations).
-      await tester.tap(find.byKey(const Key('choose-stage')));
-      await tester.pumpAndSettle();
-      if (device.id == 'duo-iphone-fold-hinge' ||
-          device.id == 'fold-galaxy-unfolded') {
-        await snap('stages');
-      }
-      await tester.tap(find.byKey(const Key('stage-node-drill')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('open-stage-drill')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('lane-0')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('tool-review')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('lane-1')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('start')));
-      await tester.pump(const Duration(milliseconds: 520));
-      await snap('combat');
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      profile.dispose();
-    }
-
-    tester.view.resetDevicePixelRatio();
-    tester.view.resetPhysicalSize();
-    tester.view.resetPadding();
-    tester.view.resetViewPadding();
-    tester.view.resetDisplayFeatures();
-  }, skip: !Platform.isMacOS || !const bool.fromEnvironment('DEVICE_QA'));
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetPhysicalSize();
+      tester.view.resetPadding();
+      tester.view.resetViewPadding();
+      tester.view.resetDisplayFeatures();
+    },
+    skip: !Platform.isMacOS || !const bool.fromEnvironment('DEVICE_QA'),
+  );
 }
