@@ -128,6 +128,7 @@ class GameBoard extends StatelessWidget {
                                 controller.intermission,
                                 game.wave,
                                 game.stage,
+                                game.difficulty,
                               ),
                               style: const TextStyle(
                                 color: amber,

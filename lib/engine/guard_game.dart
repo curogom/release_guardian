@@ -157,6 +157,7 @@ class GuardGame {
   }) : difficulty = stage == GuardStage.drill
            ? GuardDifficulty.standard
            : difficulty {
+    _waves = stage.wavesFor(this.difficulty);
     restart();
   }
 
@@ -170,6 +171,7 @@ class GuardGame {
 
   final GuardStage stage;
   final GuardDifficulty difficulty;
+  late final List<WavePlan> _waves;
 
   int _wave = 1;
   int _credits = initialCredits;
@@ -209,11 +211,10 @@ class GuardGame {
   int get integrity => _integrity;
   int get tick => _tick;
   int get waveTick => _waveTick;
-  int get waveCount => stage.waves.length;
-  WavePlan get currentWave => stage.waves[_wave - 1];
+  int get waveCount => _waves.length;
+  WavePlan get currentWave => _waves[_wave - 1];
   bool get tactical => stage != GuardStage.drill;
-  int get maxIntegrity =>
-      difficulty == GuardDifficulty.hardcore ? 6 : initialIntegrity;
+  int get maxIntegrity => difficulty.coreIntegrity;
   bool get finished => _phase == GamePhase.won || _phase == GamePhase.lost;
   DefenseReport? get report => _report;
   int get hotfixCooldown => _hotfixReadyAt > _tick ? _hotfixReadyAt - _tick : 0;
@@ -305,7 +306,6 @@ class GuardGame {
     if (finished) {
       return const StepResult._();
     }
-    final hard = difficulty == GuardDifficulty.hardcore;
     if (_phase == GamePhase.ready) {
       _phase = GamePhase.playing;
       _message = '1단계 시작: ${currentWave.title}';
@@ -324,8 +324,8 @@ class GuardGame {
           Villain.roster(stage)[entry.fault.index],
           entry.name,
           entry.fault,
-          entry.hp + (hard ? 2 : 0),
-          entry.pace + (hard ? 1 : 0),
+          entry.hp + difficulty.healthDelta,
+          entry.pace + difficulty.paceDelta,
         ),
       );
     }
@@ -378,8 +378,9 @@ class GuardGame {
     _threats.removeWhere((threat) => threat._distance >= 100);
     final breached = leaks.length;
     if (breached > 0) {
-      _integrity = (_integrity - 2 * breached).clamp(0, maxIntegrity);
-      _message = '위협 $breached건이 통과했어요. 무결성 -${2 * breached}';
+      final damage = difficulty.breachDamage * breached;
+      _integrity = (_integrity - damage).clamp(0, maxIntegrity);
+      _message = '위협 $breached건이 통과했어요. 무결성 -$damage';
     } else if (handled > 0) {
       _message = '위협 $handled건을 막았어요. +${2 * handled} 크레딧';
     }

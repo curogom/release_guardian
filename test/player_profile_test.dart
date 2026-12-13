@@ -42,8 +42,10 @@ void main() {
     final profile = await PlayerProfile.load(store);
     addTearDown(profile.dispose);
     const stage = GuardStage.firstRelease;
+    const casual = GuardDifficulty.casual;
     const standard = GuardDifficulty.standard;
     const hardcore = GuardDifficulty.hardcore;
+    expect(profile.difficulty, casual);
     expect(profile.isUnlocked(GuardStage.drill), isTrue);
     expect(profile.isUnlocked(GuardStage.changeRush), isFalse);
     profile.recordRun(stage, standard, report(1400, null));
@@ -51,6 +53,8 @@ void main() {
     profile.recordRun(stage, standard, report(900, 'B'));
     profile.recordRun(stage, standard, report(1300, 'C'));
     profile.recordRun(stage, hardcore, report(700, null));
+    profile.recordRun(stage, casual, report(1200, 'S'));
+    profile.setDifficulty(hardcore);
     profile.setSpeed(GameSpeed.doubleTime);
     profile.setTutorialSeen(true);
     profile.setReducedMotion(true);
@@ -61,6 +65,8 @@ void main() {
     addTearDown(restored.dispose);
     expect(restored.record(stage, standard), (score: 1400, grade: 'B'));
     expect(restored.record(stage, hardcore), (score: 700, grade: null));
+    expect(restored.record(stage, casual), (score: 1200, grade: 'S'));
+    expect(restored.difficulty, hardcore);
     expect(restored.nextStage(stage), GuardStage.changeRush);
     expect(restored.isUnlocked(GuardStage.trafficSurge), isFalse);
     expect(restored.speed, GameSpeed.doubleTime);
@@ -80,6 +86,7 @@ void main() {
     final store = MemoryPreferences()..snapshot = '{invalid JSON';
     final profile = await PlayerProfile.load(store);
     addTearDown(profile.dispose);
+    expect(profile.difficulty, GuardDifficulty.casual);
     expect(profile.speed, GameSpeed.normal);
     store.failNextWrite = true;
     profile.setReducedMotion(true);
@@ -97,9 +104,16 @@ void main() {
 
   test('stores encounters and defeats on an existing profile', () async {
     final store = MemoryPreferences()
-      ..snapshot = '{"tutorialSeen":true,"cleared":["firstRelease"]}';
+      ..snapshot =
+          '{"tutorialSeen":true,"cleared":["firstRelease"],'
+          '"records":{"firstRelease.standard":{"score":7800,"grade":"S"}}}';
     final profile = await PlayerProfile.load(store);
     addTearDown(profile.dispose);
+    expect(profile.difficulty, GuardDifficulty.standard);
+    expect(profile.record(GuardStage.firstRelease, GuardDifficulty.standard), (
+      score: 7800,
+      grade: 'S',
+    ));
     expect(profile.hasEncountered(Villain.stutter), isFalse);
     profile.recordVillains(
       encountered: const [Villain.stutter],

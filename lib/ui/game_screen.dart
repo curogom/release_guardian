@@ -174,7 +174,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (action == ResultAction.retry) {
       controller.restart();
     } else if (action == ResultAction.next && next != null) {
-      controller.chooseStage(next, game.difficulty);
+      controller.chooseStage(
+        next,
+        game.stage == GuardStage.drill
+            ? widget.profile?.difficulty ?? GuardDifficulty.casual
+            : game.difficulty,
+      );
     }
     _keyboard.requestFocus();
   }

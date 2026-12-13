@@ -86,6 +86,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the mobile settings show the privacy policy offline', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.tap(keyed('player-settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(keyed('settings-privacy'));
+    await tester.tap(keyed('settings-privacy'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('개인정보를 수집하거나 전송하지 않습니다'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('leaving combat freezes the clock until the player resumes', (
     tester,
   ) async {

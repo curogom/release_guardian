@@ -2,15 +2,10 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../engine/guard_game.dart';
 import '../../l10n/app_strings.dart';
 import '../theme/guardian_theme.dart';
 import 'campus_contours.dart';
 import 'tactical_kit.dart';
-
-extension DifficultyLabel on GuardDifficulty {
-  String get label => this == GuardDifficulty.standard ? '표준' : '하드코어';
-}
 
 class CampaignPage extends StatelessWidget {
   const CampaignPage({

@@ -1,6 +1,22 @@
 enum ThreatKind { regression, logic, configuration }
 
-enum GuardDifficulty { standard, hardcore }
+enum GuardDifficulty {
+  casual(coreIntegrity: 10, healthDelta: -2, paceDelta: -2, breachDamage: 1),
+  standard(coreIntegrity: 8, healthDelta: 0, paceDelta: 0, breachDamage: 2),
+  hardcore(coreIntegrity: 6, healthDelta: 2, paceDelta: 1, breachDamage: 2);
+
+  const GuardDifficulty({
+    required this.coreIntegrity,
+    required this.healthDelta,
+    required this.paceDelta,
+    required this.breachDamage,
+  });
+
+  final int coreIntegrity;
+  final int healthDelta;
+  final int paceDelta;
+  final int breachDamage;
+}
 
 typedef ThreatSpawn = ({
   int offset,
@@ -154,7 +170,11 @@ enum GuardStage {
     securityPatch,
   ];
 
-  List<WavePlan> get waves => _stagePlans[this]!;
+  List<WavePlan> get waves => wavesFor(GuardDifficulty.standard);
+
+  List<WavePlan> wavesFor(GuardDifficulty difficulty) => this == firstRelease
+      ? _firstReleasePlans[difficulty] ?? _stagePlans[this]!
+      : _stagePlans[this]!;
 }
 
 // A group describes the types entering A/B/C. Each listed pattern repeats
@@ -362,3 +382,83 @@ final _stagePlans = {
   ]),
   for (final entry in _recipes.entries) entry.key: _buildWaves(entry.value),
 };
+
+// Keep the tutorial waves shared. The first finale adds mixed threats in
+// smaller groups before the campaign's other stages regularly use all lanes.
+final _firstReleasePlans = {
+  GuardDifficulty.casual: _firstReleaseWithFinale(
+    armor: 9,
+    groups: [
+      'R--',
+      '-L-',
+      '--C',
+      'L--',
+      '-C-',
+      '--R',
+      'CR-',
+      '-LC',
+      'R-L',
+      '-RC',
+      'L-C',
+      'CR-',
+      'RL-',
+      '-CR',
+      'C-L',
+      'L-C',
+    ],
+  ),
+  GuardDifficulty.standard: _firstReleaseWithFinale(
+    armor: 11,
+    cadence: 6,
+    groups: [
+      'L--',
+      '-C-',
+      '--R',
+      'R--',
+      '-L-',
+      '--C',
+      'CR-',
+      '-LC',
+      'R-L',
+      'LRC',
+      'CRL',
+      'RLC',
+      'LRC',
+      'RLC',
+      'CRL',
+      'LCR',
+      'CRL',
+      'RLC',
+      'LRC',
+      'RLC',
+      'CRL',
+    ],
+  ),
+};
+
+List<WavePlan> _firstReleaseWithFinale({
+  required int armor,
+  int? cadence,
+  required List<String> groups,
+}) {
+  final existing = _stagePlans[GuardStage.firstRelease]!;
+  final finale = _recipes[GuardStage.firstRelease]!.last;
+  return List.unmodifiable([
+    existing[0],
+    existing[1],
+    WavePlan(
+      finale.title,
+      finale.story,
+      finale.ticks,
+      _buildSpawns((
+        title: finale.title,
+        story: finale.story,
+        ticks: finale.ticks,
+        cadence: cadence ?? finale.cadence,
+        armor: armor,
+        pace: 16,
+        groups: groups,
+      ), 2),
+    ),
+  ]);
+}

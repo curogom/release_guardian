@@ -108,13 +108,8 @@ class _StageDialogState extends State<_StageDialog> {
             ),
             const SizedBox(height: 8),
             Text(
-              _difficulty == GuardDifficulty.hardcore
-                  ? (strings.en
-                        ? 'Core 6 · Enemy HP +2 · Faster pace'
-                        : '무결성 6 · 적 체력 +2 · 적 이동 증가')
-                  : (strings.en
-                        ? 'Core 8 · Standard HP and speed'
-                        : '무결성 8 · 기본 속도와 체력'),
+              '${strings.coreIntegrityLabel} ${_difficulty.coreIntegrity} · '
+              '${strings.difficultyDescription(_difficulty)}',
               style: mutedStyle,
             ),
           ],

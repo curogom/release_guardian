@@ -207,6 +207,8 @@ void main() {
     await tap(tester, 'result-next');
     await tester.pumpAndSettle();
     expect(controller.game.stage, GuardStage.firstRelease);
+    expect(controller.game.difficulty, GuardDifficulty.casual);
+    expect(controller.game.integrity, 10);
     expect(find.text('1/4 · 경로 확인'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -266,8 +268,14 @@ void main() {
       await tap(tester, 'choose-stage');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      for (final mode in GuardDifficulty.values) {
+        final key = 'difficulty-${mode.name}';
+        await tap(tester, key);
+        expect(tester.widget<TacticalButton>(keyed(key)).selected, isTrue);
+      }
       await tap(tester, 'open-stage-firstRelease');
       await tester.pumpAndSettle();
+      expect(profile.difficulty, GuardDifficulty.hardcore);
       expect(tester.takeException(), isNull);
       await tap(tester, 'tutorial-skip');
       await tap(tester, 'start');

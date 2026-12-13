@@ -41,7 +41,7 @@ class TitleScreen extends StatelessWidget {
       _openBattle(
         context,
         stage,
-        GuardDifficulty.standard,
+        profile.difficulty,
         profile,
         audio,
         guidedDrill: guidedDrill,
@@ -281,6 +281,7 @@ void _openBattle(
   GameAudio audio, {
   bool guidedDrill = false,
 }) {
+  if (stage != GuardStage.drill) profile.setDifficulty(difficulty);
   Navigator.push<void>(
     context,
     MaterialPageRoute(
@@ -333,7 +334,7 @@ class StageScreen extends StatefulWidget {
 }
 
 class _StageScreenState extends State<StageScreen> {
-  GuardDifficulty _difficulty = GuardDifficulty.standard;
+  late GuardDifficulty _difficulty = _profile.difficulty;
   late GuardStage _stage = widget.initialStage;
   PlayerProfile get _profile => widget.profile;
   GuardDifficulty _mode(GuardStage stage) =>
@@ -420,7 +421,7 @@ class _StageScreenState extends State<StageScreen> {
               strings,
               previewHeight: wide
                   ? short
-                        ? 88
+                        ? 56
                         : 214
                   : 0,
             );
@@ -507,7 +508,8 @@ class _StageScreenState extends State<StageScreen> {
     final previous = allowed
         ? null
         : GuardStage.campaign[GuardStage.campaign.indexOf(stage) - 1];
-    final enemies = stage.waves
+    final waves = stage.wavesFor(mode);
+    final enemies = waves
         .expand((wave) => wave.threats.map((spawn) => spawn.fault))
         .toSet();
     final roster = Villain.roster(stage);
@@ -579,16 +581,15 @@ class _StageScreenState extends State<StageScreen> {
           ),
           const SizedBox(height: 7),
           Text(
-            strings.waveInfo(
-              stage.waves.length,
-              mode == GuardDifficulty.hardcore ? 6 : 8,
-            ),
+            strings.waveInfo(waves.length, mode.coreIntegrity),
             style: const TextStyle(
               color: ink,
               fontSize: 12,
               fontFeatures: tacticalNumbers,
             ),
           ),
+          if (stage != GuardStage.drill)
+            Text(strings.difficultyDescription(mode), style: mutedStyle),
           Text(
             previous != null
                 ? strings.unlockRequirement(strings.stageTitle(previous))
