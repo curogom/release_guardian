@@ -58,7 +58,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     onAction: _playAction,
   );
   final _keyboard = FocusNode(debugLabel: 'Defense keyboard controls');
-  int? _popoverLane;
+  int? _selectedLane;
+  bool _menu = false;
   bool _hotfixTargeting = false;
   Timer? _resultTimer;
   bool _presentingResult = false;
@@ -117,7 +118,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (newRun) {
       _resultTimer?.cancel();
       _newRecord = false;
-      _popoverLane = null;
+    }
+    if (newRun ||
+        justPaused ||
+        controller.finished ||
+        (_wasPaused && !controller.paused)) {
+      _menu = justPaused && !controller.intermission;
+      _selectedLane = null;
       _hotfixTargeting = false;
     }
     if (!_motionAllowed) _effects.clear();
@@ -174,7 +181,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (action == ResultAction.retry) {
       controller.restart();
     } else if (action == ResultAction.next && next != null) {
-      controller.chooseStage(next, game.difficulty);
+      controller.chooseStage(
+        next,
+        game.stage == GuardStage.drill
+            ? widget.profile?.difficulty ?? GuardDifficulty.casual
+            : game.difficulty,
+      );
     }
     _keyboard.requestFocus();
   }
@@ -195,11 +207,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   void _primaryKey() => _withAudio(() {
-    final tutorial = controller.tutorial;
+    _dismissTactics();
+    final tutorial = controller.visibleTutorial;
     if (tutorial == TutorialStep.route) {
       controller.advanceTutorial();
     } else if (tutorial == TutorialStep.tools) {
-      setState(() => _popoverLane = 0);
+      setState(() => _selectedLane = 0);
     } else if (controller.canStart) {
       controller.start();
     } else if (controller.finished) {
@@ -237,8 +250,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       ],
     ])
       for (final (lane, key) in keys.indexed)
-        SingleActivator(key, includeRepeats: false): () =>
-            _withAudio(() => controller.deploy(lane)),
+        SingleActivator(key, includeRepeats: false): () => _withAudio(() {
+          _dismissTactics();
+          controller.deploy(lane);
+        }),
     const SingleActivator(LogicalKeyboardKey.space, includeRepeats: false):
         _primaryKey,
     const SingleActivator(LogicalKeyboardKey.keyR, includeRepeats: false): () =>
@@ -247,7 +262,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         _muteKey,
     const SingleActivator(LogicalKeyboardKey.keyF, includeRepeats: false):
         controller.toggleSpeed,
-    if (_popoverLane != null || _hotfixTargeting)
+    if (_selectedLane != null || _hotfixTargeting || _menu)
       const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false):
           _dismissTactics,
   };
@@ -375,38 +390,86 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   void _dismissTactics() {
-    if (_popoverLane != null || _hotfixTargeting) {
+    if (_selectedLane != null || _hotfixTargeting || _menu) {
       setState(() {
-        _popoverLane = null;
+        _selectedLane = null;
+        _menu = false;
         _hotfixTargeting = false;
       });
     }
   }
 
-  void _tapLane(int lane, {bool turret = false}) {
-    _withAudio(() {
-      final game = controller.game;
-      if (controller.tutorial == TutorialStep.tools && lane != 0) return;
-      if (_hotfixTargeting) {
-        if (game.canHotfix(lane)) {
-          controller.hotfix(lane);
-          _dismissTactics();
-        }
-      } else if (_popoverLane != null && !turret) {
-        _dismissTactics();
-      } else if (game.defenseAt(lane) == null) {
-        _dismissTactics();
-        controller.deploy(lane);
-      } else if (turret) {
-        setState(() => _popoverLane = _popoverLane == lane ? null : lane);
-      } else {
+  void _tapLane(int lane) => _withAudio(() {
+    final lesson = controller.visibleTutorial;
+    if (controller.finished || lesson == TutorialStep.route) return;
+    if (lesson == TutorialStep.tools && lane != 0) return;
+    if (lesson?.placement case final target? when lane != target.lane) return;
+    if (_hotfixTargeting) {
+      if (controller.game.canHotfix(lane)) {
+        controller.hotfix(lane);
         _dismissTactics();
       }
+      return;
+    }
+    setState(() {
+      _menu = false;
+      _selectedLane = _selectedLane == lane ? null : lane;
     });
+  });
+
+  Widget _menuControl(AppStrings strings) {
+    final running =
+        controller.game.phase == GamePhase.playing && !controller.paused;
+    return TacticalButton(
+      key: Key(running ? 'pause' : 'battle-menu'),
+      tooltip: running
+          ? strings.pauseLabel
+          : (_menu ? strings.closeLabel : (strings.en ? 'Menu' : '메뉴')),
+      onPressed: running
+          ? _primaryKey
+          : () => setState(() {
+              _menu = !_menu;
+              _hotfixTargeting = false;
+              _selectedLane = null;
+            }),
+      child: Icon(running ? Icons.pause : (_menu ? Icons.close : Icons.menu)),
+    );
   }
 
+  Widget _menuActions(AppStrings strings) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (widget.profile != null) ...[
+        TacticalButton(
+          key: const Key('battle-back'),
+          tooltip: strings.backToStages,
+          onPressed: () => Navigator.maybePop(context),
+          child: const Icon(Icons.arrow_back),
+        ),
+        ListenableBuilder(
+          listenable: _audio,
+          builder: (context, _) => TacticalButton(
+            key: const Key('battle-mute'),
+            tooltip: _audio.mix.muted ? strings.unmuteLabel : strings.muteLabel,
+            onPressed: _muteKey,
+            child: Icon(
+              _audio.mix.muted ? Icons.volume_off : Icons.volume_up_outlined,
+            ),
+          ),
+        ),
+      ],
+      _settingsControl(strings),
+      TacticalButton(
+        key: const Key('restart'),
+        tooltip: strings.restartTooltip,
+        onPressed: () => _withAudio(controller.restart),
+        child: const Icon(Icons.restart_alt),
+      ),
+    ],
+  );
+
   void _chooseHotfix() => setState(() {
-    _popoverLane = null;
+    _selectedLane = null;
     _hotfixTargeting = !_hotfixTargeting;
   });
 
@@ -497,138 +560,135 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                           safeSize: bounds.biggest,
                           safeOffset: safeOffset,
                         );
-                    final side =
-                        !foldable.isSplit &&
-                        bounds.maxWidth >= 600 &&
-                        bounds.maxHeight < 480;
-                    final padding = side ? 4.0 : 6.0;
-                    final hud = SizedBox(
-                      height: side ? 44 : 52,
-                      child: AnimatedBuilder(
-                        animation: _frame,
-                        builder: (context, _) => GameHud(
+                        final side =
+                            !foldable.isSplit &&
+                            bounds.maxWidth >= 600 &&
+                            bounds.maxHeight < 480;
+                        final padding = side ? 4.0 : 6.0;
+                        final hud = SizedBox(
+                          height: side ? 44 : 52,
+                          child: AnimatedBuilder(
+                            animation: _frame,
+                            builder: (context, _) => GameHud(
+                              controller: controller,
+                              integrity: visibleIntegrity(
+                                controller,
+                                _frame.value,
+                              ),
+                              menu: _menuControl(GuardianLocale.of(context)),
+                            ),
+                          ),
+                        );
+                        final board = GameBoard(
                           controller: controller,
-                          integrity: visibleIntegrity(controller, _frame.value),
-                          audio: _audio,
-                          onMute: widget.profile == null ? null : _muteKey,
-                          settings: _settingsControl(
-                            GuardianLocale.of(context),
-                          ),
-                          onBack: widget.profile == null
-                              ? null
-                              : () => Navigator.maybePop(context),
-                          onPause:
-                              controller.game.phase == GamePhase.playing &&
-                                  !controller.tutorialBlocksResume
-                              ? _primaryKey
+                          frame: _frame,
+                          animate: _animate,
+                          effects: _effects,
+                          onTurret: _tapLane,
+                          onDismiss: _dismissTactics,
+                          selectedLane: _selectedLane,
+                          hotfixTargeting: _hotfixTargeting,
+                          onResult: widget.profile == null ? null : _openResult,
+                        );
+                        final dock = CommandDock(
+                          controller: controller,
+                          frame: _frame,
+                          onPrimary: _primaryKey,
+                          onHotfix: _chooseHotfix,
+                          selectedLane: _selectedLane,
+                          onDismiss: _dismissTactics,
+                          menu: _menu
+                              ? _menuActions(GuardianLocale.of(context))
                               : null,
-                        ),
-                      ),
-                    );
-                    final board = GameBoard(
-                      controller: controller,
-                      frame: _frame,
-                      animate: _animate,
-                      effects: _effects,
-                      onTurret: (lane) => _tapLane(lane, turret: true),
-                      onDismiss: _dismissTactics,
-                      selectedLane: _popoverLane,
-                      hotfixTargeting: _hotfixTargeting,
-                      onResult: widget.profile == null ? null : _openResult,
-                    );
-                    final dock = CommandDock(
-                      controller: controller,
-                      frame: _frame,
-                      onPrimary: _primaryKey,
-                      onHotfix: _chooseHotfix,
-                      onRestart: () => _withAudio(controller.restart),
-                      hotfixTargeting: _hotfixTargeting,
-                      side: side,
-                      dualPane: foldable.isDualScreen,
-                      tabletop: foldable.isTabletop,
-                    );
-                    if (foldable.isDualScreen) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SizedBox(
-                            width: foldable.firstExtent,
-                            child: Padding(
-                              padding: EdgeInsets.all(padding),
-                              child: board,
-                            ),
-                          ),
-                          SizedBox(width: foldable.hingeGap),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.all(padding),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  hud,
-                                  SizedBox(height: padding),
-                                  Expanded(child: dock),
-                                ],
+                          hotfixTargeting: _hotfixTargeting,
+                          side: side,
+                          dualPane: foldable.isDualScreen,
+                          tabletop: foldable.isTabletop,
+                        );
+                        if (foldable.isDualScreen) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                width: foldable.firstExtent,
+                                child: Padding(
+                                  padding: EdgeInsets.all(padding),
+                                  child: board,
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-                    if (foldable.isTabletop) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SizedBox(
-                            height: foldable.firstExtent,
-                            child: Padding(
-                              padding: EdgeInsets.all(padding),
-                              child: Column(
-                                children: [
-                                  hud,
-                                  SizedBox(height: padding),
-                                  Expanded(child: board),
-                                ],
+                              SizedBox(width: foldable.hingeGap),
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.all(padding),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      hud,
+                                      SizedBox(height: padding),
+                                      Expanded(child: dock),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          SizedBox(height: foldable.hingeGap),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.all(padding),
-                              child: dock,
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-                    return Padding(
-                      padding: EdgeInsets.all(padding),
-                      child: Column(
-                        children: [
-                          hud,
-                          SizedBox(height: padding),
-                          if (side)
-                            Expanded(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(child: board),
-                                  SizedBox(width: padding),
-                                  SizedBox(width: 176, child: dock),
-                                ],
+                            ],
+                          );
+                        }
+                        if (foldable.isTabletop) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                height: foldable.firstExtent,
+                                child: Padding(
+                                  padding: EdgeInsets.all(padding),
+                                  child: Column(
+                                    children: [
+                                      hud,
+                                      SizedBox(height: padding),
+                                      Expanded(child: board),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            )
-                          else ...[
-                            Expanded(child: board),
-                            SizedBox(height: padding),
-                            dock,
-                          ],
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                              SizedBox(height: foldable.hingeGap),
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.all(padding),
+                                  child: dock,
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                        return Padding(
+                          padding: EdgeInsets.all(padding),
+                          child: Column(
+                            children: [
+                              hud,
+                              SizedBox(height: padding),
+                              if (side)
+                                Expanded(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(child: board),
+                                      SizedBox(width: padding),
+                                      SizedBox(width: 190, child: dock),
+                                    ],
+                                  ),
+                                )
+                              else ...[
+                                Expanded(child: board),
+                                SizedBox(height: padding),
+                                dock,
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   );
                 },
               ),

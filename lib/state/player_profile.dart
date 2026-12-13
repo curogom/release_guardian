@@ -37,12 +37,15 @@ class PlayerProfile extends ChangeNotifier {
 
   bool get saveFailed => _saveFailed;
   bool _tutorialSeen = false;
+  GuardDifficulty _difficulty = GuardDifficulty.casual;
   bool _reduceMotion = false;
   GameSpeed _speed = GameSpeed.normal;
   AudioMix _audio = defaultAudioMix;
   AppLocale _locale = AppLocale.ko;
 
   bool get tutorialSeen => _tutorialSeen;
+  GuardDifficulty get difficulty => _difficulty;
+  bool get clearedDrill => _cleared.contains(GuardStage.drill);
   bool get needsFirstDrill =>
       !tutorialSeen &&
       !_cleared.contains(GuardStage.drill) &&
@@ -123,6 +126,12 @@ class PlayerProfile extends ChangeNotifier {
     _changed();
   }
 
+  void setDifficulty(GuardDifficulty value) {
+    if (difficulty == value) return;
+    _difficulty = value;
+    _changed();
+  }
+
   void setReducedMotion(bool value) {
     if (reduceMotion == value) return;
     _reduceMotion = value;
@@ -154,6 +163,7 @@ class PlayerProfile extends ChangeNotifier {
     if (preferences != null) {
       final encoded = jsonEncode({
         'tutorialSeen': tutorialSeen,
+        'difficulty': difficulty.name,
         'reduceMotion': reduceMotion,
         'speed': speed.multiplier,
         'locale': locale.code,
@@ -236,6 +246,15 @@ class PlayerProfile extends ChangeNotifier {
         }
       }
     }
+    final existingCampaign =
+        tutorialSeen ||
+        _cleared.any((stage) => stage != GuardStage.drill) ||
+        _records.keys.any((key) => key.stage != GuardStage.drill);
+    _difficulty =
+        GuardDifficulty.values
+            .where((mode) => mode.name == data['difficulty'])
+            .firstOrNull ??
+        (existingCampaign ? GuardDifficulty.standard : GuardDifficulty.casual);
   }
 
   static double _volume(Object? value, double fallback) =>

@@ -15,7 +15,6 @@ import 'enemy_actor.dart';
 import 'guardian_sprites.dart';
 import 'launch_map.dart';
 import 'launch_scenery.dart';
-import 'tactical_kit.dart';
 
 class ArenaLane {
   const ArenaLane({
@@ -50,10 +49,7 @@ class ArenaLane {
       for (final threat in game.threats)
         if (threat.lane == lane) threat.id: threat,
     };
-    final throughTick =
-        game.phase == GamePhase.playing && !controller.intermission
-        ? game.waveTick + 8
-        : null;
+    final throughTick = controller.previewThroughTick;
     // Show one clear preview badge per active portal (first upcoming threat on each entry).
     final upcoming = <({int entry, ThreatKind kind})>[];
     final seenEntries = <int>{};
@@ -106,27 +102,39 @@ class ArenaLane {
     }
     final count =
         threats.length + arrivals.length + (flying && flight.killed ? 1 : 0);
-    final canAct = !game.finished && controller.tutorial != TutorialStep.route;
+    final lesson = controller.visibleTutorial;
+    final placement = lesson?.placement;
+    final canAct =
+        !game.finished &&
+        lesson != TutorialStep.route &&
+        (placement == null || placement.lane == lane) &&
+        (lesson != TutorialStep.tools || lane == 0) &&
+        (!hotfixTargeting || game.canHotfix(lane));
     final scale = map.unitScale(route.socket);
     final turretSize = map.turretSize;
     final portalSize = map.portalSize;
 
-    // Match the next arrival, rather than also lighting up for later enemies.
-    final selectedCounter = AppStrings.counterTarget(controller.selected);
-    final matchesSelected = upcoming.firstOrNull?.kind == selectedCounter;
-    final tutorialPlacement = controller.tutorial?.placement;
-    final tutorialDeployTarget =
-        tutorialPlacement?.lane == lane && defense == null;
-    final tutorialUpgradeTarget =
-        controller.tutorial == TutorialStep.tools && lane == 0;
-    final recommended =
-        !game.finished &&
-        (tutorialPlacement != null
-            ? tutorialDeployTarget
-            : (matchesSelected && defense?.tool != controller.selected));
-    final matchTint =
-        (tutorialDeployTarget ? tutorialPlacement!.tool : controller.selected)
-            .tint;
+    final kind = upcoming.firstOrNull?.kind;
+    final highlight =
+        focused ||
+        placement?.lane == lane ||
+        (lesson == TutorialStep.tools && lane == 0) ||
+        (hotfixTargeting && game.canHotfix(lane));
+    final preview = placement?.lane == lane
+        ? placement!.tool
+        : kind == null
+        ? GuardTool.test
+        : AppStrings.counterTool(kind);
+    final danger =
+        count > 0 &&
+        (defense == null ||
+            threats.values.any((enemy) => enemy.progress >= .65));
+    final slowed = game.laneSlowed(lane);
+    final caption = slowed
+        ? strings.laneSlowedName(lane)
+        : danger
+        ? '${"ABC"[lane]} · ${strings.threatCount(count)}'
+        : 'ABC'[lane];
 
     for (final (entry, point) in route.entrances.indexed) {
       yield LaunchPiece(
@@ -229,43 +237,12 @@ class ArenaLane {
         yield LaunchPiece(depth: double.infinity, child: item);
       }
     }
-    final heading = map.laneLabelAnchor(lane);
-    yield LaunchPiece(
-      depth: double.infinity,
-      child: Positioned(
-        left: heading.dx - 54,
-        top: heading.dy,
-        width: 108,
-        height: 15,
-        child: IgnorePointer(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: panel,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                child: Text(
-                  game.laneSlowed(lane)
-                      ? strings.laneSlowedName(lane)
-                      : strings.laneName(lane),
-                  key: Key('lane-heading-$lane'),
-                  style: const TextStyle(
-                    color: ink,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
     final halfW = math.max(38.0, turretSize * .58);
     final socketTop = route.socket.dy - turretSize * .66;
+    final captionAnchor = map.laneLabelAnchor(lane);
+    final sideChip = map.portrait && lane == 2;
+    final captionTop = captionAnchor.dy;
+    final chipAbove = !sideChip && captionTop < socketTop;
     yield LaunchPiece(
       depth: route.socket.dy,
       shadow: (
@@ -276,7 +253,7 @@ class ArenaLane {
       child: Positioned(
         key: Key('socket-$lane'),
         left: route.socket.dx - halfW,
-        top: socketTop,
+        top: chipAbove ? captionTop : socketTop,
         width: halfW * 2,
         height: turretSize + LaunchMap.socketCaptionHeight,
         child: Semantics(
@@ -284,7 +261,8 @@ class ArenaLane {
               ? '${strings.laneName(lane)} defense lane'
               : '${strings.laneName(lane)} 방어 경로',
           value:
-              '${defense != null ? strings.toolTitle(defense.tool) : (strings.en ? 'Empty' : '포탑 미배치')} · ${strings.threatCount(count)}',
+              '${defense != null ? '${strings.toolTitle(defense.tool)} Lv.${defense.level}' : (strings.en ? 'Empty' : '포탑 미배치')} · ${strings.threatCount(count)}',
+          enabled: canAct,
           hint: hotfixTargeting
               ? strings.hotfixLabel
               : defense == null
@@ -300,6 +278,9 @@ class ArenaLane {
               hoverColor: Colors.white.withValues(alpha: .10),
               onTap: canAct ? onTap : null,
               child: Column(
+                verticalDirection: chipAbove
+                    ? VerticalDirection.up
+                    : VerticalDirection.down,
                 children: [
                   SizedBox(
                     height: turretSize,
@@ -307,15 +288,41 @@ class ArenaLane {
                       alignment: Alignment.center,
                       clipBehavior: Clip.none,
                       children: [
+                        if (highlight)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                key: Key(
+                                  lesson == TutorialStep.tools
+                                      ? 'tutorial-pointer-upgrade'
+                                      : 'focus-$lane',
+                                ),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: (defense?.tool ?? preview).tint
+                                          .withValues(alpha: .55),
+                                      blurRadius: 8,
+                                      spreadRadius: 2,
+                                      blurStyle: BlurStyle.outer,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         TurretSprite(
                           key: Key('turret-$lane'),
                           tool: defense?.tool,
-                          selected: tutorialDeployTarget
-                              ? tutorialPlacement!.tool
-                              : controller.selected,
+                          selected: preview,
                           size: turretSize,
                           level: defense?.level ?? 1,
-                          recommended: recommended,
+                          recommended: highlight,
                           recoil: flying ? (1 - frame / .22).clamp(0, 1) : 0,
                           aim: targetPoint == null
                               ? null
@@ -325,114 +332,46 @@ class ArenaLane {
                                       -turretSize * .18,
                                     ),
                         ),
-                        if (recommended && !tutorialDeployTarget)
-                          Positioned(
-                            top: 0,
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                key: Key('recommend-$lane'),
-                                decoration: BoxDecoration(
-                                  color: Color.lerp(panel, matchTint, .12),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: matchTint,
-                                    width: 1.2,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x38503212),
-                                      blurRadius: 4,
-                                      offset: Offset(0, 1),
-                                    ),
-                                  ],
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                    vertical: 1,
-                                  ),
-                                  child: Text(
-                                    strings.recommendedTag,
-                                    style: TextStyle(
-                                      color: matchTint,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w900,
-                                      height: 1.15,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
-                  SizedBox(
-                    height: LaunchMap.socketCaptionHeight,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: focused
-                            ? const Color(0xffffdf9b)
-                            : recommended && defense == null
-                            ? Color.lerp(panel, matchTint, .13)
-                            : panel,
-                        borderRadius: BorderRadius.circular(7),
-                        border: recommended && defense == null
-                            ? Border.all(color: matchTint, width: 1.1)
-                            : null,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  key: Key('defense-label-$lane'),
-                                  game.tactical && defense != null
-                                      ? '${strings.toolTitle(defense.tool)} Lv.${defense.level}'
-                                      : defense != null
-                                      ? strings.toolTitle(defense.tool)
-                                      : strings.deployHere,
-                                  style: TextStyle(
-                                    color: tint,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
+                  // Anchor the compact chip to the pad, never to the incoming road.
+                  Transform.translate(
+                    offset: sideChip
+                        ? captionAnchor -
+                              Offset(route.socket.dx, socketTop + turretSize)
+                        : Offset.zero,
+                    child: SizedBox(
+                      width: sideChip ? 24 : null,
+                      height: LaunchMap.socketCaptionHeight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: danger
+                                ? red
+                                : slowed
+                                ? mint
+                                : highlight
+                                ? (defense?.tool ?? preview).tint
+                                : panel,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            sideChip ? 'C' : caption,
+                            key: Key('lane-heading-$lane'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: danger || highlight || slowed
+                                  ? Colors.white
+                                  : ink,
                             ),
-                            Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: count > 0 ? red : panel,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    child: Text(
-                                      strings.threatCount(count),
-                                      style: TextStyle(
-                                        color: count > 0 ? Colors.white : muted,
-                                        fontSize: 13,
-                                        height: 1.12,
-                                        fontWeight: FontWeight.w800,
-                                        fontFeatures: tacticalNumbers,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -444,72 +383,6 @@ class ArenaLane {
         ),
       ),
     );
-    if (tutorialDeployTarget || tutorialUpgradeTarget) {
-      const calloutW = 152.0;
-      final calloutTint = tutorialUpgradeTarget
-          ? GuardTool.test.tint
-          : matchTint;
-      final callout = tutorialUpgradeTarget
-          ? strings.tutorialUpgrade
-          : strings.tutorialPointerDeploy(tutorialPlacement!.tool);
-      yield LaunchPiece(
-        depth: double.infinity,
-        child: Positioned(
-          key: Key(
-            tutorialUpgradeTarget
-                ? 'tutorial-pointer-upgrade'
-                : 'tutorial-pointer-deploy',
-          ),
-          left: (route.socket.dx - calloutW / 2).clamp(
-            4.0,
-            math.max(4.0, map.size.width - calloutW - 4),
-          ),
-          top: math.max(54.0, socketTop - 46),
-          width: calloutW,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: calloutTint,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xfffff7d6), width: 1.5),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x4a452002),
-                    blurRadius: 8,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.arrow_downward_rounded,
-                        color: Colors.white,
-                        size: 13,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        callout,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
   }
 
   Widget _incoming(int index, int entry, ThreatKind kind, GuardStage stage) {

@@ -63,6 +63,7 @@ void main() {
       expect(audio.starts, 0);
 
       await _tap(tester, 'lane-0');
+      await _tap(tester, 'tool-ci');
       expect(audio.starts, 1);
       expect(audio.cues, [GameSound.deploy]);
       await _tap(tester, 'start');
@@ -82,6 +83,7 @@ void main() {
     (tester) async {
       final audio = _RecordedAudio();
       await _app(tester, audio: audio);
+      await _tap(tester, 'battle-menu');
       await _tap(tester, 'audio-settings');
       await tester.pumpAndSettle();
       expect(audio.starts, 1);
@@ -95,10 +97,11 @@ void main() {
       expect(audio.mixes.last.effects, defaultAudioMix.effects);
       await _tap(tester, 'audio-mute');
       expect(audio.mixes.last.muted, isTrue);
-      await tester.tap(find.text('닫기'));
+      await tester.tap(find.text('닫기').hitTestable());
       await tester.pumpAndSettle();
 
       await _tap(tester, 'lane-0');
+      await _tap(tester, 'tool-ci');
       await _tap(tester, 'start');
       expect(audio.cues, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -109,8 +112,8 @@ void main() {
     'combat cues distinguish resistance and destruction across ticks',
     (tester) async {
       await _app(tester);
-      await _tap(tester, 'tool-review');
       await _tap(tester, 'lane-0');
+      await _tap(tester, 'tool-review');
       expect(_painter<DeploymentPainter>(), findsOneWidget);
       await _tap(tester, 'start');
       await tester.pump(const Duration(milliseconds: 255));
@@ -121,6 +124,7 @@ void main() {
 
       await _app(tester);
       await _tap(tester, 'lane-0');
+      await _tap(tester, 'tool-ci');
       await _tap(tester, 'start');
       await tester.pump(const Duration(milliseconds: 255));
       expect(find.text('-3 약점'), findsOneWidget);
@@ -149,10 +153,12 @@ void main() {
         final audio = _RecordedAudio();
         await _app(tester, audio: audio);
         if (!systemSetting) {
+          await _tap(tester, 'battle-menu');
           await tester.tap(find.byTooltip('모션 줄이기'));
           await tester.pump();
         }
         await _tap(tester, 'lane-0');
+        await _tap(tester, 'tool-ci');
         expect(_painter<DeploymentPainter>(), findsNothing);
         await _tap(tester, 'start');
         await tester.pump(const Duration(milliseconds: 250));
@@ -160,6 +166,7 @@ void main() {
         expect(find.byType(DamagePopup), findsNothing);
         expect(audio.cues, containsAll([GameSound.launch, GameSound.weak]));
 
+        await _tap(tester, 'pause');
         await _tap(tester, 'restart');
         await _tap(tester, 'start');
         await tester.pump(const Duration(milliseconds: 1900));

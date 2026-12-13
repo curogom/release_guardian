@@ -63,9 +63,25 @@ class AppStrings {
   String briefingHeader(String diff) =>
       en ? 'Mission Briefing · $diff' : '작전 브리핑 · $diff';
   String difficultyLabel(GuardDifficulty d) => switch (d) {
+    GuardDifficulty.casual => en ? 'Casual' : '입문',
     GuardDifficulty.standard => en ? 'Standard' : '표준',
     GuardDifficulty.hardcore => en ? 'Hardcore' : '하드코어',
   };
+  String difficultyDescription(GuardDifficulty difficulty) =>
+      switch (difficulty) {
+        GuardDifficulty.casual =>
+          en
+              ? 'Slower, weaker bugs. Each breach costs 1 integrity.'
+              : '적이 느리고 체력이 낮아요. 침입 한 번에 무결성 1 감소.',
+        GuardDifficulty.standard =>
+          en
+              ? 'Match incoming bugs and upgrade as routes start to overlap.'
+              : '적의 상성을 맞추고 여러 길의 방어를 강화하세요.',
+        GuardDifficulty.hardcore =>
+          en
+              ? 'Faster bugs with +2 HP. Each breach costs 2 integrity.'
+              : '적이 빠르고 체력이 2 높아요. 침입 한 번에 무결성 2 감소.',
+      };
   String stageTitle(GuardStage stage) => switch (stage) {
     GuardStage.firstRelease => en ? 'First Release' : '첫 배포',
     GuardStage.changeRush => en ? 'Last-Minute Rush' : '막판 수정 러시',
@@ -211,33 +227,13 @@ class AppStrings {
   String hotfixTooltip(bool tactical) => tactical
       ? (en ? 'Hotfix · Pick a lane to slow' : '핫픽스 · 경로 선택')
       : (en ? 'Available in campaign missions.' : '핫픽스는 캠페인 작전에서 사용합니다.');
-  String pauseBanner(bool intermission, int wave, GuardStage stage) {
-    if (!intermission) {
-      return en
-          ? 'Paused · Deploy or upgrade turrets, then Resume'
-          : '일시정지 · 포탑 배치 또는 강화 후 계속';
-    }
-    if (stage == GuardStage.firstRelease) {
-      return wave == 2
-          ? (en
-                ? 'Wave 2 · Match colors on B and C, then Resume'
-                : '2웨이브 준비 · B·C에 예고와 같은 색 포탑 배치')
-          : (en
-                ? 'Wave 3 · Upgrade all three turrets to Lv.3'
-                : '3웨이브 준비 · 세 포탑을 Lv.3까지 강화');
-    }
-    return en
-        ? 'Wave $wave Ready · Deploy matching turrets, then Resume'
-        : '$wave웨이브 준비 · 같은 색 포탑 배치 후 계속';
-  }
-
   String damagePopup(int dmg, bool matched) =>
       '-$dmg ${matched ? (en ? 'WEAK' : '약점') : (en ? 'RESIST' : '저항')}';
   String incomingTooltip(ThreatKind kind) => en
       ? 'Incoming ${threatTitle(kind)} → Use ${toolTitle(counterTool(kind))}'
       : '진입 예고 · ${threatTitle(kind)} → ${toolTitle(counterTool(kind))} 추천';
 
-  // Turret Popover
+  // Turret panel
   String get upgradeLabel => en ? 'Upgrade' : '강화';
   String get maxLevelLabel => en ? 'MAX' : '최대 강화';
   String get retireLabel => en ? 'Sell' : '철거';
@@ -249,73 +245,18 @@ class AppStrings {
   String get closeLabel => en ? 'Close' : '닫기';
 
   // Friendly Interactive Tutorial
-  String tutorialStepTitle(int stepIndex, {bool drill = false}) =>
-      switch (stepIndex) {
-        0 => en ? '1/4 · Defend the Core' : '1/4 · 경로 확인',
-        1 when drill => en ? '1/4 · Place Test' : '1/4 · 테스트 배치',
-        1 => en ? '2/4 · Place Test Turret' : '2/4 · 테스트 배치',
-        2 => en ? '3/4 · Launch Wave 1' : '3/4 · 첫 웨이브',
-        3 => en ? '4/4 · Upgrade a Turret' : '4/4 · 포탑 강화',
-        4 => en ? '2/4 · Place Review' : '2/4 · 리뷰 배치',
-        _ => en ? '4/4 · Place Sandbox' : '4/4 · 샌드박스 배치',
-      };
   String tutorialStepGuide(int stepIndex) => switch (stepIndex) {
-    0 =>
-      en
-          ? 'Bugs enter from 6 portals and march to the center rocket core. Check the mini bug icon under each portal!'
-          : '여섯 진입구의 버그가 중앙 로켓 본부로 몰려옵니다. 포털 아래 미니 버그 아이콘으로 다가올 적을 미리 보세요!',
-    1 =>
-      en
-          ? 'Match the green Regression badge. Pick Test, then tap A.'
-          : '초록 회귀 오류에는 테스트. 테스트를 골라 A에 놓으세요.',
-    2 =>
-      en
-          ? 'Great! Now press Start below to watch your Test turret counter the first wave.'
-          : '잘했어요! 이제 아래 [시작] 버튼을 눌러 테스트 포탑이 회귀 버그를 막는 모습을 확인하세요.',
-    3 =>
-      en
-          ? 'Tap the A turret and choose Upgrade to reach Lv.2.'
-          : 'A 포탑을 누르고 [강화]를 눌러 Lv.2로 올리세요.',
-    4 =>
-      en
-          ? 'Match the blue Logic Bug badge. Pick Review, then tap B.'
-          : '파란 판단 오류에는 리뷰. 리뷰를 골라 B에 놓으세요.',
-    _ =>
-      en
-          ? 'Match the purple Config Bug badge. Pick Sandbox, then tap C.'
-          : '보라 환경 오류에는 샌드박스. 골라서 C에 놓으세요.',
+    0 => en ? 'Guard the center from six portals.' : '여섯 입구에서 중앙 본부를 지켜요',
+    1 => en ? 'Tap + on A to build Test' : 'A의 +를 눌러 테스트 포탑을 놓으세요',
+    2 => en ? 'Start the first wave' : '첫 웨이브를 시작하세요',
+    3 => en ? 'Tap turret A to upgrade it' : 'A 포탑을 눌러 강화하세요',
+    4 => en ? 'Tap + on B to build Review' : 'B의 +를 눌러 리뷰 포탑을 놓으세요',
+    _ => en ? 'Tap + on C to build Sandbox' : 'C의 +를 눌러 샌드박스를 놓으세요',
   };
-  String tutorialStatusHint(int stepIndex) => switch (stepIndex) {
-    0 =>
-      en
-          ? 'Follow the 3 approaches from the 6 portals to the central Release Core.'
-          : '여섯 진입구에서 중앙 릴리스 본부로 이어지는 세 경로를 확인하세요.',
-    1 =>
-      en
-          ? 'Select the Test turret and tap Socket A.'
-          : '테스트 포탑을 고르고 A 길 배치 칸을 누르세요.',
-    2 =>
-      en
-          ? 'Start Wave 1 to watch the Test turret counter Regression bugs.'
-          : '첫 웨이브를 시작해 테스트 포탑이 회귀 오류를 막는 모습을 보세요.',
-    3 =>
-      en
-          ? 'Upgrades raise damage, even against other bug types.'
-          : '강화하면 다른 유형의 오류에도 피해량이 올라가요.',
-    _ => tutorialStepGuide(stepIndex),
-  };
-  String tutorialPointerDeploy(GuardTool tool) =>
-      en ? 'Place ${toolTitle(tool)} here' : '여기에 ${toolTitle(tool)} 배치';
-  String get tutorialUpgrade => en ? 'Upgrade A' : 'A 포탑 강화';
-  String tutorialWaitDeploy(int lane) =>
-      en ? 'Place on ${"ABC"[lane]}' : '${"ABC"[lane]} 길에 배치';
   String get tutorialSkip => en ? 'Skip' : '건너뛰기';
   String get tutorialNextRoute => en ? 'Next →' : '경로 확인';
 
   // Status ticker
-  String statusReady() => en
-      ? 'Check portal bug icons, pick a matching turret, and tap a glowing socket.'
-      : '포털 예고 버그를 보고 상성에 맞는 포탑을 추천 소켓에 배치하세요.';
   String statusPaused(bool compact) => compact
       ? (en ? 'Press Resume to continue.' : '계속을 누르면 방어가 재개됩니다.')
       : (en
@@ -418,16 +359,16 @@ class AppStrings {
       ? 'Encounter bugs to reveal names; defeat them to unlock real Flutter issues.'
       : '처음 만나면 이름이, 차단하면 실제 Flutter 이슈가 열립니다.';
   String get undiscovered => en ? 'Undiscovered' : '미조우';
-  String get defeatToUnlock =>
-      en ? 'Defeat this bug in battle to unlock its story.' : '전투에서 이 빌런을 차단해 기록을 여세요.';
+  String get defeatToUnlock => en
+      ? 'Defeat this bug in battle to unlock its story.'
+      : '전투에서 이 빌런을 차단해 기록을 여세요.';
   String get meetToUnlock =>
       en ? 'Encounter this bug in a mission.' : '작전에서 이 빌런을 만나보세요.';
   String flutterIssueLink(int number) =>
       en ? 'Flutter Record #$number ↗' : 'Flutter 기록 #$number ↗';
   String damageAmount(int dmg) => en ? '$dmg DMG' : '$dmg 피해';
-  String get nonMatchNote => en
-      ? 'Non-matching types deal 1 base damage.'
-      : '다른 유형에는 기본 피해 1을 줍니다.';
+  String get nonMatchNote =>
+      en ? 'Non-matching types deal 1 base damage.' : '다른 유형에는 기본 피해 1을 줍니다.';
   String get keyboardControlsTitle => en ? 'Keyboard Controls' : '키보드 조작';
   String get keySelectTurret => en ? 'Select Turret' : '포탑 선택';
   String get keyDeployLane => en ? 'Deploy / Manage' : '배치·관리';
@@ -439,18 +380,25 @@ class AppStrings {
   String musicVolume(int pct) => en ? 'Music $pct%' : '배경 음악 $pct%';
   String sfxVolume(int pct) => en ? 'SFX $pct%' : '효과음 $pct%';
   String get resetTutorial => en ? 'Replay Tutorial' : '튜토리얼 초기화';
-  String get tutorialArmed => en
-      ? 'Tutorial enabled on next First Release'
-      : '다음 첫 배포에서 튜토리얼 시작';
+  String get tutorialArmed =>
+      en ? 'Tutorial enabled on next First Release' : '다음 첫 배포에서 튜토리얼 시작';
   String versionFooter(String version) => en
       ? 'v$version · Progress and settings are stored locally on this device.'
       : '버전 $version · 게임 기록과 설정은 이 기기에 저장합니다.';
-  String get privacyFooter => en
-      ? 'No personal data is collected or transmitted.'
-      : '개인정보를 수집하거나 전송하지 않습니다.';
-  String get storageError => en
-      ? 'Local storage is unavailable.'
-      : '로컬 저장소에 접근할 수 없어요.';
+  String get privacyPolicy => en ? 'Privacy Policy' : '개인정보 처리방침';
+  String get privacyDetails => en
+      ? 'The game has no account, ads, or analytics, and does not collect or '
+            'send personal data. Scores, progress, and settings are saved on '
+            'your device. To remove them, clear the app’s data or delete the '
+            'app. Your device’s backup settings may retain copies.\n\n'
+            'Opening an issue from the Bug Codex takes you to GitHub in your '
+            'browser, where GitHub’s privacy policy applies.'
+      : '게임은 계정, 광고 또는 분석 도구를 사용하지 않으며 개인정보를 수집하거나 전송하지 않습니다. '
+            '점수, 진행 기록과 설정은 기기에 저장됩니다. 앱 데이터를 지우거나 앱을 삭제하면 기기에서 '
+            '지울 수 있습니다. 기기 백업 설정에 따라 복사본이 남을 수 있습니다.\n\n'
+            '버그 도감에서 이슈를 열면 브라우저에서 GitHub로 이동하며, 해당 사이트의 개인정보 처리방침이 적용됩니다.';
+  String get storageError =>
+      en ? 'Local storage is unavailable.' : '로컬 저장소에 접근할 수 없어요.';
   String get openSourceLicenses => en ? 'Open Source Licenses' : '오픈소스 라이선스';
 
   // 12 Flutter Villains (KO & EN)
@@ -476,8 +424,7 @@ class AppStrings {
       : switch (v) {
           Villain.stutter =>
             'First-run shader compilation jank that caused animation stutters.',
-          Villain.loop =>
-            'Regression causing repeated animation exceptions after web hot restart.',
+          Villain.loop => 'Regression causing repeated animation exceptions after web hot restart.',
           Villain.overflow =>
             'Controls overlapping inside narrow widget previews.',
           Villain.cursor =>
@@ -490,12 +437,9 @@ class AppStrings {
             'Memory leak left behind by Hero transition widgets.',
           Villain.shield =>
             'Clip region lagging one frame behind during scrolling.',
-          Villain.ink =>
-            'Impeller rendering emoji colors inaccurately.',
-          Villain.blank =>
-            'App freezing on a blank screen on iOS 15.',
-          Villain.cache =>
-            'Web service worker caching error responses.',
+          Villain.ink => 'Impeller rendering emoji colors inaccurately.',
+          Villain.blank => 'App freezing on a blank screen on iOS 15.',
+          Villain.cache => 'Web service worker caching error responses.',
           Villain.fold =>
             'Navigation bar collapse animation failing to finish.',
         };

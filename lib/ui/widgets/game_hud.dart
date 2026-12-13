@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../audio/game_audio.dart';
 import '../../l10n/app_strings.dart';
 import '../../state/guard_controller.dart';
 import '../theme/guardian_theme.dart';
@@ -11,19 +10,11 @@ class GameHud extends StatelessWidget {
     super.key,
     required this.controller,
     required this.integrity,
-    required this.audio,
-    required this.onMute,
-    required this.settings,
-    this.onBack,
-    this.onPause,
+    required this.menu,
   });
   final GuardController controller;
   final int integrity;
-  final GameAudio audio;
-  final VoidCallback? onMute;
-  final Widget settings;
-  final VoidCallback? onBack;
-  final VoidCallback? onPause;
+  final Widget menu;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -41,14 +32,6 @@ class GameHud extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 7),
         child: Row(
           children: [
-            if (onBack != null)
-              TacticalButton(
-                key: const Key('battle-back'),
-                tooltip: strings.backToStages,
-                onPressed: onBack,
-                tone: TacticalTone.ghost,
-                child: const Icon(Icons.arrow_back, size: 16),
-              ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -132,35 +115,7 @@ class GameHud extends StatelessWidget {
               selected: controller.speed.multiplier == 2,
               child: FittedBox(child: Text('${controller.speed.multiplier}x')),
             ),
-            if (!compact && onPause != null)
-              TacticalButton(
-                key: const Key('hud-pause'),
-                tooltip: controller.paused
-                    ? strings.resumeLabel
-                    : strings.pauseLabel,
-                onPressed: onPause,
-                child: Icon(controller.paused ? Icons.play_arrow : Icons.pause),
-              ),
-            if (onMute != null)
-              ListenableBuilder(
-                listenable: audio,
-                builder: (context, _) => TacticalButton(
-                  key: const Key('battle-mute'),
-                  tooltip: audio.mix.muted
-                      ? strings.unmuteLabel
-                      : strings.muteLabel,
-                  selected: audio.mix.muted,
-                  onPressed: onMute,
-                  padding: const EdgeInsets.all(3),
-                  child: Icon(
-                    audio.mix.muted
-                        ? Icons.volume_off
-                        : Icons.volume_up_outlined,
-                    size: 16,
-                  ),
-                ),
-              ),
-            settings,
+            menu,
           ],
         ),
       );
@@ -198,7 +153,7 @@ class _HudMeter extends StatelessWidget {
     return Tooltip(
       message: total == null ? '$label $value' : '$label $value / $total',
       child: SizedBox(
-        width: compact ? (total == null ? 26 : 32) : 90,
+        width: compact ? (total == null ? 42 : 49) : 90,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: Column(

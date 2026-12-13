@@ -32,12 +32,13 @@ void main() {
     }
 
     await tap('lane-0');
-    await tap('tool-review');
+    await tap('tool-ci');
     await tap('lane-1');
+    await tap('tool-review');
     await tap('start');
     await runWave();
-    await tap('tool-sandbox');
     await tap('lane-2');
+    await tap('tool-sandbox');
     await tap('pause');
     await runWave();
     await tap('pause');
@@ -83,6 +84,22 @@ void main() {
     expect(keyed('damage-10'), findsNothing);
     expect(keyed('damage-11'), findsOneWidget);
     expect(keyed('damage-12'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the mobile settings show the privacy policy offline', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ReleaseGuardianApp());
+    await tester.tap(keyed('player-settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(keyed('settings-privacy'));
+    await tester.tap(keyed('settings-privacy'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('개인정보를 수집하거나 전송하지 않습니다'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -137,6 +154,9 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await tester.tap(keyed('lane-0'));
       await tester.pump();
+      expect(keyed('tool-ci').hitTestable(), findsOneWidget);
+      await tester.tap(keyed('tool-ci'));
+      await tester.pump();
       final controller = tester
           .widget<GameBoard>(find.byType(GameBoard).first)
           .controller;
@@ -146,7 +166,7 @@ void main() {
   );
 
   testWidgets(
-    'short landscape rail gives each tool half a row at enlarged text size',
+    'short landscape rail gives each tool a full row at enlarged text size',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(800, 320);
@@ -156,6 +176,10 @@ void main() {
       await tester.pumpWidget(
         const ReleaseGuardianApp(initialStage: GuardStage.drill),
       );
+      expect(keyed('start').hitTestable(), findsOneWidget);
+      expect(keyed('hotfix'), findsNothing);
+      await tester.tap(keyed('lane-0'));
+      await tester.pump();
       final first = tester.getRect(keyed('tool-ci'));
       final last = tester.getRect(keyed('tool-sandbox'));
       expect(last.center.dy, greaterThan(first.center.dy));
@@ -164,8 +188,7 @@ void main() {
         'tool-ci',
         'tool-review',
         'tool-sandbox',
-        'hotfix',
-        'start',
+        'close-turret',
       ]) {
         expect(keyed(key).hitTestable(), findsOneWidget);
       }

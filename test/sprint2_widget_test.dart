@@ -30,31 +30,37 @@ void main() {
     await tester.pumpWidget(
       const ReleaseGuardianApp(initialStage: GuardStage.firstRelease),
     );
-    expect(find.text('1/4 · 경로 확인'), findsOneWidget);
+    expect(find.text('여섯 입구에서 중앙 본부를 지켜요'), findsOneWidget);
     expect(_key('lane-2').hitTestable(), findsOneWidget);
     expect(_key('tutorial-next').hitTestable(), findsOneWidget);
     await _tap(tester, 'tutorial-next');
-    expect(find.text('2/4 · 테스트 배치'), findsOneWidget);
+    expect(find.text('A의 +를 눌러 테스트 포탑을 놓으세요'), findsOneWidget);
     await _tap(tester, 'lane-1');
-    expect(find.text('2/4 · 테스트 배치'), findsOneWidget);
-    await _tap(tester, 'tool-ci');
+    expect(find.text('A의 +를 눌러 테스트 포탑을 놓으세요'), findsOneWidget);
     await _tap(tester, 'lane-0');
-    expect(find.text('테스트 Lv.1'), findsOneWidget);
-    expect(find.text('3/4 · 첫 웨이브'), findsOneWidget);
+    await _tap(tester, 'tool-ci');
+    expect(_key('tool-ci'), findsNothing);
+    expect(find.text('첫 웨이브를 시작하세요'), findsOneWidget);
     await _tap(tester, 'start');
     expect(find.textContaining('성공 로그만 믿지 마세요.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 20));
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('첫 웨이브를 시작하세요'), findsNothing);
+    await tester.pump(const Duration(seconds: 15));
     final controller = tester
         .widget<GameBoard>(find.byType(GameBoard))
         .controller;
-    expect(find.text('4/4 · 포탑 강화'), findsOneWidget);
+    expect(find.text('A 포탑을 눌러 강화하세요'), findsOneWidget);
     expect(_key('tutorial-pointer-upgrade'), findsOneWidget);
     expect(controller.game.defenseAt(0)?.level, 1);
     expect(controller.tutorialBlocksResume, isTrue);
     controller.togglePause();
     expect(controller.paused, isTrue);
     final credits = controller.game.credits;
-    await _tap(tester, 'tutorial-upgrade');
+    await _tap(tester, 'lane-0');
+    expect(find.textContaining('회귀 오류 3→4'), findsOneWidget);
+    expect(find.textContaining('기타 1→2'), findsOneWidget);
+    expect(_key('manage-turret'), findsNothing);
+    expect(_key('tutorial-skip'), findsNothing);
     await _tap(tester, 'upgrade');
     expect(controller.game.defenseAt(0)?.level, 2);
     expect(controller.game.credits, credits - 4);
@@ -75,13 +81,15 @@ void main() {
     );
     await _tap(tester, 'tutorial-skip');
     expect(_key('start').hitTestable(), findsOneWidget);
+    await _tap(tester, 'battle-menu');
     await _tap(tester, 'restart');
     expect(_key('tutorial-skip'), findsNothing);
+    await _tap(tester, 'battle-menu');
     await _tap(tester, 'stage-menu');
     await tester.pumpAndSettle();
     await _tap(tester, 'tutorial-replay');
     await tester.pumpAndSettle();
-    expect(find.text('1/4 · 경로 확인'), findsOneWidget);
+    expect(find.text('여섯 입구에서 중앙 본부를 지켜요'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -92,6 +100,7 @@ void main() {
       await tester.pumpWidget(
         const ReleaseGuardianApp(initialStage: GuardStage.firstRelease),
       );
+      await _tap(tester, 'battle-menu');
       await _tap(tester, 'stage-menu');
       await tester.pumpAndSettle();
       await _tap(tester, 'stage-select');
@@ -135,6 +144,7 @@ void main() {
       const ReleaseGuardianApp(initialStage: GuardStage.trafficSurge),
     );
     await _tap(tester, 'lane-0');
+    await _tap(tester, 'tool-ci');
     await _tap(tester, 'start');
     expect(tester.widget<TacticalButton>(_key('hotfix')).onPressed, isNotNull);
     await _tap(tester, 'hotfix');
@@ -143,10 +153,7 @@ void main() {
     expect(find.text('핫픽스 충전 8초'), findsOneWidget);
     expect(tester.widget<TacticalButton>(_key('hotfix')).onPressed, isNull);
     await tester.pump(const Duration(milliseconds: 250));
-    expect(
-      find.descendant(of: _key('pause'), matching: find.text('일시정지')),
-      findsOneWidget,
-    );
+    expect(find.byTooltip('일시정지'), findsOneWidget);
     expect(find.text('A · 빌드 · 핫픽스'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);

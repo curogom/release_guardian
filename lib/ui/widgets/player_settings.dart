@@ -80,20 +80,39 @@ Future<void> showPlayerSettings(
               ),
               const SizedBox(height: 9),
               Text(strings.versionFooter(appVersion), style: mutedStyle),
-              Text(strings.privacyFooter, style: mutedStyle),
               if (profile.saveFailed)
                 Text(strings.storageError, style: const TextStyle(color: red)),
               const SizedBox(height: 5),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TacticalButton(
-                  onPressed: () => showLicensePage(
-                    context: context,
-                    applicationName: strings.appTitle,
-                    applicationVersion: appVersion,
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  TacticalButton(
+                    key: const Key('settings-privacy'),
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => GuardianLocale(
+                        strings: strings,
+                        child: TacticalOverlayModal(
+                          title: strings.privacyPolicy,
+                          child: Text(
+                            strings.privacyDetails,
+                            style: mutedStyle,
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: Text(strings.privacyPolicy),
                   ),
-                  child: Text(strings.openSourceLicenses),
-                ),
+                  TacticalButton(
+                    onPressed: () => showLicensePage(
+                      context: context,
+                      applicationName: strings.appTitle,
+                      applicationVersion: appVersion,
+                    ),
+                    child: Text(strings.openSourceLicenses),
+                  ),
+                ],
               ),
             ],
           ),

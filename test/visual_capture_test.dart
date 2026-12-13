@@ -55,7 +55,7 @@ void main() {
       RepaintBoundary(
         key: boundaryKey,
         child: const ReleaseGuardianApp(
-          initialStage: sprint4 || ui3
+          initialStage: sprint4 || ui3 || round == 'p0'
               ? null
               : ui1 || ui2
               ? GuardStage.trafficSurge
@@ -104,9 +104,75 @@ void main() {
       await tester.pump();
     }
 
+    if (round == 'p0') {
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await tap('quick-sortie');
+      await tester.pumpAndSettle();
+      await tap('battle-speed');
+      await tap('lane-0');
+      await tap('tool-ci');
+      await capture('guide');
+      await tap('lane-1');
+      await capture('buy');
+      await tap('tool-review');
+      await tap('start');
+      await tester.pump(const Duration(seconds: 4));
+      await tap('lane-2');
+      await tap('tool-sandbox');
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 5));
+      await capture('filled');
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      await tap('result-next');
+      await tester.pumpAndSettle();
+      await capture('first');
+      await tap('lane-0');
+      await tap('tool-ci');
+      await tap('start');
+      await capture('hit', elapsed: const Duration(milliseconds: 150));
+      await tester.pump(const Duration(seconds: 4));
+      await capture('combat');
+      await tester.pump(const Duration(seconds: 20));
+      await tap('lane-0');
+      await capture('upgrade');
+      await tap('upgrade');
+      await tap('lane-1');
+      await tap('tool-review');
+      await tap('lane-2');
+      await tap('tool-sandbox');
+      await tap('lane-2');
+      await capture('menu');
+      tester.view.physicalSize = const Size(844, 390);
+      await tester.pump();
+      await capture('landscape');
+      await tap('close-turret');
+      await tap('pause');
+      tester.view.physicalSize = const Size(1280, 900);
+      await tester.pump();
+      await capture('desktop', elapsed: const Duration(milliseconds: 150));
+      await tester.pump(const Duration(seconds: 40));
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await capture('third');
+      await tap('pause');
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+      expect(find.text('4900점'), findsOneWidget);
+      await capture('result');
+      await tap('result-retry');
+      await tester.pumpAndSettle();
+      await capture('retry');
+      await tester.pumpWidget(const SizedBox.shrink());
+      return;
+    }
+
     if (ui1) {
       await capture('desktop-ready');
       await tap('lane-0');
+      await tap('tool-ci');
       await tap('turret-0');
       await capture('desktop-popover');
       await tap('upgrade');
@@ -137,10 +203,11 @@ void main() {
       await capture('desktop-traffic-telegraph');
       expect(find.byKey(const Key('incoming-2')), findsOneWidget);
       await tap('turret-0');
-      await tap('tool-review');
+      await tap('tool-ci');
       await tap('turret-1');
-      await tap('tool-sandbox');
+      await tap('tool-review');
       await tap('turret-2');
+      await tap('tool-sandbox');
       await tap('start');
       await tester.pump(const Duration(milliseconds: 800));
       await capture(
@@ -186,6 +253,9 @@ void main() {
       tester.view.physicalSize = const Size(360, 800);
       await tester.pump();
       await capture('mobile-levels');
+      if (find.byKey(const Key('stage-menu')).evaluate().isEmpty) {
+        await tap('battle-menu');
+      }
       await tap('stage-menu');
       await tester.pumpAndSettle();
       await tap('stage-select');
@@ -195,7 +265,10 @@ void main() {
       await tap('stage-apply');
       await tester.pumpAndSettle();
       await tap('turret-0');
+      await tap('tool-ci');
+      await tap('battle-menu');
       await tester.tap(find.byTooltip('모션 줄이기'));
+      await tap('battle-menu');
       await tester.pump();
       await tap('start');
       await capture(
@@ -257,8 +330,9 @@ void main() {
         await tap('stage-node-firstRelease');
         await tap('open-stage-firstRelease');
         await routeFrame();
-        await tap('tutorial-cue-next');
+        await tap('tutorial-next');
         await capture('desktop-tutorial-deploy');
+        await tap('battle-menu');
         await tap('battle-back');
         await routeFrame();
         await tap('stage-node-drill');
@@ -267,8 +341,9 @@ void main() {
       await routeFrame();
       await tap('battle-speed');
       await tap('lane-0');
-      await tap('tool-review');
+      await tap('tool-ci');
       await tap('lane-1');
+      await tap('tool-review');
       await tap('start');
       if (launch) {
         await capture(
@@ -309,8 +384,8 @@ void main() {
         await tester.pump();
       }
       await tester.pump(const Duration(seconds: 3));
-      await tap('tool-sandbox');
       await tap('lane-2');
+      await tap('tool-sandbox');
       await tap('pause');
       await tester.pump(const Duration(seconds: 4));
       await tap('pause');
@@ -345,8 +420,8 @@ void main() {
       if (polish) {
         await tap('result-retry');
         await routeFrame();
-        await tap('tool-review');
         await tap('lane-0');
+        await tap('tool-review');
         await tap('start');
         await capture(
           'desktop-resist',
@@ -378,16 +453,17 @@ void main() {
       await tap('open-stage-drill');
       await routeFrame();
       await tap('lane-0');
-      await tap('tool-review');
+      await tap('tool-ci');
       await tap('lane-1');
+      await tap('tool-review');
       await tap('start');
       await capture(
         'mobile-combat',
         elapsed: const Duration(milliseconds: 355),
       );
       await tester.pump(const Duration(seconds: 5));
-      await tap('tool-sandbox');
       await tap('lane-2');
+      await tap('tool-sandbox');
       await tap('pause');
       await tester.pump(const Duration(seconds: 7));
       await tap('pause');
@@ -410,6 +486,7 @@ void main() {
       await capture('mobile-tutorial');
       await tap('tutorial-next');
       await tap('lane-0');
+      await tap('tool-ci');
       if (sprint3) {
         await capture(
           'mobile-deploy-pulse',
@@ -434,12 +511,12 @@ void main() {
       }
       await tester.pump(const Duration(seconds: 20));
       await capture('mobile-tool-lesson');
-      await tap('tutorial-upgrade');
+      await tap('lane-0');
       await tap('upgrade');
-      await tap('tool-review');
       await tap('lane-1');
-      await tap('tool-sandbox');
+      await tap('tool-review');
       await tap('lane-2');
+      await tap('tool-sandbox');
 
       Future<void> upgradeAll({int fromLane = 0, String? evidence}) async {
         for (var lane = fromLane; lane < 3; lane++) {
@@ -475,19 +552,24 @@ void main() {
       tester.view.physicalSize = const Size(360, 800);
       await tester.pump();
       await capture('mobile-win');
-      await tap('restart');
+      await tap('finished');
       if (sprint3) {
+        await tap('battle-menu');
         await tap('audio-settings');
         await tester.pumpAndSettle();
         await capture('mobile-audio-settings');
-        await tester.tap(find.text('닫기'));
+        await tester.tap(find.text('닫기').hitTestable());
         await tester.pumpAndSettle();
+      }
+      if (find.byKey(const Key('stage-menu')).evaluate().isEmpty) {
+        await tap('battle-menu');
       }
       await tap('stage-menu');
       await tester.pumpAndSettle();
       await capture('mobile-stage-menu');
-      await tester.tap(find.byTooltip('닫기'));
+      await tester.tap(find.byTooltip('닫기').hitTestable());
       await tester.pumpAndSettle();
+      await tap('battle-menu');
       await tap('start');
       if (sprint3) {
         await tester.pump(const Duration(milliseconds: 2400));
@@ -506,8 +588,9 @@ void main() {
 
     await capture('desktop-ready');
     await tap('lane-0');
-    await tap('tool-review');
+    await tap('tool-ci');
     await tap('lane-1');
+    await tap('tool-review');
     await tap('start');
     await tester.pump(const Duration(milliseconds: 400));
     await capture('desktop-combat', elapsed: const Duration(milliseconds: 120));
@@ -517,8 +600,8 @@ void main() {
     await tap('pause');
     await tester.pump(const Duration(seconds: 4));
     await capture('wave-transition');
-    await tap('tool-sandbox');
     await tap('lane-2');
+    await tap('tool-sandbox');
     await tap('pause');
     await tester.pump(const Duration(seconds: 4));
     await tap('pause');
@@ -528,12 +611,14 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     await tester.pump();
     await capture('mobile-win');
-    await tap('restart');
+    await tap('finished');
     await capture('mobile-ready');
     await tap('lane-0');
+    await tap('tool-ci');
     await tap('start');
     await capture('mobile-combat', elapsed: const Duration(milliseconds: 120));
     await capture('mobile-impact', elapsed: const Duration(milliseconds: 130));
+    await tap('pause');
     await tap('restart');
     await tap('start');
     await tester.pump(const Duration(milliseconds: 1200));

@@ -44,6 +44,43 @@ void _playAdaptive(GuardGame game) {
 }
 
 void main() {
+  test('first release finale rewards one more upgrade as difficulty rises', () {
+    GuardGame finish(GuardDifficulty difficulty, List<int> levels) {
+      final game = GuardGame(
+        stage: GuardStage.firstRelease,
+        difficulty: difficulty,
+      );
+      expect(game.deploy(0, GuardTool.test), isTrue);
+      while (!game.finished) {
+        final result = game.step();
+        if (result.nextWave == 2) {
+          expect(game.upgrade(0), isTrue);
+          expect(game.deploy(1, GuardTool.review), isTrue);
+          expect(game.deploy(2, GuardTool.sandbox), isTrue);
+        }
+        if (result.nextWave == 3) {
+          expect(game.integrity, difficulty.coreIntegrity);
+          for (final (lane, level) in levels.indexed) {
+            while (game.defenseAt(lane)!.level < level) {
+              expect(game.upgrade(lane), isTrue);
+            }
+          }
+        }
+      }
+      return game;
+    }
+
+    final casual = finish(GuardDifficulty.casual, [2, 1, 1]);
+    expect(casual.phase, GamePhase.won);
+    expect(casual.integrity, 6);
+    final standard = finish(GuardDifficulty.standard, [3, 3, 2]);
+    expect(standard.phase, GamePhase.won);
+    expect(standard.integrity, 6);
+    expect(finish(GuardDifficulty.standard, [3, 3, 3]).report?.score, 7800);
+    expect(finish(GuardDifficulty.hardcore, [3, 3, 2]).phase, GamePhase.lost);
+    expect(finish(GuardDifficulty.hardcore, [3, 3, 3]).phase, GamePhase.won);
+  });
+
   test('first release wave two forecasts sequential single-type lanes', () {
     final game = GuardGame(stage: GuardStage.firstRelease);
     game.deploy(0, GuardTool.test);

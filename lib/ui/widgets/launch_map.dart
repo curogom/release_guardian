@@ -204,7 +204,9 @@ class LaunchMap {
 
   /// Scale factor locked directly to the painted map scale (no arbitrary cap on large screens).
   double unitScale(Offset ground) =>
-      (portrait ? 1.80 : 1.18) * mapScale * (.94 + .12 * camera.depthAt(ground));
+      (portrait ? 1.80 : 1.18) *
+      mapScale *
+      (.94 + .12 * camera.depthAt(ground));
 
   /// Positions the 3D glass capsule so its stepped stone base sits dead-center
   /// on the painted circular launch pedestal.
@@ -223,25 +225,23 @@ class LaunchMap {
     );
   }
 
-  static const socketCaptionHeight = 36.0;
+  static const socketCaptionHeight = 24.0;
 
   Offset laneLabelAnchor(int lane) {
     final socket = routes[lane].socket;
-    final top = socket.dy - turretSize * .66;
-    final bottom = socket.dy + turretSize * .34 + socketCaptionHeight;
-    if (portrait) {
-      return switch (lane) {
-        0 || 1 => Offset(socket.dx, bottom + 2),
-        2 => Offset(socket.dx - turretSize * .52, top - 16),
-        _ => Offset(socket.dx, top - 17),
-      };
+    // The two C entrances flank the socket vertically in portrait.
+    if (portrait && lane == 2) {
+      return Offset(
+        math.min(size.width - 13, socket.dx + turretSize * .5 + 12),
+        socket.dy - turretSize * .16 - socketCaptionHeight / 2,
+      );
     }
-    return switch (lane) {
-      1 when size.height < 390 => Offset(socket.dx, top - 17),
-      1 => Offset(socket.dx, bottom + 2),
-      2 => Offset(socket.dx, top - 17),
-      _ => Offset(socket.dx, top - 17),
-    };
+    return Offset(
+      socket.dx,
+      !portrait && lane != 0
+          ? socket.dy - turretSize * .66 - socketCaptionHeight
+          : socket.dy + turretSize * .34,
+    );
   }
 
   Iterable<Rect> socketAreas(int lane) sync* {
@@ -254,7 +254,13 @@ class LaunchMap {
       socket.dy + turretSize * .34 + socketCaptionHeight,
     );
     final label = laneLabelAnchor(lane);
-    yield Rect.fromLTWH(label.dx - 38, label.dy, 76, 15);
+    final chipWidth = portrait && lane == 2 ? 24.0 : 76.0;
+    yield Rect.fromLTWH(
+      label.dx - chipWidth / 2,
+      label.dy,
+      chipWidth,
+      socketCaptionHeight,
+    );
   }
 
   /// Start units just clear of the painted portal arch so their HP bar is always legible.
@@ -292,7 +298,7 @@ class LaunchRoute {
     branches = [for (final pts in entryPaths) _smoothPath(pts)];
     approach = _smoothPath([junction, gate]);
     _entryMetrics = branches
-        .map((path) => path.computeMetrics().single)
+        .map((path) => path.computeMetrics().firstOrNull)
         .toList(growable: false);
   }
 
@@ -303,7 +309,7 @@ class LaunchRoute {
   final Offset socket;
   late final List<Path> branches;
   late final Path approach;
-  late final List<PathMetric> _entryMetrics;
+  late final List<PathMetric?> _entryMetrics;
 
   static Path _smoothPath(List<Offset> pts) {
     final path = Path()..moveTo(pts.first.dx, pts.first.dy);
@@ -320,11 +326,13 @@ class LaunchRoute {
   }
 
   Offset point(int entry, double progress, {double entranceGap = 0}) {
-    final metric = _entryMetrics[entry.clamp(0, _entryMetrics.length - 1)];
+    final index = entry.clamp(0, _entryMetrics.length - 1);
+    final metric = _entryMetrics[index];
+    // A collapsed path has no contour or tangent during a layout transition.
+    if (metric == null) return entrances[index];
     final start = math.min(entranceGap, metric.length * .24);
-    final distance =
-        start + (metric.length - start) * progress.clamp(0.0, 1.0);
-    return metric.getTangentForOffset(distance)!.position;
+    final distance = start + (metric.length - start) * progress.clamp(0.0, 1.0);
+    return metric.getTangentForOffset(distance)?.position ?? entrances[index];
   }
 
   Offset muzzle(Offset target, {required double scale}) {
