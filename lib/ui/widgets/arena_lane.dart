@@ -172,10 +172,13 @@ class ArenaLane {
         health: flying && flight.threatId == threat.id
             ? flight.target.health
             : threat.health,
-        hit:
-            flight?.threatId == threat.id &&
-            !flying &&
-            frame < BattlefieldTiming.flashEnd,
+        impact: animate && flight?.threatId == threat.id && !flying
+            ? (1 -
+                      (frame - BattlefieldTiming.flightEnd) /
+                          (BattlefieldTiming.flashEnd -
+                              BattlefieldTiming.flightEnd))
+                  .clamp(0.0, 1.0)
+            : 0,
       );
     }
     if (flying && flight.killed) {
@@ -455,10 +458,10 @@ class ArenaLane {
   bool _behindCapsule(Offset point) =>
       lane == 0 && map.capsuleBounds.contains(point.translate(0, -20));
 
-  double _actorTop(Offset point) =>
+  double _actorTop(Offset point, {bool boss = false}) =>
       point.dy -
-      (_behindCapsule(point) ? 13 : 0) -
-      (4 + 28 * map.unitScale(point));
+      (!boss && _behindCapsule(point) ? 13 : 0) -
+      (4 + (boss ? 38 : 28) * map.unitScale(point));
 
   Iterable<Widget> _showEffect(
     EffectFrame sample,
@@ -516,7 +519,10 @@ class ArenaLane {
           ),
           top: math.max(
             2.0,
-            math.min(_actorTop(hitGround), _actorTop(visibleGround)) -
+            math.min(
+                  _actorTop(hitGround, boss: shot.target.isBoss),
+                  _actorTop(visibleGround, boss: shot.target.isBoss),
+                ) -
                 DamagePopup.height -
                 5 -
                 6 * age,
@@ -537,7 +543,7 @@ class ArenaLane {
     ThreatSnapshot threat,
     double progress, {
     required int health,
-    bool hit = false,
+    double impact = 0,
   }) {
     final location = map.actorGround(route, threat.entry, progress);
     final scale = map.unitScale(location);
@@ -564,12 +570,13 @@ class ArenaLane {
       child: Positioned(
         key: ValueKey(threat.id),
         left: left,
-        top: _actorTop(location),
+        top: _actorTop(location, boss: threat.isBoss),
         child: EnemyActor(
           threat: threat,
           health: health,
           stride: animate ? progress * 9 : 0,
-          hit: hit,
+          hit: impact > 0,
+          impact: impact,
           labelShift: labelLeft - left,
           labelAbove: behindCapsule,
           scale: scale,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../engine/guard_game.dart';
 import '../../l10n/app_strings.dart';
 import '../../state/guard_controller.dart';
 import '../theme/guardian_theme.dart';
@@ -81,8 +82,8 @@ class GameHud extends StatelessWidget {
               shortLabel: strings.waveLabel,
               icon: Icons.waves,
               value: game.wave,
-              total: game.waveCount,
-              showTotal: true,
+              total: game.endless ? null : game.waveCount,
+              showTotal: !game.endless,
               compact: compact,
               reduced: reduced,
             ),
@@ -193,6 +194,84 @@ class _HudMeter extends StatelessWidget {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Reserve the same strip during the preview and the fight, keeping the map still.
+class BossMeter extends StatelessWidget {
+  const BossMeter({super.key, required this.game});
+  final GuardGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = GuardianLocale.of(context);
+    final boss = game.activeBoss;
+    final spawn = game.currentWave.threats[game.currentWave.bossIndex!];
+    return SizedBox(
+      height: 25,
+      child: TacticalPanel(
+        key: const Key('boss-health'),
+        accent: red,
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        child: Row(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                s.bossLabel,
+                style: const TextStyle(
+                  color: red,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            const SizedBox(width: 9),
+            if (boss == null)
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '${s.laneName(spawn.lane)} · ${s.threatTitle(spawn.fault)}',
+                    style: const TextStyle(color: ink, fontSize: 12),
+                  ),
+                ),
+              )
+            else ...[
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    height: 7,
+                    child: ColoredBox(
+                      color: edge,
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: boss.health / boss.maxHealth,
+                        child: const ColoredBox(color: red),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${boss.health}/${boss.maxHealth}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: ink,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

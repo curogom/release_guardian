@@ -1,3 +1,4 @@
+import 'endless_wave_generator.dart';
 import 'stage_catalog.dart';
 import 'villain_catalog.dart';
 
@@ -28,6 +29,7 @@ class Threat {
     this._fault,
     this.maxHealth,
     this._pace,
+    this.isBoss,
   ) : _health = maxHealth;
 
   final int id;
@@ -38,6 +40,7 @@ class Threat {
   final int maxHealth;
   final ThreatKind _fault;
   final int _pace;
+  final bool isBoss;
   int _distance = 0;
   int _previousDistance = 0;
   int _health;
@@ -59,6 +62,7 @@ class Threat {
     health: health,
     maxHealth: maxHealth,
     progress: progress,
+    isBoss: isBoss,
   );
 }
 
@@ -96,6 +100,7 @@ typedef ThreatSnapshot = ({
   int health,
   int maxHealth,
   double progress,
+  bool isBoss,
 });
 
 class ThreatShot {
@@ -179,8 +184,9 @@ enum DefenseRank {
 class GuardGame {
   GuardGame({
     this.stage = GuardStage.drill,
+    this.endlessSeed = EndlessWaveGenerator.defaultSeed,
     GuardDifficulty difficulty = GuardDifficulty.standard,
-  }) : difficulty = stage == GuardStage.drill
+  }) : difficulty = !stage.hasDifficulty
            ? GuardDifficulty.standard
            : difficulty {
     _waves = stage.wavesFor(this.difficulty);
@@ -198,6 +204,8 @@ class GuardGame {
   final GuardStage stage;
   final GuardDifficulty difficulty;
   late final List<WavePlan> _waves;
+  final int endlessSeed;
+  late WavePlan _endlessPlan;
 
   int _wave = 1;
   int _credits = initialCredits;
@@ -239,7 +247,10 @@ class GuardGame {
   int get waveTick => _waveTick;
   int get resolvedThisWave => _spawned - _threats.length;
   int get waveCount => _waves.length;
-  WavePlan get currentWave => _waves[_wave - 1];
+  bool get endless => stage == GuardStage.endless;
+  WavePlan get currentWave => endless ? _endlessPlan : _waves[_wave - 1];
+  Threat? get activeBoss =>
+      _threats.where((threat) => threat.isBoss).firstOrNull;
   bool get tactical => stage != GuardStage.drill;
   int get maxIntegrity => difficulty.coreIntegrity;
   bool get finished => _phase == GamePhase.won || _phase == GamePhase.lost;
@@ -342,6 +353,7 @@ class GuardGame {
     final plan = currentWave;
     final pattern = plan.threats;
     while (_spawned < pattern.length && pattern[_spawned].offset <= _waveTick) {
+      final isBoss = _spawned == plan.bossIndex;
       final entry = pattern[_spawned++];
       _threats.add(
         Threat._(
@@ -353,6 +365,7 @@ class GuardGame {
           entry.fault,
           entry.hp + difficulty.healthDelta,
           entry.pace + difficulty.paceDelta,
+          isBoss,
         ),
       );
     }
@@ -361,6 +374,7 @@ class GuardGame {
     final leaks = <ThreatLeak>[];
     final creditsBefore = _credits;
     var handled = 0;
+    var bossReward = 0;
     for (final defense in _defenses.values) {
       Threat? target;
       for (final candidate in _threats) {
@@ -387,6 +401,11 @@ class GuardGame {
       if (killed) {
         _threats.remove(target);
         _credits += 2;
+        if (target.isBoss) {
+          bossReward += 6;
+          _credits += 6;
+          _integrity = (_integrity + 1).clamp(0, maxIntegrity);
+        }
         _blocked++;
         handled++;
       }
@@ -409,7 +428,7 @@ class GuardGame {
       _integrity = (_integrity - damage).clamp(0, maxIntegrity);
       _message = '위협 $breached건이 통과했어요. 무결성 -$damage';
     } else if (handled > 0) {
-      _message = '위협 $handled건을 막았어요. +${2 * handled} 크레딧';
+      _message = '위협 $handled건을 막았어요. +${2 * handled + bossReward} 크레딧';
     }
     int? nextWave;
     if (_integrity == 0) {
@@ -418,11 +437,14 @@ class GuardGame {
     } else if (_waveTick >= plan.minimumTicks &&
         _spawned == pattern.length &&
         _threats.isEmpty) {
-      if (_wave == waveCount) {
+      if (!endless && _wave == waveCount) {
         _phase = GamePhase.won;
         _message = '릴리스를 지켰어요! 남은 무결성: $_integrity';
       } else {
         _wave++;
+        if (endless) {
+          _endlessPlan = EndlessWaveGenerator(endlessSeed).plan(_wave);
+        }
         _waveTick = 0;
         _spawned = 0;
         _credits += 2;
@@ -452,6 +474,7 @@ class GuardGame {
 
   void restart() {
     _wave = 1;
+    if (endless) _endlessPlan = EndlessWaveGenerator(endlessSeed).plan(_wave);
     _credits = stage.credits;
     _integrity = maxIntegrity;
     _tick = 0;

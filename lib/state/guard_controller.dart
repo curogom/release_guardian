@@ -181,7 +181,7 @@ class GuardController extends ChangeNotifier {
   void chooseStage(GuardStage stage, GuardDifficulty difficulty) {
     _game = GuardGame(stage: stage, difficulty: difficulty);
     _resetRun();
-    if (stage != GuardStage.drill) profile?.setDifficulty(difficulty);
+    if (stage.hasDifficulty) profile?.setDifficulty(difficulty);
     notifyListeners();
   }
 

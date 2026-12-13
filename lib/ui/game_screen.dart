@@ -141,8 +141,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       if (widget.profile case final profile? when game.report != null) {
         final report = game.report!;
         final previous = profile.record(game.stage, game.difficulty);
-        _newRecord = report.score > (previous?.score ?? 0);
-        profile.recordRun(game.stage, game.difficulty, report);
+        if (game.endless) {
+          _newRecord =
+              game.wave > profile.endlessBestWave ||
+              report.score > profile.endlessBestScore;
+          profile.recordEndless(wave: game.wave, score: report.score);
+        } else {
+          _newRecord = report.score > (previous?.score ?? 0);
+          profile.recordRun(game.stage, game.difficulty, report);
+        }
         _resultTimer = Timer(const Duration(milliseconds: 510), _openResult);
       }
     }
@@ -304,7 +311,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ? Duration.zero
           : controller.speed.scale(BattlefieldTiming.flightDuration);
       final pan = _pan(shot.lane);
-      if (!terminal) _audio.play(GameSound.launch, pan: pan);
+      if (!terminal) {
+        final launch = switch (shot.tool) {
+          GuardTool.test => GameSound.launch,
+          GuardTool.review => GameSound.launchReview,
+          GuardTool.sandbox => GameSound.launchSandbox,
+        };
+        _audio.play(launch, pan: pan);
+      }
+
       _audio.play(
         shot.killed
             ? GameSound.destroy
@@ -565,7 +580,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                             bounds.maxWidth >= 600 &&
                             bounds.maxHeight < 480;
                         final padding = side ? 4.0 : 6.0;
-                        final hud = SizedBox(
+                        final mainHud = SizedBox(
                           height: side ? 44 : 52,
                           child: AnimatedBuilder(
                             animation: _frame,
@@ -579,6 +594,18 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                             ),
                           ),
                         );
+                        final hud =
+                            controller.game.currentWave.bossIndex == null
+                            ? mainHud
+                            : Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  mainHud,
+                                  const SizedBox(height: 3),
+                                  BossMeter(game: controller.game),
+                                ],
+                              );
                         final board = GameBoard(
                           controller: controller,
                           frame: _frame,

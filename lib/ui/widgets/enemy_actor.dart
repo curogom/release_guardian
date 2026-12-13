@@ -17,6 +17,7 @@ class EnemyActor extends StatelessWidget {
     required this.stride,
     required this.hit,
     required this.labelShift,
+    this.impact = 0,
     this.labelAbove = false,
     this.scale = 1,
     this.mirror = false,
@@ -26,6 +27,7 @@ class EnemyActor extends StatelessWidget {
   final int health;
   final double stride;
   final bool hit;
+  final double impact;
   final double labelShift;
   final bool labelAbove;
   final double scale;
@@ -34,7 +36,9 @@ class EnemyActor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = GuardianLocale.of(context);
-    final villainName = strings.villainTitle(threat.villain);
+    final villainName = threat.isBoss
+        ? strings.bossLabel
+        : strings.villainTitle(threat.villain);
     final label = Transform.translate(
       offset: Offset(labelShift, 0),
       child: FittedBox(
@@ -72,7 +76,7 @@ class EnemyActor extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (labelAbove) label,
+              if (labelAbove && !threat.isBoss) label,
               SizedBox(
                 key: Key('enemy-health-${threat.id}'),
                 width: 25,
@@ -96,15 +100,23 @@ class EnemyActor extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Transform.translate(
-                offset: Offset(0, -math.sin(stride * math.pi * 2).abs() * 3.0),
-                child: VillainSprite(
-                  villain: threat.villain,
-                  size: 40 * scale,
-                  hit: hit,
-                  mirror: mirror,
+                offset: Offset(
+                  (mirror ? 1 : -1) * impact * 4 * scale,
+                  -math.sin(stride * math.pi * 2).abs() * 3.0,
+                ),
+                child: Transform.scale(
+                  scaleX: 1 + impact * .16,
+                  scaleY: 1 - impact * .18,
+                  alignment: Alignment.bottomCenter,
+                  child: VillainSprite(
+                    villain: threat.villain,
+                    size: 40 * scale * (threat.isBoss ? 1.35 : 1),
+                    hit: hit,
+                    mirror: mirror,
+                  ),
                 ),
               ),
-              if (!labelAbove) label,
+              if (!labelAbove && !threat.isBoss) label,
             ],
           ),
         ),

@@ -28,7 +28,8 @@ enum Villain {
 
   static List<Villain> roster(GuardStage stage) => switch (stage) {
     GuardStage.firstRelease ||
-    GuardStage.drill => const [stutter, loop, overflow],
+    GuardStage.drill ||
+    GuardStage.endless => const [stutter, loop, overflow],
     GuardStage.changeRush => const [cursor, swap, key],
     GuardStage.trafficSurge => const [residue, shield, ink],
     GuardStage.securityPatch => const [blank, cache, fold],

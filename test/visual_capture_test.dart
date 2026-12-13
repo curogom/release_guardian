@@ -12,6 +12,8 @@ import 'package:release_guardian/ui/widgets/battlefield_art.dart';
 import 'package:release_guardian/ui/widgets/enemy_actor.dart';
 import 'package:release_guardian/ui/widgets/guardian_sprites.dart';
 
+import 'endless_game_test.dart' show equipCounters;
+
 void main() {
   testWidgets('capture real game frames', (tester) async {
     const round = String.fromEnvironment('ROUND', defaultValue: 'review');
@@ -55,7 +57,7 @@ void main() {
       RepaintBoundary(
         key: boundaryKey,
         child: const ReleaseGuardianApp(
-          initialStage: sprint4 || ui3 || round == 'p0'
+          initialStage: sprint4 || ui3 || round == 'p0' || round == 'p1'
               ? null
               : ui1 || ui2
               ? GuardStage.trafficSurge
@@ -104,7 +106,7 @@ void main() {
       await tester.pump();
     }
 
-    if (round == 'p0') {
+    if (round == 'p0' || round == 'p1') {
       tester.view.physicalSize = const Size(360, 800);
       await tester.pump();
       await tap('quick-sortie');
@@ -162,6 +164,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('4900점'), findsOneWidget);
       await capture('result');
+      if (round == 'p1') {
+        tester.view.physicalSize = const Size(844, 390);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('result-stages')).hitTestable(),
+          findsOneWidget,
+        );
+        await capture('result-wide');
+        tester.view.physicalSize = const Size(360, 800);
+        await tester.pumpAndSettle();
+        await tap('result-stages');
+        await tester.pumpAndSettle();
+        await capture('map');
+        await tap('choose-difficulty');
+        await capture('difficulty');
+        await tap('stage-node-endless');
+        await capture('endless');
+        await tap('open-stage-endless');
+        await tester.pumpAndSettle();
+        final battle = tester
+            .widget<GameBoard>(find.byType(GameBoard).first)
+            .controller;
+        final game = battle.game;
+        for (var i = 1; i <= 5; i++) {
+          expect(game.wave, i);
+          equipCounters(game);
+          if (i == 1) {
+            battle.start();
+          } else {
+            battle.togglePause();
+          }
+          if (i < 5) await tester.pump(const Duration(seconds: 65));
+        }
+        await tester.pump(
+          battle.speed.scale(GuardGame.tickDuration) *
+              game.currentWave.threats.last.offset,
+        );
+        expect(game.activeBoss, isNotNull);
+        await capture('boss', elapsed: const Duration(milliseconds: 90));
+        await tester.pumpWidget(const SizedBox.shrink());
+        return;
+      }
       await tap('result-retry');
       await tester.pumpAndSettle();
       await capture('retry');

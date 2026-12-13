@@ -141,12 +141,18 @@ const drillPatterns = [
 ];
 
 class WavePlan {
-  WavePlan(this.title, this.story, this.minimumTicks, List<ThreatSpawn> threats)
-    : threats = List.unmodifiable(threats);
+  WavePlan(
+    this.title,
+    this.story,
+    this.minimumTicks,
+    List<ThreatSpawn> threats, {
+    this.bossIndex,
+  }) : threats = List.unmodifiable(threats);
 
   final String title;
   final String story;
   final int minimumTicks;
+  final int? bossIndex;
   final List<ThreatSpawn> threats;
 }
 
@@ -155,7 +161,8 @@ enum GuardStage {
   changeRush('막판 수정 러시', '공격 대열마다 오류가 몰리는 길이 바뀝니다.', 10),
   trafficSurge('트래픽 폭주', '세 길의 공격 간격이 짧고 갑옷이 두껍습니다.', 10),
   securityPatch('긴급 보안 패치', '같은 길에 다른 유형의 강한 적이 번갈아 옵니다.', 10),
-  drill('빠른 훈련', '짧은 세 웨이브로 기본 배치와 상성을 연습합니다.', 8);
+  drill('빠른 훈련', '짧은 세 웨이브로 기본 배치와 상성을 연습합니다.', 8),
+  endless('무한 방어', '계속 강해지는 오류를 막고 최고 웨이브에 도전합니다.', 10);
 
   const GuardStage(this.title, this.description, this.credits);
 
@@ -170,9 +177,13 @@ enum GuardStage {
     securityPatch,
   ];
 
+  bool get hasDifficulty => campaign.contains(this);
+
   List<WavePlan> get waves => wavesFor(GuardDifficulty.standard);
 
-  List<WavePlan> wavesFor(GuardDifficulty difficulty) => this == firstRelease
+  List<WavePlan> wavesFor(GuardDifficulty difficulty) => this == endless
+      ? const []
+      : this == firstRelease
       ? _firstReleasePlans[difficulty] ?? _stagePlans[this]!
       : _stagePlans[this]!;
 }

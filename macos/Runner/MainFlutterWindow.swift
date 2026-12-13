@@ -75,7 +75,7 @@ private final class GuardianAudio {
       case "play":
         effects.removeAll { !$0.isPlaying }
         let validSounds: Set<String> = [
-          "select", "deploy", "swap", "upgrade", "hotfix", "launch", "impact",
+          "select", "deploy", "swap", "upgrade", "hotfix", "launch", "launchReview", "launchSandbox", "impact",
           "weak", "destroy", "breach", "wave", "victory", "defeat",
         ]
         if !muted, effects.count < 14, let sound = values["sound"] as? String,

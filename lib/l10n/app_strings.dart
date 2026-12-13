@@ -87,6 +87,7 @@ class AppStrings {
     GuardStage.changeRush => en ? 'Last-Minute Rush' : '막판 수정 러시',
     GuardStage.trafficSurge => en ? 'Traffic Surge' : '트래픽 폭주',
     GuardStage.securityPatch => en ? 'Urgent Security Patch' : '긴급 보안 패치',
+    GuardStage.endless => en ? 'Endless Defense' : '무한 방어',
     GuardStage.drill => en ? 'Quick Drill' : '빠른 훈련',
   };
   String stageDescription(GuardStage stage) => switch (stage) {
@@ -106,6 +107,10 @@ class AppStrings {
       en
           ? 'Strong mixed threats alternate down the same approach.'
           : '같은 길에 다른 유형의 강한 적이 번갈아 옵니다.',
+    GuardStage.endless =>
+      en
+          ? 'Survive escalating waves. Every fifth wave brings a boss.'
+          : '점점 강해지는 오류를 막으세요. 5웨이브마다 보스가 등장합니다.',
     GuardStage.drill =>
       en
           ? 'Three short waves to practice placement and counters.'
@@ -160,6 +165,8 @@ class AppStrings {
   String waveTitle(String raw) => !en
       ? raw
       : switch (raw) {
+          '스트레스 테스트' => 'Stress Test',
+          '보스 웨이브' => 'Boss Wave',
           '초록불의 함정' => 'Green-Check Trap',
           '막판 수정 러시' => 'Last-Minute Rush',
           '릴리스 직전 과부하' => 'Pre-Release Overload',
@@ -178,6 +185,10 @@ class AppStrings {
   String waveStory(String raw) => !en
       ? raw
       : switch (raw) {
+          '보스 처치 시 코어 무결성 1 회복' =>
+            'Defeat the boss to restore 1 core integrity.',
+          '다가오는 오류에 맞춰 포탑을 정비하세요.' =>
+            'Prepare your turrets for the incoming bugs.',
           '성공 로그만 믿지 마세요.' => 'Never trust a green log blindly.',
           '작은 수정에도 빠진 조건이 있습니다.' =>
             'Even tiny hotfixes hide missing edge cases.',
@@ -203,6 +214,14 @@ class AppStrings {
 
   // Battle HUD & Controls
   String get backToStages => en ? 'Back to stages' : '스테이지 목록으로';
+  String get bossLabel => en ? 'Overload Boss' : '과부하 보스';
+  String get endlessRule =>
+      en ? 'Unlimited waves · Core 8' : '웨이브 제한 없음 · 코어 8';
+  String endlessRecord(int wave, int score) =>
+      en ? 'Best wave $wave · Best score $score' : '최고 $wave웨이브 · 최고 $score점';
+  String wavePosition(int wave, int? total) =>
+      '$waveLabel $wave${total == null ? '' : '/$total'}';
+
   String get waveLabel => en ? 'Wave' : '웨이브';
   String get coreLabel => en ? 'Core' : '코어';
   String get coreIntegrityLabel => en ? 'Core Integrity' : '코어 무결성';

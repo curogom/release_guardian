@@ -29,7 +29,7 @@ class ResultScreen extends StatelessWidget {
     final strings = GuardianLocale.of(context);
     final report = game.report!;
     final won = game.phase == GamePhase.won;
-    final color = won ? game.stage.accent : red;
+    final color = won || game.endless ? game.stage.accent : red;
     final short = MediaQuery.sizeOf(context).height < 520;
     final reduced = reduceMotion || MediaQuery.disableAnimationsOf(context);
     void retry() => Navigator.pop(context, ResultAction.retry);
@@ -65,6 +65,7 @@ class ResultScreen extends StatelessWidget {
                   final stamp = _ResultStamp(
                     color: color,
                     grade: report.grade,
+                    endless: game.endless,
                     compact: compact,
                     short: short,
                     progress: progress,
@@ -76,30 +77,39 @@ class ResultScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        won ? strings.victoryHeadline : strings.defeatHeadline,
+                        game.endless
+                            ? (strings.en
+                                  ? 'Wave ${game.wave} reached'
+                                  : '${game.wave}웨이브 도달')
+                            : won
+                            ? strings.victoryHeadline
+                            : strings.defeatHeadline,
                         textAlign: compact ? TextAlign.center : TextAlign.start,
                         style: TextStyle(
                           color: color,
-                          fontSize: compact || short ? 26 : 39,
+                          fontSize: compact || short ? 26 : 30,
                           fontWeight: FontWeight.w900,
                           height: 1.14,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '${strings.stageTitle(game.stage)} · ${strings.difficultyLabel(game.difficulty)}',
+                        game.endless
+                            ? strings.stageTitle(game.stage)
+                            : '${strings.stageTitle(game.stage)} · ${strings.difficultyLabel(game.difficulty)}',
                         style: const TextStyle(
                           color: ink,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      Text(
-                        '${strings.waveLabel} ${game.wave}/${game.waveCount}',
-                        style: const TextStyle(
-                          color: muted,
-                          fontFeatures: tacticalNumbers,
+                      if (!game.endless)
+                        Text(
+                          strings.wavePosition(game.wave, game.waveCount),
+                          style: const TextStyle(
+                            color: muted,
+                            fontFeatures: tacticalNumbers,
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 8),
                       Semantics(
                         label: strings.en
@@ -136,7 +146,7 @@ class ResultScreen extends StatelessWidget {
                         ),
                     ],
                   );
-                  return Column(
+                  final summary = Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (compact)
@@ -151,7 +161,7 @@ class ResultScreen extends StatelessWidget {
                         Row(
                           children: [
                             stamp,
-                            const SizedBox(width: 25),
+                            const SizedBox(width: 12),
                             Expanded(child: headline),
                           ],
                         ),
@@ -164,6 +174,11 @@ class ResultScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                       ],
+                    ],
+                  );
+                  final details = Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Row(
                         key: const Key('result-statistics'),
                         children: [
@@ -194,7 +209,7 @@ class ResultScreen extends StatelessWidget {
                               report.finalLeaks
                                   .map(
                                     (leak) =>
-                                        '${strings.laneName(leak.lane)} / ${strings.villainTitle(leak.target.villain)}',
+                                        '${strings.laneName(leak.lane)} / ${leak.target.isBoss ? strings.bossLabel : strings.villainTitle(leak.target.villain)}',
                                   )
                                   .join(' · '),
                             ),
@@ -245,9 +260,22 @@ class ResultScreen extends StatelessWidget {
                             Expanded(child: _mapButton(context, strings)),
                         ],
                       ),
-                      if (nextStage != null) _mapButton(context, strings),
+                      if (nextStage != null) ...[
+                        const SizedBox(height: 6),
+                        _mapButton(context, strings),
+                      ],
                     ],
                   );
+                  if (!compact) {
+                    return Row(
+                      children: [
+                        Expanded(flex: 6, child: summary),
+                        const SizedBox(width: 18),
+                        Expanded(flex: 5, child: details),
+                      ],
+                    );
+                  }
+                  return Column(children: [summary, details]);
                 },
               ),
             ),
@@ -323,6 +351,7 @@ class _ResultStamp extends StatelessWidget {
   const _ResultStamp({
     required this.color,
     required this.grade,
+    required this.endless,
     required this.compact,
     required this.short,
     required this.progress,
@@ -330,18 +359,21 @@ class _ResultStamp extends StatelessWidget {
 
   final Color color;
   final String? grade;
+  final bool endless;
   final bool compact;
   final bool short;
   final double progress;
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 112.0 : (short ? 98.0 : 166.0);
+    final size = compact ? 112.0 : (short ? 90.0 : 124.0);
     final rank = grade;
     return Transform.scale(
       scale: .78 + .22 * progress,
       child: Semantics(
-        label: rank == null
+        label: endless
+            ? GuardianLocale.of(context).stageTitle(GuardStage.endless)
+            : rank == null
             ? GuardianLocale.of(context).releaseHoldBadge
             : GuardianLocale.of(context).gradeBadge(rank),
         child: SizedBox.square(
@@ -349,7 +381,9 @@ class _ResultStamp extends StatelessWidget {
           child: CustomPaint(
             painter: _StampPainter(color),
             child: Center(
-              child: rank != null
+              child: endless
+                  ? Icon(Icons.all_inclusive, color: color, size: size * .5)
+                  : rank != null
                   ? Text(
                       rank,
                       style: TextStyle(
@@ -377,7 +411,7 @@ class _ResultStamp extends StatelessWidget {
                           'RELEASE HOLD',
                           style: TextStyle(
                             color: color,
-                            fontSize: compact ? 7 : 11,
+                            fontSize: compact || short ? 7 : 9,
                             fontWeight: FontWeight.w900,
                           ),
                         ),

@@ -7,7 +7,7 @@ import '../theme/guardian_theme.dart';
 import 'audio_controls.dart';
 import 'tactical_kit.dart';
 
-const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.2.0');
+const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.3.0');
 
 Future<void> showPlayerSettings(
   BuildContext context,

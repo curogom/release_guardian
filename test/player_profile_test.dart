@@ -37,6 +37,28 @@ DefenseReport report(int score, String? grade) => (
 );
 
 void main() {
+  test('endless unlock and independent bests survive profile reload', () async {
+    final store = MemoryPreferences()..snapshot = '{"tutorialSeen":true}';
+    final profile = await PlayerProfile.load(store);
+    addTearDown(profile.dispose);
+    expect(profile.isUnlocked(GuardStage.endless), isFalse);
+    expect(profile.endlessBestWave, 0);
+    profile.recordRun(
+      GuardStage.firstRelease,
+      GuardDifficulty.standard,
+      report(2500, 'S'),
+    );
+    expect(profile.isUnlocked(GuardStage.endless), isTrue);
+    profile.recordEndless(wave: 12, score: 3800);
+    profile.recordEndless(wave: 9, score: 4000);
+    await profile.flush();
+    final restored = await PlayerProfile.load(store);
+    addTearDown(restored.dispose);
+    expect(restored.isUnlocked(GuardStage.endless), isTrue);
+    expect(restored.endlessBestWave, 12);
+    expect(restored.endlessBestScore, 4000);
+  });
+
   test('persists independent records, unlocks, and settings', () async {
     final store = MemoryPreferences();
     final profile = await PlayerProfile.load(store);

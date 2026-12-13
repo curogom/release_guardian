@@ -33,6 +33,21 @@ class StatusMessage extends StatelessWidget {
             : '${"ABC"[lane]}의 +를 눌러 ${s.toolTitle(tool)} 배치';
       }
     }
+    if (game.endless) {
+      for (final defense in game.defenses) {
+        final incoming = controller.nextKind(defense.lane);
+        if (incoming == null) continue;
+        final counter = AppStrings.counterTool(incoming);
+        if (defense.tool == counter ||
+            game.credits + defense.refund < counter.cost) {
+          continue;
+        }
+        final lane = 'ABC'[defense.lane];
+        return s.en
+            ? 'Switch $lane to ${s.toolTitle(counter)}'
+            : '$lane 포탑 교체 추천 · ${s.toolTitle(counter)}';
+      }
+    }
     if (game.tactical) {
       final available =
           game.defenses

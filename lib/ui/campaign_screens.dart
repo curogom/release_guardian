@@ -281,7 +281,7 @@ void _openBattle(
   GameAudio audio, {
   bool guidedDrill = false,
 }) {
-  if (stage != GuardStage.drill) profile.setDifficulty(difficulty);
+  if (stage.hasDifficulty) profile.setDifficulty(difficulty);
   Navigator.push<void>(
     context,
     MaterialPageRoute(
@@ -338,7 +338,7 @@ class _StageScreenState extends State<StageScreen> {
   late GuardStage _stage = widget.initialStage;
   PlayerProfile get _profile => widget.profile;
   GuardDifficulty _mode(GuardStage stage) =>
-      stage == GuardStage.drill ? GuardDifficulty.standard : _difficulty;
+      stage.hasDifficulty ? _difficulty : GuardDifficulty.standard;
 
   bool _choosingDifficulty = false;
 
@@ -425,6 +425,10 @@ class _StageScreenState extends State<StageScreen> {
           children: [
             Expanded(
               child: _modeButton(s, GuardStage.drill, Icons.model_training),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _modeButton(s, GuardStage.endless, Icons.all_inclusive),
             ),
           ],
         ),
@@ -529,12 +533,23 @@ class _StageScreenState extends State<StageScreen> {
     final record = _profile.record(stage, mode);
     final campaign = GuardStage.campaign;
     final index = campaign.indexOf(stage);
-    final previous = allowed ? null : campaign[index - 1];
-    final next = index + 1 < campaign.length ? campaign[index + 1] : null;
+    final endless = stage == GuardStage.endless;
+    final previous = allowed
+        ? null
+        : endless
+        ? GuardStage.firstRelease
+        : campaign[index - 1];
+    final next = endless
+        ? null
+        : index + 1 < campaign.length
+        ? campaign[index + 1]
+        : null;
     final waves = stage.wavesFor(mode);
-    final enemies = waves
-        .expand((wave) => wave.threats.map((spawn) => spawn.fault))
-        .toSet();
+    final enemies = endless
+        ? ThreatKind.values.toSet()
+        : waves
+              .expand((wave) => wave.threats.map((spawn) => spawn.fault))
+              .toSet();
     final roster = Villain.roster(stage);
     return TacticalPanel(
       key: const Key('operation-briefing'),
@@ -601,7 +616,9 @@ class _StageScreenState extends State<StageScreen> {
                     ),
                   ),
                 Text(
-                  s.waveInfo(waves.length, mode.coreIntegrity),
+                  endless
+                      ? s.endlessRule
+                      : s.waveInfo(waves.length, mode.coreIntegrity),
                   style: const TextStyle(
                     color: ink,
                     fontSize: 13,
@@ -610,6 +627,17 @@ class _StageScreenState extends State<StageScreen> {
                 ),
               ],
             ),
+            if (endless && allowed && _profile.endlessBestWave > 0)
+              Text(
+                s.endlessRecord(
+                  _profile.endlessBestWave,
+                  _profile.endlessBestScore,
+                ),
+                style: TextStyle(
+                  color: stage.accent,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             if (record != null)
               Text(
                 record.grade == null
@@ -621,6 +649,10 @@ class _StageScreenState extends State<StageScreen> {
             Text(
               previous != null
                   ? s.unlockRequirement(s.stageTitle(previous))
+                  : endless
+                  ? s.en
+                        ? 'Defeat a boss to restore 1 core HP'
+                        : '보스 처치 시 본부 체력 1 회복'
                   : next != null
                   ? s.nextMission(s.stageTitle(next))
                   : s.en
